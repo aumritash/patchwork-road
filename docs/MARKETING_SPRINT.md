@@ -21,10 +21,16 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 | 3 | 6–8 screenshots (1920×1080) | Claude renders; you choose | |
 | 4 | Logo, plus capsule art in every Steam size | Claude composes in-engine; the art director directs | Open-licence (OFL) font |
 | 5 | **Steam page:** short and long description, tags, Early Access answers, AI disclosure, capsules, screenshots | Claude drafts; you enter and submit | Needs your Steamworks account |
-| 6 | Landing page with press kit | Claude | Links to Steam, Discord and socials. Free hosting through GitHub Pages; if the game repo is private, the page lives in a small separate public repo |
+| 6 | Landing page with press kit | Claude | Links to Steam, Discord and socials. Free hosting through GitHub Pages from this public repo |
 | 7 | Discord server and social handles | You | I draft the channel layout, rules, welcome text and bios |
 | 8 | January posting calendar, devlog #1 and the first hook-test posts | Claude drafts; you post | |
 | 9 | Title clearance | You | Steam search, trademarks (USPTO/EUIPO), domain, handles |
+
+## Progress
+
+| Done | What |
+|---|---|
+| Fri 18 Dec | Hook scene v1 in Godot 4.8: code-built Old Marge, Sunbleach and Frostwood with the stitched Seam, comic-ink shader, upward snow, the beached liner at Port Nowhere, roadside signs. 6 preset stills and the first clip (`crossing_chase`) render headlessly with `tools/render.sh`. CI smoke test on every push. This covers the build work planned for days 2–6, so days 3–9 can go to polish, more shots and the driving controller. |
 
 ## Day by day
 
