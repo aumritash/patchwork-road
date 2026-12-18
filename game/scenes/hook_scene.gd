@@ -6,7 +6,9 @@ extends Node3D
 ## User args (after `--`):
 ##   --shots         render the preset stills to out/shots/ and quit
 ##   --shot=NAME     render one preset only
-##   --drive=CAM     drive with a named camera rig (chase, side, front)
+##   --rig=NAME      drive with a named camera rig (see RIGS)
+##   --clip=NAME     play one preset clip (see CLIPS) and quit; pair it with
+##                   Godot's --write-movie and --fixed-fps to record it
 
 const Seam := preload("res://game/world/seam.gd")
 const Route := preload("res://game/world/route.gd")
@@ -26,6 +28,24 @@ const SHOTS := [
 	{"name": "06_port_nowhere", "van_z": 120.0, "cam": Vector3(60.0, 20.0, -40.0), "look": Vector3(-110.0, 22.0, 95.0), "fov": 40.0},
 ]
 
+## Camera rigs for driving and clips, in the van's frame. `lag` smooths the
+## follow (0 = rigid); `sway` adds a little handheld drift in metres.
+const RIGS := {
+	"chase": {"cam": Vector3(2.2, 2.6, 10.5), "look": Vector3(0.0, 1.8, -12.0), "fov": 55.0, "lag": 5.0, "sway": 0.12},
+	"side": {"cam": Vector3(17.0, 4.0, 1.5), "look": Vector3(0.0, 1.5, -1.0), "fov": 40.0, "lag": 6.0, "sway": 0.1},
+	"front": {"cam": Vector3(-1.2, 1.0, -9.5), "look": Vector3(-2.4, 2.4, 0.0), "fov": 42.0, "lag": 6.0, "sway": 0.06},
+	"low": {"cam": Vector3(3.0, 0.45, 3.5), "look": Vector3(0.0, 1.2, -14.0), "fov": 60.0, "lag": 0.0, "sway": 0.03},
+}
+
+## Preset clips: the van drives `from` -> `to` (road z) at `speed` m/s.
+## The Seam crosses the road at about z = -170.
+const CLIPS := {
+	"crossing_chase": {"from": -122.0, "to": -222.0, "speed": 16.0, "rig": "chase"},
+	"crossing_side": {"from": -128.0, "to": -212.0, "speed": 13.0, "rig": "side"},
+	"crossing_low": {"from": -140.0, "to": -205.0, "speed": 15.0, "rig": "low"},
+	"desert_cruise": {"from": 40.0, "to": -40.0, "speed": 14.0, "rig": "front"},
+}
+
 var van: Node3D
 var body: Node3D
 var wheels: Array[Node3D] = []
@@ -38,7 +58,9 @@ var van_z := 120.0
 var speed := 15.0
 var clock := 0.0
 var rig := "chase"
-var cam_offset := Vector3(2.2, 2.6, 10.5)
+var clip_end := -INF
+var cam_pos := Vector3.ZERO
+var cam_ready := false
 
 
 func _ready() -> void:
@@ -66,8 +88,14 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		if a.begins_with("--drive="):
+		if a.begins_with("--rig="):
 			rig = a.get_slice("=", 1)
+		if a.begins_with("--clip="):
+			var c: Dictionary = CLIPS[a.get_slice("=", 1)]
+			van_z = c["from"]
+			clip_end = c["to"]
+			speed = c["speed"]
+			rig = c["rig"]
 	if "--shots" in args:
 		_render_shots("")
 		return
@@ -87,16 +115,24 @@ func _process(delta: float) -> void:
 func _update_drive(delta: float) -> void:
 	clock += delta
 	van_z -= speed * delta
+	if clip_end > -INF and van_z <= clip_end:
+		get_tree().quit()
+		return
 	if van_z < -900.0:
 		van_z = 120.0
 	_place_van(van_z, clock)
-	match rig:
-		"side":
-			_place_camera(Vector3(14.0, 2.2, 0.0), Vector3(0, 1.6, 0), 50.0)
-		"front":
-			_place_camera(Vector3(4.2, 1.1, -8.5), Vector3(0, 1.5, 0), 42.0)
-		_:
-			_place_camera(cam_offset, Vector3(0.0, 1.8, -12.0), 55.0)
+	var r: Dictionary = RIGS.get(rig, RIGS["chase"])
+	var sway := Vector3(sin(clock * 0.9) + sin(clock * 2.3) * 0.4, sin(clock * 1.3 + 1.0) * 0.7, 0.0) * float(r["sway"])
+	var target: Vector3 = van.global_transform * (Vector3(r["cam"]) + sway)
+	var lag: float = r["lag"]
+	if not cam_ready or lag <= 0.0:
+		cam_pos = target
+		cam_ready = true
+	else:
+		cam_pos = cam_pos.lerp(target, 1.0 - exp(-lag * delta))
+	camera.fov = r["fov"]
+	camera.global_position = cam_pos
+	camera.look_at(van.global_transform * r["look"], Vector3.UP)
 	_follow_snow()
 
 
@@ -106,7 +142,7 @@ func _place_van(z: float, t: float) -> void:
 	# Suspension bob and a slight lean into the road's curve.
 	body.position.y = sin(t * 9.0) * 0.025 + sin(t * 3.1) * 0.02
 	body.rotation.z = sin(t * 2.3) * 0.012
-	var spin := -z / VanBuilder.WHEEL_R
+	var spin := z / VanBuilder.WHEEL_R
 	for w in wheels:
 		w.rotation.x = spin
 
@@ -119,7 +155,7 @@ func _place_camera(offset: Vector3, look: Vector3, fov: float) -> void:
 
 
 func _follow_snow() -> void:
-	snow.global_position = camera.global_position - camera.global_transform.basis.z * 30.0
+	snow.global_position = camera.global_position - camera.global_transform.basis.z * 24.0
 
 
 func _build_environment() -> void:

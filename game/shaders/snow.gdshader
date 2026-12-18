@@ -32,5 +32,5 @@ void fragment() {
 	}
 	ALBEDO = mix(flake_colour, rim_colour, smoothstep(0.55, 0.75, r));
 	// Fade flakes right in front of the lens and far away.
-	ALPHA = smoothstep(7.0, 13.0, view_dist) * (1.0 - smoothstep(45.0, 70.0, view_dist));
+	ALPHA = smoothstep(4.0, 8.0, view_dist) * (1.0 - smoothstep(45.0, 70.0, view_dist));
 }

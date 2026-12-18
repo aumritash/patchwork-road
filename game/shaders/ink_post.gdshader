@@ -101,8 +101,8 @@ void fragment() {
 	bool is_sky = dist > sky_distance;
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	vec3 dir = normalize(mat3(INV_VIEW_MATRIX) * normalize(vp));
-	// The sky takes its style from a point 260 m along the view ray.
-	vec3 wp = is_sky ? cam + dir * 260.0 : (INV_VIEW_MATRIX * vec4(vp, 1.0)).xyz;
+	// The sky takes its style from just ahead of the camera, so it flips as you cross.
+	vec3 wp = is_sky ? cam + dir * 25.0 : (INV_VIEW_MATRIX * vec4(vp, 1.0)).xyz;
 	float t = seam_t(wp);
 	float sd = seam_d(wp);
 
