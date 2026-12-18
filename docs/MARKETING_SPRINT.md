@@ -1,0 +1,59 @@
+# Patchwork Road — 15-Day Marketing Sprint
+
+*Fri 18 Dec 2026 → Sat 2 Jan 2027 · companion to [GAME_PLAN.md](GAME_PLAN.md)*
+
+## Goal
+
+By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be marketed. That means a real in-engine hook clip and screenshots, a logo and capsule art, a Steam page submitted for review, a landing page, a Discord and social accounts, and a posting plan for January.
+
+## What "market ready" means here, and what it doesn't
+
+- **It does mean:** the game's hook shown honestly in-engine; somewhere to follow and wishlist; a steady posting rhythm from day 15.
+- **It doesn't mean:** a playable demo, a gameplay trailer or a press announcement. Those wait for the vertical slice (Feb 2028). A game only gets one first announcement, so we save the press push until there's more to show. All early footage is labelled "early development".
+- **Already verified:** Godot 4.8 downloads and renders screenshots in this cloud workspace, so I can build and capture the visuals here.
+
+## Deliverables
+
+| # | Deliverable | Who | Notes |
+|---|---|---|---|
+| 1 | **The hook scene:** Old Marge drives a Sunbleach desert road across a Seam into Frostwood while the ink style changes around her | Claude | Code-built van, generated terrain and road, toon and ink shaders, upward snow, billboards, the beached cruise ship on the horizon |
+| 2 | 3–5 GIFs and clips (5–10 s) and one 20–30 s teaser | Claude captures; you pick and edit | Scripted camera shots |
+| 3 | 6–8 screenshots (1920×1080) | Claude renders; you choose | |
+| 4 | Logo, plus capsule art in every Steam size | Claude composes in-engine; the art director directs | Open-licence (OFL) font |
+| 5 | **Steam page:** short and long description, tags, Early Access answers, AI disclosure, capsules, screenshots | Claude drafts; you enter and submit | Needs your Steamworks account |
+| 6 | Landing page with press kit | Claude | Links to Steam, Discord and socials. Free hosting through GitHub Pages; if the game repo is private, the page lives in a small separate public repo |
+| 7 | Discord server and social handles | You | I draft the channel layout, rules, welcome text and bios |
+| 8 | January posting calendar, devlog #1 and the first hook-test posts | Claude drafts; you post | |
+| 9 | Title clearance | You | Steam search, trademarks (USPTO/EUIPO), domain, handles |
+
+## Day by day
+
+| Day | Date | Claude | You (about an hour a day each, plus two longer sessions) |
+|---|---|---|---|
+| 1 | Fri 18 Dec | Repo set up, plan committed, Godot verified (done) | **Start the Steamworks sign-up and pay the $100 fee today.** Identity, tax and bank checks can take days. Start the title check |
+| 2 | Sat 19 Dec | Godot project skeleton and CI; toon and outline shaders; code-built Old Marge v1 | Claim the handles; create the Discord; collect 10–20 reference images for the look |
+| 3–4 | Sun 20 – Mon 21 Dec | Sunbleach road and terrain; the first ink style; driving controller v1 | Review the daily screenshots and give feedback on the look |
+| 5–6 | Tue 22 – Wed 23 Dec | Frostwood ink style; the Seam transition; upward snow; cruise ship and billboards | Feedback; confirm the title and studio name; decide the AI-disclosure stance |
+| 7–9 | Thu 24 – Sat 26 Dec | Light holiday days: capture tooling, scripted camera shots, polish | Optional: react to the clips |
+| 10–11 | Sun 27 – Mon 28 Dec | Key-art scene; logo; capsule sizes; screenshots | **Longer session:** pick shots, approve the capsule |
+| 12 | Tue 29 Dec | Teaser and GIFs cut; Steam page copy and Early Access answers | **Longer session:** choose the final clips; enter the Steam page |
+| 13 | Wed 30 Dec | Landing page and press kit live | **Submit the Steam page for Valve's review** |
+| 14 | Thu 31 Dec | January calendar; devlog #1; first posts drafted; Discord welcome text | Review and schedule |
+| 15 | Fri 1 – Sat 2 Jan | Fixes | **Go:** the Screenshot Saturday post; open the Discord and the landing page. The Steam page goes live as soon as Valve approves it |
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| Steamworks sign-up or Valve's review is slow over the holidays, so the Steam page isn't live by 2 Jan | Start the sign-up on day 1. Launch with the landing page and Discord, and post the Steam link the day it's approved |
+| The first visuals don't land | That's the Phase 0 art gate giving an early answer, which is the point of testing hooks. Compare against baseline posts and adjust the style |
+| Holiday engagement is uneven | 2 Jan starts the rhythm; a second, stronger push in mid-January |
+| Sprint scope creep | Only the hook scene gets built. No survival systems, crew or story in these 15 days |
+| Your time over the holidays | Most building is mine. Your essential steps: the Steamworks sign-up, title and studio name, the AI stance, and the two longer sessions |
+
+## Decisions needed in the first days
+
+1. **Title:** is "Patchwork Road" free on Steam, in trademarks and as a domain and handles?
+2. **Studio name:** the developer and publisher name on the Steam page.
+3. **AI disclosure:** the Steam page's content survey asks about AI-generated content (see GAME_PLAN §8.7).
+4. **Art director:** which of you directs the look and approves the capsule.
