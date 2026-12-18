@@ -7,7 +7,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 #include "res://game/shaders/seam.gdshaderinc"
 
 uniform vec3 flake_colour : source_color = vec3(1.0);
-uniform vec3 rim_colour : source_color = vec3(0.16, 0.26, 0.55);
+uniform vec3 rim_colour : source_color = vec3(0.62, 0.7, 0.86);
 
 varying float side;
 varying float view_dist;
@@ -30,7 +30,7 @@ void fragment() {
 	if (side < 0.5 || r > 1.0) {
 		discard;
 	}
-	ALBEDO = mix(flake_colour, rim_colour, smoothstep(0.55, 0.75, r));
+	ALBEDO = mix(flake_colour, rim_colour, smoothstep(0.7, 0.95, r));
 	// Fade flakes right in front of the lens and far away.
 	ALPHA = smoothstep(4.0, 8.0, view_dist) * (1.0 - smoothstep(45.0, 70.0, view_dist));
 }

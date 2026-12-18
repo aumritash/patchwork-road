@@ -96,6 +96,18 @@ static func beam(st: SurfaceTool, from: Vector3, to: Vector3, thickness: float, 
 	box(st, xf, Vector3(thickness, thickness, d.length()), col)
 
 
+## Tapered round limb from `from` (radius r0) to `to` (radius r1). Reads as
+## bone, branch or leg where a square beam would read as a plank.
+static func limb(st: SurfaceTool, from: Vector3, to: Vector3, r0: float, r1: float, sides: int, col: Color) -> void:
+	var d := to - from
+	if d.length() < 0.001:
+		return
+	var y := d.normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+	var z := x.cross(y)
+	cylinder(st, Transform3D(Basis(x, y * d.length(), z), from), r0, r1, 1.0, sides, col)
+
+
 ## Cylinder or cone along local +Y, base centred on xf.origin.
 static func cylinder(st: SurfaceTool, xf: Transform3D, r0: float, r1: float, h: float, sides: int, col: Color, cap_col: Variant = null) -> void:
 	var top_col: Color = col if cap_col == null else cap_col

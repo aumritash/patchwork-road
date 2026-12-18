@@ -7,6 +7,7 @@ const MeshKit := preload("res://game/world/mesh_kit.gd")
 const Seam := preload("res://game/world/seam.gd")
 const Route := preload("res://game/world/route.gd")
 const TerrainBuilder := preload("res://game/world/terrain_builder.gd")
+const Threats := preload("res://game/world/threats.gd")
 const SNOW_SHADER := preload("res://game/shaders/snow.gdshader")
 
 const SHIP_POS := Vector3(-105.0, -5.0, 215.0)
@@ -36,7 +37,7 @@ static func build_all() -> Node3D:
 	root.add_child(_pines())
 	root.add_child(_stitches())
 	root.add_child(_ship())
-	root.add_child(_billboard(-95.0))
+	root.add_child(_billboard(-112.0))
 	root.add_child(_seam_sign())
 	return root
 
@@ -218,6 +219,7 @@ static func _pines() -> MultiMeshInstance3D:
 	groves.seed = 4
 	groves.frequency = 0.012
 	var xfs: Array[Transform3D] = []
+	var stilts := Threats.stilt_positions()
 	var tries := 0
 	while xfs.size() < 2600 and tries < 60000:
 		tries += 1
@@ -232,6 +234,12 @@ static func _pines() -> MultiMeshInstance3D:
 		if dx < 34.0 and Seam.d(x, z) < 45.0:
 			continue
 		if groves.get_noise_2d(x, z) < -0.1 and rng.randf() < 0.85:
+			continue
+		var near_stilt := false
+		for sp in stilts:
+			if Vector2(sp.x - x, sp.z - z).length() < Threats.STILT_CLEARING:
+				near_stilt = true
+		if near_stilt:
 			continue
 		var s := rng.randf_range(0.7, 1.6) * (1.0 + dx / 500.0)
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.25), s))
@@ -260,7 +268,7 @@ static func _stitches() -> MeshInstance3D:
 			var e1 := c + dir
 			e0.y = _stitch_y(e0.x, e0.z)
 			e1.y = _stitch_y(e1.x, e1.z)
-			MeshKit.beam(st, e0, e1, 0.3, THREAD)
+			MeshKit.beam(st, e0, e1, 0.22, THREAD)
 		x += 4.6
 	return _mesh_node("SeamStitches", MeshKit.finish(st, MeshKit.glow()))
 
@@ -335,14 +343,19 @@ static func _billboard(z: float) -> Node3D:
 	MeshKit.box(st, Transform3D(Basis(), Vector3(3.2, 3.0, 0.3)), Vector3(0.4, 6.0, 0.4), WOOD)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 6.6, 0)), Vector3(10.6, 4.6, 0.3), Color("b8322a"))
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 6.6, 0.05)), Vector3(10.0, 4.0, 0.3), Color("f3e3bf"))
+	# Planked back with cross bracing, so it reads as a sign from behind too.
+	for k in 4:
+		MeshKit.box(st, Transform3D(Basis(), Vector3(0, 4.85 + k * 1.15, -0.2)), Vector3(10.4, 1.05, 0.12), WOOD if k % 2 == 0 else WOOD.darkened(0.15))
+	for s in [-1.0, 1.0]:
+		MeshKit.beam(st, Vector3(-4.6 * s, 4.5, -0.32), Vector3(4.6 * s, 8.7, -0.32), 0.22, WOOD.darkened(0.3))
 	root.add_child(_mesh_node("Board", MeshKit.finish(st)))
-	var big := _label("PACK A COAT.", 150, INK)
+	var big := _label("DON'T STOP.", 170, INK)
 	big.position = Vector3(0, 7.3, 0.22)
 	root.add_child(big)
-	var small := _label("NEXT PATCH: FROSTWOOD", 64, Color("b8322a"))
+	var small := _label("PICKER COUNTRY - NO SERVICES", 56, Color("b8322a"))
 	small.position = Vector3(0, 5.7, 0.22)
 	root.add_child(small)
-	var base := Route.point(z) + Route.right(z) * 14.0
+	var base := Route.point(z) + Route.right(z) * 16.0
 	base.y = TerrainBuilder.height(base.x, base.z) - 0.4
 	# Face oncoming traffic, angled a little toward the road.
 	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)), base)

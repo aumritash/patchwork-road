@@ -19,12 +19,12 @@ uniform vec3 sun_dir = vec3(0.4, 0.55, 0.7);
 uniform vec3 ink_a : source_color = vec3(0.07, 0.04, 0.05);
 uniform vec3 shade_a : source_color = vec3(0.42, 0.14, 0.2);
 uniform vec3 sky_top_a : source_color = vec3(0.16, 0.66, 0.84);
-uniform vec3 sky_hor_a : source_color = vec3(0.98, 0.9, 0.74);
+uniform vec3 sky_hor_a : source_color = vec3(0.99, 0.82, 0.6);
 
 uniform vec3 ink_b : source_color = vec3(0.16, 0.26, 0.55);
-uniform vec3 paper_b : source_color = vec3(0.95, 0.96, 0.99);
-uniform vec3 sky_top_b : source_color = vec3(0.56, 0.66, 0.86);
-uniform vec3 sky_hor_b : source_color = vec3(0.93, 0.95, 0.99);
+uniform vec3 paper_b : source_color = vec3(0.86, 0.89, 0.95);
+uniform vec3 sky_top_b : source_color = vec3(0.38, 0.44, 0.58);
+uniform vec3 sky_hor_b : source_color = vec3(0.78, 0.82, 0.89);
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -78,11 +78,11 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 		vec2 p = cam.xz + dir.xz * (900.0 / dir.y);
 		float n = fbm(p * 0.0011 + vec2(0.0, 3.0));
 		float fade = smoothstep(0.015, 0.12, dir.y);
-		float th = 0.58;
+		float th = mix(0.58, 0.47, t);
 		float cloud = smoothstep(th - 0.004, th + 0.004, n) * fade;
 		float belly = smoothstep(th + 0.05, th + 0.0, n) * cloud;
-		vec3 cloud_col = mix(vec3(1.0, 0.98, 0.94), paper_b, t);
-		vec3 belly_col = mix(vec3(0.99, 0.84, 0.72), vec3(0.8, 0.85, 0.95), t);
+		vec3 cloud_col = mix(vec3(1.0, 0.98, 0.94), vec3(0.7, 0.74, 0.82), t);
+		vec3 belly_col = mix(vec3(0.99, 0.84, 0.72), vec3(0.42, 0.47, 0.6), t);
 		col = mix(col, mix(cloud_col, belly_col, belly * 0.6), cloud);
 		line = (1.0 - smoothstep(0.0, 0.006, abs(n - th))) * fade;
 	}
@@ -136,7 +136,7 @@ void fragment() {
 	// Atmospheric fade toward the horizon colour.
 	if (!is_sky) {
 		vec3 hor = mix(sky_hor_a, sky_hor_b, t);
-		res = mix(res, hor, smoothstep(220.0, 1400.0, dist) * 0.6);
+		res = mix(res, hor, smoothstep(mix(220.0, 70.0, t), mix(1400.0, 520.0, t), dist) * mix(0.6, 0.8, t));
 	}
 
 	// Ink lines: thick and steady in Sunbleach, thin and wobbly in Frostwood.
