@@ -1,0 +1,160 @@
+// Full-screen comic-ink pass. It draws outlines from the depth buffer, paints
+// the sky, and restyles the image per Patch: Sunbleach gets heavy black ink
+// and halftone shadows; Frostwood gets blue-pencil lines, paper white and
+// hatching. The style is chosen per pixel from its world position, so when
+// the camera looks across a Seam the art style changes across the screen.
+shader_type spatial;
+render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
+
+#include "res://game/shaders/seam.gdshaderinc"
+
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+
+uniform float edge_threshold = 0.035;
+uniform vec3 tear_colour : source_color = vec3(0.55, 0.05, 0.28);
+uniform float sky_distance = 2500.0;
+uniform vec3 sun_dir = vec3(0.4, 0.55, 0.7);
+
+uniform vec3 ink_a : source_color = vec3(0.07, 0.04, 0.05);
+uniform vec3 shade_a : source_color = vec3(0.42, 0.14, 0.2);
+uniform vec3 sky_top_a : source_color = vec3(0.16, 0.66, 0.84);
+uniform vec3 sky_hor_a : source_color = vec3(0.98, 0.9, 0.74);
+
+uniform vec3 ink_b : source_color = vec3(0.16, 0.26, 0.55);
+uniform vec3 paper_b : source_color = vec3(0.95, 0.96, 0.99);
+uniform vec3 sky_top_b : source_color = vec3(0.56, 0.66, 0.86);
+uniform vec3 sky_hor_b : source_color = vec3(0.93, 0.95, 0.99);
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+
+vec3 view_pos(vec2 uv, mat4 inv_proj) {
+	float d = texture(depth_tex, uv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(uv * 2.0 - 1.0, d * 2.0 - 1.0);
+#else
+	vec3 ndc = vec3(uv * 2.0 - 1.0, d);
+#endif
+	vec4 v = inv_proj * vec4(ndc, 1.0);
+	return v.xyz / v.w;
+}
+
+float inv_depth(vec2 uv, mat4 inv_proj) {
+	return 1.0 / max(-view_pos(uv, inv_proj).z, 0.001);
+}
+
+// Second difference of 1/z. It is zero across any flat surface (1/z is affine
+// in screen space for planes) and large at creases and silhouettes.
+float edge_at(vec2 uv, vec2 off, mat4 inv_proj) {
+	float c = inv_depth(uv, inv_proj);
+	float l = inv_depth(uv - vec2(off.x, 0.0), inv_proj);
+	float r = inv_depth(uv + vec2(off.x, 0.0), inv_proj);
+	float d = inv_depth(uv - vec2(0.0, off.y), inv_proj);
+	float u = inv_depth(uv + vec2(0.0, off.y), inv_proj);
+	return (abs(l + r - 2.0 * c) + abs(d + u - 2.0 * c)) / c;
+}
+
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 4; i++) {
+		v += seam_noise(p) * a;
+		p = p * 2.03 + vec2(17.1, 3.7);
+		a *= 0.5;
+	}
+	return v;
+}
+
+// Comic sky: gradient, inked cumulus, sun disc. Returns colour; `line` is ink coverage.
+vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
+	float h = clamp(dir.y, 0.0, 1.0);
+	vec3 top = mix(sky_top_a, sky_top_b, t);
+	vec3 hor = mix(sky_hor_a, sky_hor_b, t);
+	vec3 col = mix(hor, top, smoothstep(0.0, 0.45, h));
+	line = 0.0;
+	if (dir.y > 0.015) {
+		vec2 p = cam.xz + dir.xz * (900.0 / dir.y);
+		float n = fbm(p * 0.0011 + vec2(0.0, 3.0));
+		float fade = smoothstep(0.015, 0.12, dir.y);
+		float th = 0.58;
+		float cloud = smoothstep(th - 0.004, th + 0.004, n) * fade;
+		float belly = smoothstep(th + 0.05, th + 0.0, n) * cloud;
+		vec3 cloud_col = mix(vec3(1.0, 0.98, 0.94), paper_b, t);
+		vec3 belly_col = mix(vec3(0.99, 0.84, 0.72), vec3(0.8, 0.85, 0.95), t);
+		col = mix(col, mix(cloud_col, belly_col, belly * 0.6), cloud);
+		line = (1.0 - smoothstep(0.0, 0.006, abs(n - th))) * fade;
+	}
+	float s = dot(dir, normalize(sun_dir));
+	float disc = smoothstep(0.9975, 0.9978, s);
+	col = mix(col, mix(vec3(1.0, 0.97, 0.8), vec3(1.0), t), disc);
+	line = max(line, 1.0 - smoothstep(0.0, 0.00025, abs(s - 0.99765)));
+	return col;
+}
+
+void fragment() {
+	vec2 px = 1.0 / VIEWPORT_SIZE;
+	vec2 fc = FRAGCOORD.xy;
+	vec3 vp = view_pos(SCREEN_UV, INV_PROJECTION_MATRIX);
+	float dist = -vp.z;
+	bool is_sky = dist > sky_distance;
+	vec3 cam = INV_VIEW_MATRIX[3].xyz;
+	vec3 dir = normalize(mat3(INV_VIEW_MATRIX) * normalize(vp));
+	// The sky takes its style from a point 260 m along the view ray.
+	vec3 wp = is_sky ? cam + dir * 260.0 : (INV_VIEW_MATRIX * vec4(vp, 1.0)).xyz;
+	float t = seam_t(wp);
+	float sd = seam_d(wp);
+
+	vec3 col = texture(screen_tex, SCREEN_UV).rgb;
+	float sky_line = 0.0;
+	if (is_sky) {
+		col = sky(dir, cam, t, sky_line);
+	}
+	float lum = dot(col, vec3(0.299, 0.587, 0.114));
+	float grain = seam_noise(fc * 0.35);
+
+	// Sunbleach: punchy colour, halftone dots in the shadows.
+	vec3 a = mix(vec3(lum), col, 1.12);
+	vec2 hr = mat2(vec2(0.7071, -0.7071), vec2(0.7071, 0.7071)) * fc;
+	vec2 cell = fract(hr / 7.0) - 0.5;
+	float dark_a = clamp((0.4 - lum) / 0.28, 0.0, 1.0);
+	float dots = 1.0 - smoothstep(sqrt(dark_a) * 0.5 - 0.06, sqrt(dark_a) * 0.5 + 0.06, length(cell));
+	a = mix(a, shade_a, dots * 0.7 * float(!is_sky));
+
+	// Frostwood: paper white, cool washed-out colour, blue-pencil hatching.
+	vec3 cool = mix(vec3(lum), col, 0.72) * vec3(0.92, 0.98, 1.07);
+	vec3 b = is_sky ? col : mix(paper_b, cool, 0.8);
+	float lw = 0.7 + grain * 0.6;
+	float h1 = 1.0 - step(lw, abs(fract((fc.x + fc.y) / 6.0) - 0.5) * 6.0);
+	float h2 = 1.0 - step(lw, abs(fract((fc.x - fc.y) / 6.0) - 0.5) * 6.0);
+	float hatch = clamp(h1 * step(lum, 0.6) + h2 * step(lum, 0.36), 0.0, 1.0);
+	b = mix(b, ink_b, hatch * 0.65 * float(!is_sky));
+
+	vec3 res = mix(a, b, t);
+
+	// Atmospheric fade toward the horizon colour.
+	if (!is_sky) {
+		vec3 hor = mix(sky_hor_a, sky_hor_b, t);
+		res = mix(res, hor, smoothstep(220.0, 1400.0, dist) * 0.6);
+	}
+
+	// Ink lines: thick and steady in Sunbleach, thin and wobbly in Frostwood.
+	float w = mix(1.8, 1.1, t);
+	vec2 jitter = (vec2(seam_noise(fc * 0.06), seam_noise(fc * 0.06 + 17.0)) - 0.5) * px * 2.0 * t;
+	float e = edge_at(SCREEN_UV + jitter, px * w, INV_PROJECTION_MATRIX);
+	float fade = clamp(1.4 - dist / 900.0, 0.3, 1.0);
+	float ink = smoothstep(edge_threshold, edge_threshold * 2.5, e) * fade;
+	ink = max(ink, sky_line * 0.85);
+	res = mix(res, mix(ink_a, ink_b, t), ink);
+
+	// The torn edge itself gets a line, so the Seam reads at any distance.
+	if (!is_sky) {
+		float tear = 1.0 - smoothstep(1.0, 2.2, abs(sd) / max(fwidth(sd), 0.0001));
+		res = mix(res, tear_colour, tear * fade);
+	}
+
+	// Paper grain everywhere.
+	res *= 0.965 + 0.035 * grain;
+	ALBEDO = res;
+}
