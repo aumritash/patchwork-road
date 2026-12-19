@@ -54,6 +54,12 @@ func mount(parent: Node3D, st: SurfaceTool) -> void:
 	m.mesh = Kit.finish(st)
 	parent.add_child(m)
 
+var pupils := Node3D.new()
+var wrists: Array[Node3D] = []
+var glance := 0.
+var look_out := false
+var receiving := false
+var listen_weight := 0.
 var legs := Skeleton3D.new()
 
 
@@ -136,10 +142,11 @@ func _init(who: String, stance: String) -> void:
 	skeleton = rig.find_children("*","Skeleton3D",true,false)[0]
 	neck = skeleton.find_bone("Neck")
 	var eye_mesh := Kit.begin()
+	var iris := Kit.begin()
 	for side in [-1,1]:
 		oval(eye_mesh,Vector3(.055*side,0,-.13),Vector3(.024,.011,.009),Color("d2b99a"))
-		oval(eye_mesh,Vector3(.053*side,0,-.137),Vector3(.01,.011,.005),INK)
-		oval(eye_mesh,Vector3(.053*side-.003,.004,-.142),Vector3(.003,.003,.002),LINEN)
+		oval(iris,Vector3(.053*side,0,-.137),Vector3(.01,.011,.005),INK)
+		oval(iris,Vector3(.053*side-.003,.004,-.142),Vector3(.003,.003,.002),LINEN)
 		var brow := Node3D.new()
 		head.add_child(brow)
 		brows.append(brow)
@@ -150,6 +157,27 @@ func _init(who: String, stance: String) -> void:
 	head.add_child(eyes)
 	eyes.position.y = .12
 	mount(eyes,eye_mesh)
+	eyes.add_child(pupils)
+	mount(pupils,iris)
+	pupils.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if pose=="radio":
+		var phones := Kit.begin()
+		var last := Vector3(.185,.109,.014)
+		for j in range(1,19):
+			var a := PI*j/18.
+			var next := Vector3(.185*cos(a),.109+.209*sin(a),.014)
+			Kit.limb(phones,last,next,.017,.017,8,INK)
+			last = next
+		for s: float in [-1.,1.]:
+			var ear := Vector3(s*.15,.104,.013)
+			var out := Vector3.RIGHT*s
+			Kit.limb(phones,ear-out*.026,ear+out*.033,.082,.085,14,INK)
+			Kit.limb(phones,ear+out*.032,ear+out*.056,.074,.058,14,Color("32766e"))
+			Kit.limb(phones,ear+out*.055,ear+out*.063,.038,.038,12,GOLD)
+			for j in 3:
+				var slot := ear+out*.064+Vector3.UP*.013*(j-1)
+				Kit.beam(phones,slot+Vector3.FORWARD*.021,slot+Vector3.BACK*.021,.006,INK)
+		mount(head,phones)
 	jaw = Mouth.new(who)
 	head.add_child(jaw)
 	for side in [-1,1]:
@@ -231,6 +259,13 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	if role == "DOT":
 		skin = Color("4e3229")
 		Kit.limb(st,wrist-axis*.026,wrist+axis*.03,.058,.049,12,skin)
+	mount(hinge,st)
+	var hand := Node3D.new()
+	hinge.add_child(hand)
+	hand.position = wrist
+	wrists.append(hand)
+	wrist = Vector3.ZERO
+	st = Kit.begin()
 	var palm := wrist+axis*.052
 	Kit.limb(st,wrist,palm,.032,.04,12,skin)
 	var basis := Basis(across,axis.cross(across),axis)
@@ -249,7 +284,8 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	var thumb := palm-across*.048+inward*.012
 	Kit.limb(st,wrist+axis*.025,thumb,.024,.015,9,skin)
 	Kit.limb(st,thumb,thumb+axis*.036+inward*.018,.016,.011,9,skin)
-	mount(hinge,st)
+	mount(hand,st)
+	hand.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void:
@@ -280,7 +316,21 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 	speech_weight = lerpf(speech_weight,float(speaking),ease)
 	var gaze := spine.to_local(target)-head.position
 	var turn := clampf(atan2(-gaze.x,-gaze.z),-.88,.88)
-	if role == "DOT" and not speaking: turn = -.16 if passenger else 0
+	# Eyes lead a turn. The driver keeps her attention on the road.
+	var window := smoothstep(.55,.93,sin(clock*.68)) if look_out and not speaking and not alarm else 0.
+	if role=="DOT":
+		if not passenger: turn = clampf(turn,-.21,.21) if speaking else 0.
+		elif not speaking: turn = lerpf(.19,-.84,window)
+	elif role=="WREN" and not nervous:
+		turn = lerpf(turn,-.72,window)
+	glance = lerpf(glance,turn,1.-exp(-dt*19.))
+	pupils.position.x = clampf((head.rotation.y-glance)*.014,-.007,.007)
+	pupils.position.y = clampf(gaze.y*.002,-.003,.003) if speaking else -.001
+	for i in 2:
+		var gesture := speech_weight*sin(clock*4.1+i)
+		var relaxed := .07*sin(clock*2.+i) if pose!="drive" else 0.
+		wrists[i].rotation.z = (relaxed+gesture*.24) if pose!="drive" else 0.
+		wrists[i].rotation.x = (.12*gesture if pose=="stand" else .08*sin(clock*5.) if pose=="radio" else 0.)
 	head.rotation.y = lerp_angle(head.rotation.y,turn*.82+sin(clock*1.7)*.042,ease)
 	head.rotation.x = lerpf(head.rotation.x,clampf(atan2(gaze.y,gaze.length()),-.29,.26)-(.15 if nervous else .04)+speech_weight*.061*sin(clock*5),ease)
 	spine.rotation.x = lerpf(spine.rotation.x,-.08-(.19 if nervous else 0.0)+.018*sin(clock*2.4),ease)
@@ -293,7 +343,7 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 	jaw.pose(dt,mouth if speaking else Vector2.ZERO)
 	head.rotation.z = lerp_angle(head.rotation.z, .025*sin(clock*1.3)+speech_weight*.045*sin(clock*2.2),ease)
 	if pose=="drive":
-		var sip := smoothstep(.0,1.,sin(clock*.89)) if busy and passenger and not alarm and not speaking else 0.
+		var sip := smoothstep(.69,.97,sin(clock*.62)) if busy and passenger and not alarm and not speaking else 0.
 		cup.visible = busy and passenger
 		arms[0].rotation.x = lerpf(arms[0].rotation.x,lerpf(-.83,.46,sip) if passenger else 0.,ease)
 		var fore := elbows[0]
@@ -307,13 +357,26 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 	if pose=="radio":
 		var tune := 0.5+.5*sin(clock*2.5)
 		arms[0].rotation.x = -.57+.21*tune
-		arms[1].rotation.x = -.32-.29*tune
-		arms[1].rotation.y = .25+.13*sin(clock*4.)
-		elbows[1].rotation.x = -.25+.30*tune
+		listen_weight = lerpf(listen_weight,1. if receiving else 0.,ease)
+		var rest_arm := Quaternion.from_euler(Vector3(-.32-.29*tune,.25+.13*sin(clock*4.),0))
+		var rest_fore := Quaternion(Vector3.RIGHT,-.25+.30*tune)
 		elbows[0].rotation.y = -.18+.07*sin(clock*7.)
 		if not speaking:
 			head.rotation.x = lerpf(head.rotation.x,-.43,.17)
-			head.rotation.y = lerpf(head.rotation.y,.11*sin(clock*2),.22)
+			head.rotation.y = lerpf(head.rotation.y,lerpf(.11*sin(clock*2),-.62,window),.22)
+		# Solve shoulder and elbow for the near earcup in torso space.
+		var upper := elbows[1].position
+		var lower := wrists[1].position
+		var goal := head.transform*Vector3(.26,.061,.012)-arms[1].position
+		var axis := goal.normalized()
+		var bend := Vector3(.7,-1.,-.64).slide(axis).normalized()
+		var reach := lower.length()+.047
+		var advance := (upper.length_squared()+goal.length_squared()-reach*reach)/(2.*goal.length())
+		var joint := axis*advance+bend*sqrt(maxf(0.,upper.length_squared()-advance*advance))
+		var raise := Quaternion(upper.normalized(),joint.normalized())
+		var grip := Quaternion(lower.normalized(),(raise.inverse()*(goal-joint)).normalized())
+		arms[1].quaternion = rest_arm.slerp(raise,listen_weight)
+		elbows[1].quaternion = rest_fore.slerp(grip,listen_weight)
 	skeleton.set_bone_pose_rotation(neck,head.quaternion)
 	if pose=="stand":
 		arms[1].rotation.x = .09+speech_weight*(.58+.25*sin(clock*3))

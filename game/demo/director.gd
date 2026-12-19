@@ -186,7 +186,8 @@ func _process(delta: float) -> void:
 	var speaker := hud.current_who if hud.speech.playing else ""
 	var mouth := hud.mouth_open()
 	world.dot_node.passenger = marge.driver != "dot"
-	world.dot_node.busy = facts.has("coffee")
+	world.dot_node.busy = world.crew.mugs.visible and not world.crew.galley.boiling
+	world.dot_node.look_out = beat in ["route","pre_chase","frostwood","to_end"]
 	world.dot_node.alarm = beat == "chase" or beat == "crossing" or (night.night>.4 and not marge.lights_on)
 	world.dot_node.perform(delta,speaker=="DOT",eye,mouth)
 	var seller := _van.get_node("Wally") as Node3D
@@ -195,7 +196,10 @@ func _process(delta: float) -> void:
 		seller.rotation.y = lerp_angle(seller.rotation.y,atan2(-d.x,-d.z),1-exp(-delta*3))
 		seller.perform(delta,speaker=="WALLY",eye,mouth)
 	for guest in [_wren,_wren_radio]:
-		if guest.visible: guest.perform(delta,speaker=="WREN",eye,mouth)
+		if guest.visible:
+			guest.look_out = facts.wren=="stay"
+			guest.receiving = hud.talking() and hud.current_who in ["JUNE","TRANSMISSION"]
+			guest.perform(delta,speaker=="WREN",eye,mouth)
 
 
 func _physics_process(delta: float) -> void:

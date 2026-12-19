@@ -2,6 +2,9 @@ extends Node
 ## Optional, per-journey crew interactions. Captions use the normal skip and replay controls.
 var game
 var facts: Dictionary
+var heard_below := false
+var knock_delay := -1.
+var galley := preload("res://game/demo/galley.gd").new()
 var mugs: Node3D
 var meal: Node3D
 var badges: Array[Node3D] = []
@@ -56,6 +59,8 @@ func setup(scene: Node) -> void:
 		Kit.beam(st,base+Vector3(.103,.032,0),base+Vector3(.103,.105,0),.013,Color("d4c295"))
 	mugs = _mesh(st,cabin)
 	mugs.hide()
+	cabin.add_child(galley)
+	galley.setup(self)
 	st = Kit.begin()
 	Kit.limb(st,Vector3(-.89,2.356,2.22),Vector3(-.89,2.39,2.22),.144,.179,16,Color("ebd3a2"))
 	for i in 4:
@@ -101,6 +106,7 @@ func setup(scene: Node) -> void:
 
 
 func _process(dt: float) -> void:
+	_listen(dt)
 	scan_wait = maxf(0.,scan_wait-dt)
 	last_ping = maxf(0.,last_ping-dt)
 	if pet_time > 0.:
@@ -147,13 +153,16 @@ func _interact(id: String) -> void:
 			facts["biscuit"] = "petted"
 			game.sound._layer("scritch",-17.,.81)
 		"coffee":
+			if galley.boiling:
+				hud.hint("Give it a moment. The kettle is on.")
+				return
 			if mugs.visible:
 				hud.hint("The coffee is still hot.")
 				return
-			mugs.show()
+			galley.brew()
 			facts["coffee"] = "brewed"
 			game.sound.cue("air")
-			hud.caption("DOT","That smells like June's coffee. Leave mine on the stove.")
+			hud.hint("Kettle on",1.5)
 		"share":
 			if not meal.visible:
 				hud.hint("The plate is empty.")
@@ -256,3 +265,40 @@ func _stroke(dt: float) -> void:
 		fingertips[i].rotation.x = -.19+.22*sin(phase*2.+i*.46)
 	for tick in [1.96,1.18,.40]:
 		if old>tick and pet_time<=tick: game.sound._layer("scritch",-12.,randf_range(.9,1.13))
+
+
+# A single quiet encounter after the bunk reveal. Never interrupt the light lesson.
+func _listen(dt: float) -> void:
+	if game.director.beat!="to_end" or game.director._failing:
+		knock_delay = -1.
+		return
+	if game.hud.talking() or game.hud.asking() or game.player.frozen:
+		knock_delay = -1.
+		return
+	if knock_delay>=0.:
+		knock_delay -= dt
+		if knock_delay<0.:
+			_below("impact_wood_heavy_001",.57,-15.)
+		return
+	if heard_below or game.marge.position.z<game.director.END_Z+48.: return
+	var sentry: Dictionary = game.night.stilts[5]
+	var distance: float = game.marge.position.distance_to(sentry.pos)
+	if distance>49.: return
+	heard_below = true
+	game.keepsakes.listening = 3.8
+	game.keepsakes.startled_side = signf(game.marge.body.to_local(sentry.pos).x)
+	_below("impact_metal_light_002",.49,-12.)
+	knock_delay = .83
+
+
+func _below(key: String, pitch: float, db: float) -> void:
+	if game.sound.silent: return
+	var knock := AudioStreamPlayer3D.new()
+	game.marge.body.add_child(knock)
+	knock.position = Vector3(game.keepsakes.startled_side*.91,1.22,.65)
+	knock.unit_size = 4.
+	knock.stream = game.sound.bank[key]
+	knock.pitch_scale = pitch
+	knock.volume_db = db
+	knock.finished.connect(knock.queue_free)
+	knock.play()

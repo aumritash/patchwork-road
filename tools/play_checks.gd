@@ -269,7 +269,9 @@ func run() -> void:
 	hud._process(.2)
 	truck.brownout=false
 	truck.set_lights(true)
+	var initial_prints = game.night.footprints
 	game.night._step(stilt,.32)
+	check(game.night.footprints==initial_prints,"No new tracks under a frozen Stilt")
 	check(stilt.t>0. and stilt.t<1. and stilt.lit and stride_pose==stilt.pos,"Headlights stop the first crossing mid-stride")
 	d._first_stilt()
 	check(hud._line_text.text=="See that?","Confirmation follows a real mid-stride freeze")
@@ -346,5 +348,37 @@ func run() -> void:
 		button.pressed = false
 		root.push_input(button.duplicate())
 	d.awaiting_horn = false
+	truck.set_lights(false)
+	game.night._step(stilt,.32)
+	check(game.night.footprints>initial_prints,"A planted Stilt foot leaves a track")
+	var galley = game.crew.galley
+	hud.clear_lines()
+	game.crew._interact("coffee")
+	galley._process(.8)
+	check(galley.steam.visible and galley.boiling and not game.crew.mugs.visible,"Steam precedes coffee")
+	game.crew._interact("coffee")
+	check(galley.heat>.7,"A second press does not restart the boil")
+	galley._process(2.4)
+	check(game.crew.mugs.visible and not galley.boiling,"Brewed coffee appears once")
+	galley._process(5.)
+	check(not galley.steam.visible,"Steam fades after pouring")
+	hud.clear_lines()
+	d.beat = "to_end"
+	truck.place_on_road(-1320.)
+	p.frozen = false
+	game.crew._listen(.02)
+	check(game.keepsakes.listening>0. and game.crew.heard_below,"Biscuit turns toward the sound under Marge")
+	game.crew._listen(1.)
+	game.crew._listen(1.)
+	check(game.crew.knock_delay<0.,"Underfloor knocks cannot loop")
+	var operator = d._wren_radio
+	operator.receiving = true
+	for i in 40: operator.perform(.033,false,game.camera.global_position,Vector2.ZERO)
+	var palm: Vector3 = operator.wrists[1].global_position
+	var cup: Vector3 = operator.head.to_global(Vector3(.215,.104,.013))
+	check(palm.distance_to(cup)<.15,"Wren reaches her headset during a signal")
+	operator.receiving = false
+	for i in 40: operator.perform(.033,false,game.camera.global_position,Vector2.ZERO)
+	check(operator.listen_weight<.01 and operator.wrists[1].global_position.distance_to(cup)>.17,"Wren returns to tuning the radio")
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))

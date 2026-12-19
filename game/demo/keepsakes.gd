@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 	pendant.rotation.z = lerpf(pendant.rotation.z,game.marge.steer_in*.43+sin(clock*4)*.003*game.marge.speed,minf(1,delta*5))
 	bulb.material_override.albedo_color = Color("ff532e") if game.director.fault else Color("94feb7")
 	spring.visible = not game.gun.improved
-	game.dot_node.rotation.y = sin(clock*1.5)*.05 + (.35 if game.hud.talking() else 0.0)
+	game.dot_node.rotation.y = sin(clock*1.5)*.05 + (.35 if game.hud.talking() and game.dot_node.passenger else 0.0)
 	_dog(delta)
 
 
@@ -105,13 +105,16 @@ var direction := 1
 var rest := 18.
 var stride := 0.
 var dog_parts := {}
+var listening := 0.
+var startled_side := 1.
 
 func _dog(dt: float) -> void:
 	var dog: Node3D = game.biscuit
 	if dog_parts.is_empty():
 		for piece in dog.find_children("*","MeshInstance3D",true,false):
 			dog_parts[String(piece.name)] = piece
-	var tense: bool = game.director.beat in ["chase","crossing"] or (game.night.night>.4 and not game.marge.lights_on)
+	listening = maxf(0.,listening-dt)
+	var tense: bool = listening>0. or game.director.beat in ["chase","crossing"] or (game.night.night>.4 and not game.marge.lights_on)
 	var pet: bool = game.crew.pet_time>0.
 	var eye: Vector3 = game.marge.body.to_local(game.camera.global_position)
 	var offset := eye-dog.position
@@ -132,6 +135,8 @@ func _dog(dt: float) -> void:
 				if waypoint==0 or waypoint==WALK_PATH.size()-1:
 					direction = -direction
 					rest = 22. if waypoint==0 else 14.
+	elif listening>0. and not pet:
+		target = -startled_side*1.23
 	elif close or pet:
 		target = atan2(-offset.x,-offset.z)
 	elif waypoint==0:
@@ -139,15 +144,17 @@ func _dog(dt: float) -> void:
 	else:
 		target = .26
 	dog.rotation.y = lerp_angle(dog.rotation.y,target,1.-exp(-dt*6.))
+	# Rise from a nap with the front paws stretched out, then settle.
+	var stretch := sin(PI*clampf((3.-rest)/2.45,0.,1.)) if not (close or pet or tense) else 0.
 	var gait := sin(stride)*.5 if walking else 0.
 	for part in ["Front","LeftHind","RightHind"]:
 		var leg := dog_parts[part] as Node3D
-		leg.rotation.x = lerpf(leg.rotation.x,-gait if part=="RightHind" else gait,1.-exp(-dt*23.))
+		leg.rotation.x = lerpf(leg.rotation.x,-gait if part=="RightHind" else gait+.48*stretch if part=="Front" else gait,1.-exp(-dt*23.))
 	var snout := dog_parts["Snout"] as Node3D
-	snout.rotation.x = lerpf(snout.rotation.x,-.8 if nap else .24+.074*sin(game.crew.pet_time*8.) if pet else .24 if tense else .055*sin(clock*2.3),1.-exp(-dt*4.))
+	snout.rotation.x = lerpf(snout.rotation.x,-.8 if nap else -.52*stretch if stretch>.02 else .24+.074*sin(game.crew.pet_time*8.) if pet else .24 if tense else .055*sin(clock*2.3),1.-exp(-dt*4.))
 	snout.rotation.z = .14*sin(game.crew.pet_time*6.) if pet else .14*sin(clock*2.) if close else 0.
 	var tail := dog_parts["Tail"] as Node3D
-	tail.rotation.y = sin(clock*(13. if pet else 7.))*(.78 if pet else .42 if walking or close else .06)
+	tail.rotation.y = sin(clock*(13. if pet else 7.))*(.78 if pet else .015 if tense else .42 if walking or close else .06)
 	tail.rotation.x = -.55 if tense else .63 if nap else 0.
 	dog_parts["Coat"].scale.y = 1.+.026*sin(clock*(6. if tense else 2.2))
 	for it in game.player.interactables:

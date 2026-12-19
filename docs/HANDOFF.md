@@ -38,6 +38,10 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
+**Hearth on road-art, 20 Dec.** This pass develops the existing Summer 41 route. Use the red kettle near the ladder. The three-second brew runs while the player moves, with a positional whistle suppressed during dialogue. Dot can drink as a passenger once the mugs appear. Galley handles the steam, lamp sway and warm fill. The steam needs render priority 126 to remain visible over the ink pass. Wren reaches her headset on incoming radio and June lines. Wrist joints and pupils are separate from the torso rig.
+
+Stilt steps write up to 48 prints into one circular MultiMesh buffer. Check for a planted foot on either half-stride and no marks during a lit freeze. The late knock is conditional on a quiet cab near the last sentry and the dog turns toward its side of the truck. No new story gates or cutaways. Run tools/play_checks.gd and the crew, night, chase, ending and story bots. Windows playtest build is KettleRun-Hearth-Windows.zip.
+
 **Summer 41 on road-art, 20 Dec.** The final signal waits for H / right stick or E / X. The response and the run journal change with the choice. The live call replaces the old anonymous transmission and stays off the tape deck. The story bot expects nine tapes and ten archive entries. Progress resets on a fresh run.
 
 Journey handles fuel, battery, scrap, scars, upgrades and the optional Frostwood survey sled. The workbench handles the broken relay and June's return spring before offering upgrades. A player wreck yields one scrap. Relay Six yields three. Armour cuts hull damage by 30%. The extra lamps switch off at eight battery and leave standard headlights available. Wren helps conserve charge if invited to stay. The rescue beacon costs 15 battery. Its consequence is recorded in the journal.

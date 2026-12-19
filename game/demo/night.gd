@@ -42,10 +42,15 @@ var post: ShaderMaterial
 var night := 0.0
 var stilts: Array[Dictionary] = []
 var frozen_count := 0
+const Kit := preload("res://game/world/mesh_kit.gd")
+const TRACK_LIMIT := 48
+var tracks := MultiMesh.new()
+var footprints := 0
 var _roof_light: OmniLight3D
 
 
 func _ready() -> void:
+	_prepare_tracks()
 	var spots := Threats.stilt_positions()
 	# A lone crossing before the pack wakes. The light cone catches it
 	# part way across the road and the faulty fuse releases its stride.
@@ -127,6 +132,7 @@ func _step(s: Dictionary, delta: float) -> void:
 		s["to"] = pos+Route.right(Seam.boundary()-123.)*4.35
 		s["t"] = 0.
 	var t: float = s["t"]
+	var before := t
 	if t < 1.0:
 		# Mid-stride. Light stops it dead, wherever its foot is.
 		if not lit:
@@ -171,3 +177,34 @@ func _step(s: Dictionary, delta: float) -> void:
 		var foot := step_center + node.global_basis * (lateral*legs.scale.x)
 		foot.y = Ground.height(foot.x,foot.z)-.06+.93*sin(PI*swing)
 		legs.plant(i,legs.to_local(foot))
+		if before*2.<i+1 and phase*2.>=i+1 and not lit:
+			_print_foot(foot,node.rotation.y,legs.scale.x)
+
+
+func _prepare_tracks() -> void:
+	# Twin narrow toe slits and a raised lip of broken snow.
+	var st := Kit.begin()
+	for side: float in [-1.,1.]:
+		var toe := Vector3(.096*side,0,-.39)
+		var heel := Vector3(.048*side,0,.22)
+		Kit.limb(st,heel,toe,.066,.014,6,Color("26354b"))
+		Kit.limb(st,heel+Vector3(.072*side,-.01,0),toe+Vector3(.035*side,0,.02),.054,.009,6,Color("a7bbc7"))
+	tracks.transform_format = MultiMesh.TRANSFORM_3D
+	tracks.mesh = Kit.finish(st)
+	tracks.instance_count = TRACK_LIMIT
+	tracks.visible_instance_count = 0
+	var marks := MultiMeshInstance3D.new()
+	marks.multimesh = tracks
+	marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(marks)
+
+
+func _print_foot(point: Vector3, yaw: float, size: float) -> void:
+	point.y = Ground.height(point.x,point.z)+.024
+	var slope_x := Ground.height(point.x-.22,point.z)-Ground.height(point.x+.22,point.z)
+	var slope_z := Ground.height(point.x,point.z-.22)-Ground.height(point.x,point.z+.22)
+	var up := Vector3(slope_x,.44,slope_z).normalized()
+	var frame := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,yaw)
+	tracks.set_instance_transform(footprints%TRACK_LIMIT,Transform3D(frame.scaled(Vector3(size,.54,size)),point))
+	footprints += 1
+	tracks.visible_instance_count = mini(footprints,TRACK_LIMIT)
