@@ -51,6 +51,14 @@ const PLANS := {
 		[3.4,"walkrig",-3.5,6.5],[3.6,"walkto","door_in"],[3.9,"use","door_in"],
 		[4.,"walkto","seat"],[4.3,"use","seat"],[4.6,"log"],[4.9,"quit"],
 	],
+	# Find Wren before Wally, return to the wheel and skip the later reveal.
+	"early_wren": [
+		[.1,"waitbeat","route"],[.3,"do","leave_seat"],[.5,"walkto","bunk"],
+		[.7,"shot","bunk_closed"],[.9,"use","bunk"],[1.1,"waitask"],[1.4,"shot","bunk_early"],
+		[1.6,"choose",2],[1.8,"expect","wren","stay"],[2.,"walkto","seat"],[2.3,"use","seat"],
+		[2.4,"lights",true],[2.5,"press","throttle"],[2.5,"autosteer",true],
+		[2.7,"waitbeat","to_end"],[3.,"expect","wren","stay"],[3.2,"waitbeat","end"],[3.4,"log"],[3.6,"quit"],
+	],
 	# Start at 540. Take the second greeting and give Wally fuel.
 	"wally": [
 		[1.5, "shot", "x00_title"], [2.0, "press", "throttle"], [2.0, "autosteer", true],

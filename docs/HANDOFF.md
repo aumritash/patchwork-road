@@ -24,10 +24,10 @@ Act I of `docs/lore/story.md`, cut down to one drive of a target of 12 to 15 min
 | 1 | Fade in on Route Nine, in the driver's seat. June's first Echo on the radio (SB-1). Dot in the passenger seat | start, z = 700 |
 | 2 | Wally Pruitt's ice-cream van broken down on the shoulder. Pull over, get up, walk out the back door, talk, answer his suspicion, then choose how to help | van at z = 470 |
 | 3 | Port Nowhere on the left; June's second Echo (SB-2) | z < 360 |
-| 4 | The Pickers chase from behind. Get up and Dot steers ("I'm not driving. I'm steering."); climb the ladder to the roof and use June's harpoon gun. They ram; two hits wreck a buggy | z < 270, second wave at z < 110 |
+| 4 | The Pickers chase from behind. Get up and Dot steers ("I'm not driving. I'm steering."); climb the ladder to the roof and use June's harpoon gun. They ram; four hits wreck a buggy | z < 270, up to three active until the Seam |
 | 5 | The Kettle crossing: the art style changes, the Pickers brake at the pink. June's third Echo (SB-3) | the Seam, z ≈ −170 |
 | 6 | Frostwood at nightfall. Lights on (F): the Stilts freeze in light, and walk in and hit her when the lights are off | darkens from 40 to 300 m past the Seam |
-| 7 | Check the curtain or keep driving. Wren has three outcomes | z < -443 and night > 0.45 |
+| 7 | Wren has three outcomes. If the bunk is still closed, a knock prompts the player | Available after the intro except during the chase and crossing. Knock at z < -443 and night > 0.45 |
 | 8 | The sign "WELCOME TO FROSTWOOD · LIGHTS ON AFTER DARK", fade, an end card listing your choices | z < −672 |
 
 If Marge's hull hits zero: "MARGE IS DOWN", and you restart from the last checkpoint.
@@ -38,7 +38,7 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
-**Local gameplay polish on road-art.** The Windows export passed 12 bot routes. All 26 local interaction and driving checks passed. The latest rendered route covers the inspection post and return to the cab.
+**Local gameplay polish on road-art.** The Windows export passed 13 bot routes. All 32 local checks passed. Rendered checks include the early bunk encounter and sustained combat.
 
 **Local art pass on road-art.** The playable demo now combines 30 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
 
@@ -80,7 +80,7 @@ All demo code is in `game/demo/`. It reuses the world builders in `game/world/` 
 | `controls.gd` | Input actions for keyboard, mouse and gamepad, added at startup |
 | `ground.gd` | Ground height with the road surface on top |
 | `solid_grid.gd` | Spatial hash over the world's solid circles |
-| `pickers.gd` | Picker buggies: hold slots around Marge, ram on a timer, wreck after two harpoon hits or a crash, brake hard at the Seam and won't cross. `spawn_wave(count, back)`, `harpoon_hit(point)` |
+| `pickers.gd` | Picker buggies: hold slots around Marge, ram on a timer, wreck after four harpoon hits or a crash, brake hard at the Seam and won't cross. `spawn_wave(count, back)`, `harpoon_hit(point)` |
 | `harpoon_gun.gd` | Harpoons from the turret's barrel tip toward where you aim; fast, slight drop, carry Marge's speed, stick where they land. `fire(view_transform)` |
 | `night.gd` | Darkness by distance past the Seam (sun, ambient, the ink shader's Frostwood sky and paper colours), Marge's roof light, and the six Stilts that walk in when her lights are off and strike when they reach her |
 | `director.gd` | The story beats in section 1, the conversations with Wally and Wren, Dot's barks, checkpoints and the "MARGE IS DOWN" restart, the end card with your choices |
@@ -155,6 +155,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Codex. Pickers replenish open slots after 1.35 seconds. Dot targets 12 m/s in the chase. A third hit starts smoke and a fourth wrecks the buggy. Wren can be found in the lower bunk early. The early_wren bot plays through to the end with Wren at the radio. The story and ending plans still exercise late discovery.
 
 20 Dec 2026, Codex. Added the abandoned patrol stop between the ferry and the chase. The optional night log is on the road-facing side of the flatbed. Use `-- --start=367 --bot=inspection` to drive, stop, read and reboard. Marge now controls gear selection for both physics and audio. Braking shifts the seated eye slightly unless reduced shake is enabled. Rough ground allows limited lateral slip.
 

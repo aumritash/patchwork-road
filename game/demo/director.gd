@@ -27,7 +27,7 @@ const Proxy := preload("res://game/demo/cabin_proxy.gd")
 const WALLY_Z := 470.0
 const ECHO2_Z := 360.0
 const CHASE_Z := 270.0
-const WAVE2_Z := 110.0
+const CHASE_CRUISE := 12.0
 const STOWAWAY_Z := -443.0
 const SIGN_Z := -660.0
 const END_Z := -672.0
@@ -61,6 +61,8 @@ var checkpoint_z := 700.0
 var fault := false
 var surge := 0.0
 var spare := true
+const BUNK := {"id":"bunk", "frame":"rig", "pos":Vector3(.38,2.48,3.62), "radius":.65,
+	"prompt":"Pull back the curtain", "reach":2.1, "modes":["RIG"]}
 var curtain := Node3D.new()
 var _van: Node3D
 var _wren: Node3D
@@ -106,6 +108,7 @@ func setup(w: Node3D, van: Node3D) -> void:
 		_flags["echo2"] = true
 		facts["wally"] = "passed"
 		beat = "pre_chase"
+		player.interactables.append(BUNK)
 		if marge.position.z < Seam.Z:
 			beat = "frostwood"
 			_flags["crossed"] = true
@@ -123,6 +126,7 @@ func _intro() -> void:
 	hud.say("DOT", "June left that tape under your seat. She made me promise to leave it there.")
 	hud.objective("Drive Route Nine to the Ribs")
 	beat = "route"
+	player.interactables.append(BUNK)
 
 
 func _echo(lines: Array) -> void:
@@ -149,7 +153,7 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if marge == null:
 		return
-	if _failing or beat == "end":
+	if _failing or beat == "end" or _flags.has("early_talk"):
 		return
 	if marge.lights_on:
 		hud.clear_hint("lights")
@@ -190,7 +194,7 @@ func _physics_process(delta: float) -> void:
 			if player.mode != PlayerScript.Mode.WORLD:
 				_to_pre_chase()
 		"pre_chase":
-			if not _flags.has("rustle") and player.mode == PlayerScript.Mode.SEAT:
+			if not _flags.has("wren_talk") and not _flags.has("rustle") and player.mode == PlayerScript.Mode.SEAT:
 				_flags["rustle"] = true
 				world.sound.cue("knock")
 				hud.hint("A scrape behind the bunk curtain. Biscuit pricks up his ears.", 5.0)
@@ -223,8 +227,9 @@ func _to_pre_chase() -> void:
 
 func _start_chase() -> void:
 	beat = "chase"
+	_remove("bunk")
 	checkpoint_z = marge.position.z + 30.0
-	pickers.spawn_wave(3, 95.0)
+	pickers.spawn_wave(3, 72.0)
 	hud.interrupt()
 	if player.mode == PlayerScript.Mode.SEAT:
 		hud.say("DOT", "Pickers behind us. I can steer. Take the ladder to the roof.")
@@ -252,19 +257,18 @@ func _chase(delta: float) -> void:
 	if player.mode == PlayerScript.Mode.TURRET and not _flags.has("on_gun"):
 		_flags["on_gun"] = true
 		hud.objective("Keep the Pickers off her")
-		hud.hint("Click to fire   ·   Lead the target   ·   [E] Leave gun", 8.0)
+		hud.hint("Four hits to wreck   ·   Click to fire   ·   [E] Leave gun", 8.0)
 	if marge.driver == "dot" and not _flags.has("steering"):
 		_flags["steering"] = true
 		hud.reaction("DOT", "I'm not driving. I'm steering.")
-		marge.autopilot_speed = 14.0
-	if z < WAVE2_Z and not _flags.has("wave2"):
-		_flags["wave2"] = true
-		if pickers.alive() < 3:
-			pickers.spawn_wave(2, 70.0)
-			_bark("More of them! Off the dunes on the right!", true)
-	if Seam.d(marge.position.x, z) > 0.0:
+		marge.autopilot_speed = CHASE_CRUISE
+	if Seam.d(marge.position.x, z) >= 0.0:
 		beat = "crossing"
 		_crossing()
+		return
+	if pickers.reinforce(delta) and not _flags.has("reinforcements"):
+		_flags["reinforcements"] = true
+		_bark("More of them! Off the dunes on the right!", true)
 
 
 func _crossing() -> void:
@@ -285,8 +289,10 @@ func _crossing() -> void:
 		marge.autopilot_speed = 7.0
 	_echo(SB3)
 	hud.say("DOT", "...She knew I'd be on this road.")
-	if _flags.has("rustle"):
+	if _flags.has("rustle") and not _flags.has("wren_talk"):
 		hud.say("DOT", "That scratching again. Biscuit, what've you found?")
+	if facts["wren"] == "":
+		player.interactables.append(BUNK)
 	hud.objective("Fix the relay or keep driving")
 	beat = "frostwood"
 
@@ -311,6 +317,14 @@ func _frostwood() -> void:
 		beat = "to_end"
 		if fault:
 			_fix_relay("dot")
+		if facts["wren"] != "":
+			hud.objective("Find the edge of the woods")
+			if facts["wren"] == "stay":
+				world.sound.cue("relay")
+				hud.say("WREN", "Listen. There's someone on the other end.")
+			if marge.driver == "dot":
+				marge.autopilot_speed = 10.
+			return
 		_flags["thump"] = true
 		world.sound.cue("knock")
 		hud.hint("A thump from the bunks   ·   Check the curtain or drive on", 7.0)
@@ -319,7 +333,6 @@ func _frostwood() -> void:
 		hud.objective("Check the bunks or drive on")
 		if player.mode == PlayerScript.Mode.SEAT:
 			hud.hint("[E] Let Dot steer   ·   Check the bunks or keep going", 6.0)
-		player.interactables.append({"id": "bunk", "frame": "rig", "pos": Vector3(0.75, 2.2, 3.7), "prompt": "Pull back the curtain", "reach": 2.2, "modes": ["RIG"]})
 	if beat == "to_end" and facts["wren"] == "" and z < END_Z + 120.0 and not _flags.has("wren_talk"):
 		# A final reminder leaves the player free to keep going.
 		# Nobody is forced into a conversation while driving.
@@ -445,11 +458,17 @@ func _wally_talk() -> void:
 func _wren_talk() -> void:
 	if _flags.has("wren_talk"):
 		return
+	var early := beat != "to_end"
+	var previous_speed := marge.autopilot_speed
+	var previous_objective := hud.objective_text
+	if early:
+		_flags["early_talk"] = true
+		hud.finish_sentence()
 	_flags["wren_talk"] = true
 	_flags["talking"] = true
 	marge.safe = true
 	if marge.driver == "dot":
-		marge.autopilot_speed = minf(marge.autopilot_speed, 7.0)
+		marge.autopilot_speed = 0. if early else minf(marge.autopilot_speed, 7.0)
 	_remove("bunk")
 	player.frozen = true
 	hud.objective("")
@@ -504,17 +523,21 @@ func _wren_talk() -> void:
 	else:
 		await player.release_view()
 	lamp.queue_free()
-	if facts["wren"] == "stay":
+	if not early and facts["wren"] == "stay":
 		world.sound.cue("relay")
 		hud.say("WREN", "Listen. There's someone on the other end.")
 		await hud.lines_done
-	hud.saved.clear()
+	if early:
+		_flags.erase("early_talk")
+		hud.resume_tape()
+	else:
+		hud.saved.clear()
 	player.frozen = false
 	_flags.erase("talking")
 	marge.safe = false
 	if marge.driver == "dot":
-		marge.autopilot_speed = 10.0
-	hud.objective("Find the edge of the woods")
+		marge.autopilot_speed = previous_speed if early else 10.0
+	hud.objective(previous_objective if early else "Find the edge of the woods")
 
 
 func _ending() -> void:
@@ -579,7 +602,8 @@ func _on_hull(hull: float) -> void:
 	marge.hull_changed.emit(marge.hull)
 	if beat == "chase":
 		pickers.spawn_wave(3, 80.0)
-		_flags.erase("wave2")
+		_flags.erase("reinforcements")
+		_flags.erase("steering")
 	player.sit()
 	world._show_crew()
 	hud.card("", "")

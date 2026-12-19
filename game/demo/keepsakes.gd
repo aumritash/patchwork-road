@@ -138,6 +138,20 @@ func _fittings() -> void:
 	_plate("EXIT", Vector3(-.05,3.55,4.47),PI,.78,green)
 	_plate("ROOF",Vector3(-.75,3.46,.32),PI,.54,navy)
 	_plate("ROOF",Vector3(-.75,3.46,.45),0,.54,navy)
+	# Close the two ends of the lower bunk. The aisle curtain can still slide.
+	for end_z in [2.78,4.71]:
+		_box(self,Vector3(.84,2.39,end_z),Vector3(.84,1.18,.055),Color("462e24"))
+		for i in 6:
+			var timber := Color("875a3b") if i%2 else Color("976843")
+			_box(self,Vector3(.84,1.91+i*.19,end_z-.034),Vector3(.806,.182,.03),timber)
+		for x in [.492,1.18]:
+			_box(self,Vector3(x,2.39,end_z-.059),Vector3(.043,1.14,.022),navy)
+			for y in [1.93,2.39,2.85]:
+				_box(self,Vector3(x,y,end_z-.076),Vector3(.026,.026,.014),gold)
+	# Canvas shade on the window behind the sleeper.
+	_box(self,Vector3(1.218,2.47,3.74),Vector3(.038,1.01,1.92),Color("69523c"))
+	for y in [2.04,2.86]:
+		_box(self,Vector3(1.19,y,3.74),Vector3(.022,.045,1.89),Color("47342e"))
 	_plate("BUNKS",Vector3(.76,3.01,2.69),PI,.63,navy)
 	_plate("FUSES",Vector3(.60,2.33,.174),PI,.43,red)
 	_plate("RADIO",Vector3(-.84,3.16,-2.06),0,.63,green)

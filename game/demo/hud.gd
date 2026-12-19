@@ -26,6 +26,7 @@ var _line_box: PanelContainer
 var _line_speaker: Label
 var _line_text: Label
 var _prompt: Label
+var objective_text := ""
 var _objective: Label
 var _hint: Label
 var _hint_left := 0.0
@@ -384,6 +385,7 @@ func prompt(text: String) -> void:
 
 
 func objective(text: String) -> void:
+	objective_text = text
 	_objective.text = ("▸ " + text) if text != "" else ""
 
 

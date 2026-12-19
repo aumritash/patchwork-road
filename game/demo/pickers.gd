@@ -2,7 +2,7 @@ extends Node3D
 ## The Picker raiders: spiked dune buggies that run Marge down in Sunbleach.
 ##
 ## Each buggy holds a slot beside or behind her, closes in, and every few
-## seconds one of them swings in to ram. Two harpoon hits wreck a buggy; so
+## seconds one of them swings in to ram. Four harpoon hits wreck a buggy; so
 ## does running it into something solid. None of them will cross the Seam:
 ## they need glare fuel, which only burns in Sunbleach, so they brake hard at
 ## the pink and sit there (docs/lore/world.md, "grain-locked fuel").
@@ -27,9 +27,11 @@ const TOP := 27.0
 const ACCEL := 9.0
 const BRAKE_DECEL := 15.0
 const HIT_RADIUS := 2.0
+const HITS_TO_WRECK := 4
+const REINFORCE_DELAY := 1.35
 const RAM_DAMAGE := 9.0
 ## Where buggies like to sit, in Marge's frame: [metres right, metres behind].
-const SLOTS := [[-3.6, 9.0], [3.8, 12.0], [0.4, 17.0], [-4.2, 22.0], [4.4, 26.0]]
+const SLOTS := [[-3.6, 9.0], [3.8, 12.0], [0.4, 17.0]]
 
 var marge: MargeScript
 var solids: SolidGrid
@@ -38,12 +40,34 @@ var player_wreck := false
 var _seed := 11
 var _ram_timer := 5.0
 var _clock := 0.0
+var _next_arrival := 0.0
+
+
+# Only the director's chase beat requests replacements. A new arrival never
+# postpones an existing attack, even if the player keeps wrecking buggies.
+func reinforce(delta: float) -> bool:
+	if alive() >= SLOTS.size() or buggies.any(func(b): return b.state == "brake"):
+		_next_arrival = REINFORCE_DELAY
+		return false
+	_next_arrival -= delta
+	if _next_arrival > 0. or Seam.d(marge.position.x,marge.position.z) >= 0.:
+		return false
+	_next_arrival = REINFORCE_DELAY
+	spawn_wave(1,55.)
+	return true
 
 
 ## Bring `count` buggies in from behind, `back` metres back down the road.
 func spawn_wave(count: int, back: float) -> void:
-	for i in count:
-		var slot: Array = SLOTS[buggies.size() % SLOTS.size()]
+	var free := SLOTS.duplicate()
+	for b in buggies:
+		if b.state in ["chase","ram"]:
+			free.erase(b.slot)
+	if buggies.is_empty():
+		_ram_timer = 3.5
+		_next_arrival = REINFORCE_DELAY
+	for i in mini(count,free.size()):
+		var slot: Array = free[i]
 		var node := Threats.buggy(_seed)
 		_add_picker_kit(node.get_node("Body"), _seed % 3)
 		_seed += 1
@@ -51,17 +75,24 @@ func spawn_wave(count: int, back: float) -> void:
 		var z: float = marge.position.z + back + i * 7.0
 		var lane: float = slot[0] * 0.6
 		var p := Route.point(z) + Route.right(z) * lane
+		# Spawn behind any buggy still closing on this lane.
+		while buggies.any(func(other): return other.pos.distance_squared_to(p)<36.):
+			z += 7.
+			p = Route.point(z) + Route.right(z) * lane
+		p.y = Ground.height(p.x,p.z)
 		var f := Route.forward(z)
+		node.position = p
+		node.rotation.y = atan2(-f.x,-f.z)
+		node.reset_physics_interpolation()
 		var wheels: Array[Node3D] = []
 		for c in node.get_children():
 			if c.has_meta("radius"):
 				wheels.append(c)
 		buggies.append({
 			"node": node, "pos": p, "yaw": atan2(-f.x, -f.z), "speed": maxf(marge.speed + 6.0, 14.0),
-			"steer": 0.0, "hp": 2, "state": "chase", "slot": slot, "ram": 0.0, "spin": 0.0,
-			"wheels": wheels, "roll": 0.0, "smoke": null,
+			"steer": 0.0, "hp": HITS_TO_WRECK, "state": "chase", "slot": slot, "ram": 0.0, "spin": 0.0,
+			"wheels": wheels, "roll": 0.0, "smoke": null, "age": 0.0,
 		})
-	_ram_timer = 3.5
 
 
 func alive() -> int:
@@ -81,13 +112,18 @@ func clear() -> void:
 ## A harpoon reaching `p`: does it hit a buggy? Returns true if it did.
 func harpoon_hit(p: Vector3) -> bool:
 	for b in buggies:
-		if b["state"] == "wreck":
+		if b.state not in ["chase","ram"]:
 			continue
 		var c: Vector3 = Vector3(b["pos"]) + Vector3(0.0, 0.9, 0.0)
 		if c.distance_to(p) < HIT_RADIUS:
 			b["hp"] = int(b["hp"]) - 1
 			b["speed"] = float(b["speed"]) * 0.7
 			b["roll"] = 0.25
+			if b.hp == 1:
+				var smoke := Threats.make_puffs(Threats.SMOKE,.65,2.,.85,13)
+				smoke.position = Vector3(0,1.2,1.4)
+				b.node.add_child(smoke)
+				b.smoke = smoke
 			if int(b["hp"]) <= 0:
 				player_wreck = true
 				_wreck(b)
@@ -111,8 +147,14 @@ func _physics_process(delta: float) -> void:
 			var b: Dictionary = chasing[randi() % chasing.size()]
 			b["state"] = "ram"
 			b["ram"] = 3.0
-	for b in buggies:
+	for i in range(buggies.size()-1,-1,-1):
+		var b := buggies[i]
 		_step(b, delta)
+		if b.state == "wreck":
+			b.age += delta
+			if b.age > 12. or b.pos.distance_squared_to(marge.position) > 180.*180.:
+				b.node.queue_free()
+				buggies.remove_at(i)
 
 
 func _step(b: Dictionary, delta: float) -> void:
@@ -224,6 +266,7 @@ func _touching_marge(p: Vector3) -> bool:
 
 func _wreck(b: Dictionary) -> void:
 	b["state"] = "wreck"
+	if b.smoke: b.smoke.queue_free()
 	if absf(float(b["spin"])) < 1.0:
 		b["spin"] = 2.6 * (1.0 if randf() < 0.5 else -1.0)
 	var node: Node3D = b["node"]

@@ -95,6 +95,22 @@ func run() -> void:
 	check(truck.seat_offset.length() > 0. and truck.seat_offset.length() < .08, "Driver inertia stays within the seat")
 	truck.place_on_road(344.)
 	check(truck.gear==0 and truck._side_speed==0. and truck.seat_offset.is_zero_approx(), "Recovery resets slip, gear and seat")
+	var pack = game.pickers
+	pack.clear()
+	pack.spawn_wave(6,55.)
+	check(pack.alive()==3, "No more than three active Pickers")
+	var target = pack.buggies[1]
+	var aim = target.pos + Vector3.UP*.9
+	for i in 3: pack.harpoon_hit(aim)
+	check(target.hp==1 and target.state=="chase" and target.smoke!=null, "Three hits leave a smoking Picker")
+	pack.harpoon_hit(aim)
+	check(target.state=="wreck" and pack.alive()==2, "Fourth hit wrecks a Picker")
+	var ram_time = pack._ram_timer
+	check(not pack.reinforce(.4) and pack.reinforce(1.) and pack.alive()==3, "Replacement fills the open slot after a delay")
+	check(pack.buggies.back().slot==target.slot and ram_time==pack._ram_timer,"Replacement preserves formation and ram timing")
+	pack.clear()
+	truck.place_on_road(-220.)
+	check(not pack.reinforce(2.) and pack.alive()==0, "No reinforcements in Frostwood")
 	var night = game.night
 	var sentinel = night.stilts[3]
 	night.night = 1.
