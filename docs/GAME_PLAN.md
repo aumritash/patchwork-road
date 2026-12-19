@@ -1,6 +1,6 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.10 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.11 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
 > **How to read this:** everything here is a proposal. Items marked **[Decision]** need your call before production starts; they are collected in §15. Story names, characters and places are placeholders you can rewrite.
 >
@@ -21,6 +21,8 @@
 > **What changed in v0.9:** the game is **first person**, so you can do things inside the truck. You live inside Old Marge: walk the cabin while a crewmate or a co-op friend drives, work the stations (radio, map table, workbench, galley, bunks, turret), and fight off raiders who board her. The only outside camera is photo mode (§3.2.1). Phase 0 gains a first-person controller that walks the moving rig (§8.2, §11), comfort options are planned from day one (§3.2.1), and Pacific Drive becomes our closest comparable (§2.3). It also sets out how our AI use will show, and how to talk about it (§8.7).
 >
 > **What changed in v0.10:** you chose to have Claude draft the words players read (dialogue, quest text, the store page, devlogs), with you two editing and approving every line. The Steam page discloses this. There are still no AI-generated images, voices or music. §8.7 has draft wording for Steam's disclosure and a short public answer.
+>
+> **What changed in v0.11:** the lore bible is drafted in [docs/lore/](lore/README.md): how the world works, every Patch, the factions, a character bible, the full plot with June's Echoes Patch by Patch, the Early Access finale, the endings, and a writing guide. It is now the source of truth for story; §5 is a summary of it. It adds the Hauler's Code, Lampjaws in Sporefall, and Wren stowing away at the end of Act I (§5.3). The logo and Steam images are approved as temporary placeholders until the lore settles.
 
 ---
 
@@ -75,6 +77,8 @@ The winning hook leads the capsule art and the first five seconds of the trailer
 Forty years ago the world was **Shuffled**. Overnight, whole regions traded places: a frozen forest woke up beside a desert, a coastal city found the ocean standing on its side. Each region is now a **Patch**. Where Patches meet, the **Seams** crackle and storm. Roads are the only stitches holding the continent together, and the **Haulers** who drive them are the only reason towns still trade.
 
 You're a rookie Hauler. Your mentor, June Kask, vanished on her last run and left you her truck, **Old Marge**. The night you get Marge running, the radio plays June's voice: a message recorded somewhere out in the Patches, which shouldn't be possible. The Seams carry sound across time. Her **Echoes** are scattered across the continent, out of order. Together they explain who Shuffled the world, why, and why the Seamwright Authority wants Old Marge badly enough to burn a town for her.
+
+The full lore, from the laws of the world to every Echo, is in [docs/lore/](lore/README.md).
 
 ### 2.2 Pillars
 
@@ -191,7 +195,7 @@ Survival should create decisions on the road, not chores. No meter that needs fe
 |---|---|---|---|
 | **Pickers** (raiders) | Sunbleach and the wastes | Spiked dune buggies with hook-men chase you and try to strip parts or crew off the rig. They won't cross a Seam, so the border is an escape route. | Ram, harpoon turret, armour, outrunning them to a Seam |
 | **Stilts** | Frostwood | Ten-metre watchers that stand at the treeline and follow at night. They don't attack while the lights are on. | Floodlights, the lookout's searchlight, not stopping |
-| **Skimmers** and Patch creatures | Every Patch | Scavengers that circle trouble; each Patch adds its own creatures (spore beasts, glass crawlers) | Turret, flares, choosing when to stop |
+| **Skimmers** and Patch creatures | Every Patch | Scavengers that circle trouble; each Patch adds its own creatures (Lampjaws in Sporefall, glass crawlers in Glassmere) | Turret, flares, choosing when to stop |
 | **Seamstorms** | Along borders | Reshuffle chunks of map and close roads (§3.4) | Outrunning them, Seam shielding |
 | **The Authority** | Everywhere, more in later acts | Patrols and roadblocks hunting Old Marge | Evasion, ramming through, story choices |
 
@@ -229,7 +233,7 @@ Screenshots and clips should never look like a pleasant drive. Each one carries 
 |---|---|---|---|---|---|---|---|---|
 | 1 | **Sunbleach** (start) | Cracked desert interstate, giant billboards; **Port Nowhere**, a cruise liner beached in the sand, now the hub town | House style: heavy ink, flat cel | Heat, fuel scarcity → cooler, jerry cans | Scrap, fuel | Port Nowhere and June's garage | Dot, Biscuit | Demo and EA launch |
 | 2 | **Frostwood** | Boreal forest where snow falls *upward*; a waterfall frozen mid-air | Blue-pencil sketch, scratchy hatching | Cold, ice, whiteouts → heater, chains | Resin, furs | A logging camp feuding with the Upwardists, who think the snow is a sign; the Authority outpost Hal deserted from | Hal (as antagonist) | EA launch |
-| 3 | **Sporefall** | Glowing fungal jungle grown through a sunken suburb; mushroom-roofed houses | Black-light: neon lines on dark | Spores, night predators → filters, floodlights | Mycofuel | The Cul-de-Sac, a spore-farming commune | Wren | EA launch |
+| 3 | **Sporefall** | Glowing fungal jungle grown through a sunken suburb; mushroom-roofed houses | Black-light: neon lines on dark | Spores, Lampjaws drawn to warm light → filters, blackout shutters, UV lamps | Mycofuel | The Cul-de-Sac, a spore-farming commune | Wren | EA launch |
 | 4 | **Glassmere** | Mirror-glass salt flats under endless lightning | Pop-art halftone | Lightning, cracking ground → grounding rods, glass-grip tyres | Conductive glass | A storm-chaser monastery; the Authority test site run by Dot's brother | Dot | EA update 2 |
 | 5 | **The Drowned Mile** | A coastal city with the ocean standing sideways as a wall | Watercolour wash | Floods and tides → snorkel, raised intake (no amphibious driving) | Salvage tech | The Rooftop Republic | Moses | EA update 3 |
 | 6 | **The Selvage** (finale) | Where all Seams meet; Patches overlap and flicker | All styles collide | Reality shear → Seam shielding (needs resources from several Patches) | — | The Authority's Loom citadel | Everyone | 1.0 (finale) |
@@ -246,14 +250,18 @@ Screenshots and clips should never look like a pleasant drive. Each one carries 
 
 ## 5. Story and characters
 
+> **The lore bible in [docs/lore/](lore/README.md) is the source of truth for story, characters and world.** This section summarises it; where they differ, the lore wins.
+
 ### 5.1 The truth (spoilers, in the order players *might* learn it)
 
 - **The Shuffle was a rescue, not a disaster.** A machine called **the Loom** pulled regions out of collapsing worlds and stitched them together here. Every Patch is a lifeboat. June was one of its engineers.
 - **Old Marge's engine hides the Bobbin**, the Loom's control key. June hid it in the last place anyone would look: a junk truck.
 - **The Loom is failing**, which is why the Seamstorms are getting worse. The Authority isn't wrong about that.
+- **The stitches were only ever temporary:** basting meant to hold for ten years while the Seamwrights finished the job. It's been forty.
 - **Wren didn't come from any known Patch.** Her world is still arriving.
 - **Hal still reports to the Authority.** Whether he turns depends on how much he trusts you.
 - **June is inside the Loom**, holding it together. Her Echoes were never goodbyes; they were calls for help.
+- **Only someone born on the patchwork can set a new pattern**, because the Loom reads everyone else as belonging to the world they came from. You were born here.
 
 ### 5.2 How "go anywhere" and a coherent story coexist
 
@@ -268,12 +276,12 @@ Screenshots and clips should never look like a pleasant drive. Each one carries 
 
 ### 5.3 Acts
 
-- **Act I — Inheritance** (Sunbleach, 2–3 h): June's garage in Port Nowhere; get Marge running; the first Echo on the radio; meet Dot and Biscuit; the Authority's first visit; the **first Seam crossing**, a set piece where the art style shifts mid-drive. Ends on the far side of the Seam. *This is the demo.*
-- **Act II — The Wide Open** (15–25 h): the Patches in any order. Recruit Moses, Wren and Hal wherever you meet them; gather Echo clusters; settle local conflicts. **Midpoint** (after any 2 of the 4 Act II clusters): the Shuffle was a rescue, and Marge carries the Bobbin. **Late Act II:** Hal's loyalty test.
+- **Act I — Inheritance** (Sunbleach, 2–3 h): June's garage in Port Nowhere; get Marge running; the first Echo on the radio; meet Dot and Biscuit; the Authority's first visit; the **first Seam crossing**, a set piece where the art style shifts mid-drive, with Dot at the wheel. Ends on the far side of the Seam, where you find Wren hiding in the bunk locker. *This is the demo.*
+- **Act II — The Wide Open** (15–25 h): the Patches in any order. Recruit Moses and Hal wherever you meet them; gather Echo clusters; settle local conflicts. **Midpoint** (after any 2 of the 4 Act II clusters): the Shuffle was a rescue, and Marge carries the Bobbin. **Late Act II:** Hal's loyalty test.
 - **Act III — The Selvage** (4–6 h): drive into the place where all the Patches overlap, confront Provost Thimble, find June.
 
 **How the story rolls out through Early Access:**
-- **EA launch (8–12 h):** Act I, then Frostwood and Sporefall in either order, ending on a chapter finale in Port Nowhere: the Authority, led by Hal, comes to burn the Seam beside the town and seize Old Marge. You learn the midpoint truth (the Shuffle was a rescue; Marge carries the Bobbin), save or lose Port Nowhere depending on your choices and crew, and drive off with June's next Echo pointing past the edge of the map. Players get a satisfying chapter ending on day one, not a story that just stops.
+- **EA launch (8–12 h):** Act I, then Frostwood and Sporefall in either order, ending on a chapter finale in Port Nowhere: the Authority, led by Hal, comes to burn the Seam beside the town and seize Old Marge. You learn the midpoint truth (the Shuffle was a rescue; Marge carries the Bobbin), save or lose Port Nowhere depending on your choices and crew, and drive off with June's next Echo pointing past the edge of the map. Players get a satisfying chapter ending on day one, not a story that just stops. The finale, *Hold Fast*, is laid out in [docs/lore/story.md](lore/story.md).
 - **EA update 2 (Glassmere):** Dot's brother and her arc.
 - **EA update 3 (the Drowned Mile):** Moses joins; Hal deserts and joins you; late Act II.
 - **1.0 (the Selvage):** Act III and the three endings.
@@ -288,15 +296,15 @@ Screenshots and clips should never look like a pleasant drive. Each one carries 
 | **Hal Vey**, Authority deserter | Roof turret | Combat, Authority codes | Wants to disappear; needs to choose a side | Leads the hunt for Marge at EA launch; deserts and joins you in EA update 3, but is still feeding Thimble information. Confession or betrayal depends on trust | Frostwood |
 | **Biscuit**, three-legged dog | Dog bed, passenger seat | Sniffs out supplies, lifts morale | Wants snacks | **Cannot die.** Finds June in the finale. Yes, you can pet him | Everywhere |
 
-**Supporting cast (examples):** Captain Lou Mabry, mayor of Port Nowhere and captain of a ship that will never sail again · Provost Aurelio Thimble · Ezra Okonkwo · the Upwardists' prophet in Frostwood · the Rooftop Republic's council in the Drowned Mile.
+**Supporting cast:** Captain Lou Mabry, mayor of Port Nowhere and captain of a ship that will never sail again · Granny Rasp, matriarch of the Pickers · Fitz Marlowe, the Night Purser on Radio Nowhere · Big Tamsin Holt of Holt's Camp · Mother Rung of the Upwardists · Mrs Delphine Moss of the Cul-de-Sac · Ezra Okonkwo · the Rooftop Republic's Speaker. All are in [docs/lore/characters.md](lore/characters.md).
 
 ### 5.5 Antagonist: Provost Aurelio Thimble and the Seamwright Authority
 
-The Authority runs the only stable cities and wants to **Restitch** the world into one fixed map by burning out the Seams, which would erase the Patches that don't fit, and the people in them. Thimble lost his family when a Seamstorm swallowed their Patch. He believes a smaller, stable world saves more lives than a free, dying one, and the worsening storms suggest he may be right. Players should be able to argue his side.
+The Authority runs the only stable cities and wants to **Restitch** the world into one fixed map by burning out the Seams, which would erase the Patches that don't fit, and the people in them. Thimble is June's oldest friend: together they drew the Long Night's cuts. He lost his family when a Seamstorm swallowed their Patch, and raised Hal, the one survivor he pulled out. He believes a smaller, stable world saves more lives than a free, dying one, and the worsening storms suggest he may be right. Players should be able to argue his side.
 
 ### 5.6 Endings
 
-- **Restitch** (Thimble's way): the storms end; several Patches and their people are erased. Stable, smaller, sadder.
+- **Restitch** (Thimble's way): the storms end; several Patches are cut loose, with everyone who refused to leave. Stable, smaller, sadder, and Thimble frees June.
 - **Unravel:** destroy the Bobbin. The Loom stops, the Patches drift, the storms continue. Free and diverse, and Haulers are needed forever.
 - **Mend** (earned): only if the crew arcs are resolved. Dot rebuilds the Loom's drive, Moses's old maps give the pattern, Wren tunes it, Hal's codes open the citadel, Biscuit finds June. The storms calm and no Patch is lost, at a personal cost for June.
 - An epilogue in comic panels, one per companion, reflecting their fate.
@@ -667,12 +675,13 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 3. **Who does what:** which of you leads design and playtesting, and which becomes art director and marketing lead?
 4. **Engine:** Godot 4. This follows from the team setup; confirm.
 5. **Combat:** medium and vehicle-first, with the rig as weapon and shelter (recommended), or a heavier on-foot shooter?
-6. **Protagonist:** a customisable Hauler (recommended: fits co-op, the crew carries the story, and in first person you mostly see your own hands and gear), or a fixed hero?
-7. **Tone:** warm humour with sincere stakes (recommended), or Borderlands-level irreverence?
+6. **Protagonist:** a customisable Hauler (recommended: fits co-op, the crew carries the story, and in first person you mostly see your own hands and gear), or a fixed hero? The lore draft assumes customisable, with three backgrounds.
+7. **Tone:** warm humour with sincere stakes (recommended), or Borderlands-level irreverence? The lore draft assumes the recommendation; [docs/lore/voice.md](lore/voice.md) is the one place to change it.
 8. **Title:** *Patchwork Road*, or another?
 9. **Publishing:** self-publish, or pitch publishers with the vertical slice? With no art budget, a publisher or fund is the most likely way to pay for art. You keep more control and revenue by self-publishing.
 10. ~~**AI stance**~~ **Answered:** Claude drafts the words players read; you edit and approve every line; the Steam page discloses it; no AI images, voices or music (§8.7).
 11. **Studio name (urgent):** the developer and publisher name shown on Steam.
+12. **Lore:** approve or change the five big calls in [docs/lore/README.md](lore/README.md): the core truth, June's fate, the protagonist, the tone, and the names.
 
 ---
 

@@ -6,6 +6,7 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 
 - [Game plan](docs/GAME_PLAN.md): concept, design, art, tech, marketing and roadmap. The source of truth for design.
 - [15-day marketing sprint](docs/MARKETING_SPRINT.md): the day-by-day plan and a progress log.
+- [Lore bible](docs/lore/README.md) (draft): the world, the Patches, factions, characters, the plot and a writing guide. The source of truth for story.
 
 ## Where things stand
 
@@ -23,9 +24,9 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 | AI use | Claude drafts the words players read (dialogue, store text, devlogs); the owners edit and approve every line; the Steam page discloses it (plan §8.7) |
 | Repo | **Public**, and stays public. Pushes go straight to `main`, no pull requests |
 
-**Still open** (the list is in plan §15): hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
+**Still open** (the list is in plan §15): the lore bible's five big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
 
-**What exists:** one in-engine marketing scene; the logo and the full set of Steam store and library images, rendered from that scene; and tools that render stills, clips and those images without a screen. There is no playable game yet: driving and first-person walking are scripted camera paths, not controllers.
+**What exists:** one in-engine marketing scene; the logo and the full set of Steam store and library images, rendered from that scene (approved as temporary placeholders); a drafted lore bible; and tools that render stills, clips and those images without a screen. There is no playable game yet: driving and first-person walking are scripted camera paths, not controllers.
 
 ## The hook scene
 
@@ -63,6 +64,7 @@ This section is for any Claude session, and for the owners. Claude Code loads it
 1. This README.
 2. [The sprint's progress log and day plan](docs/MARKETING_SPRINT.md), to see what was done last and what's next.
 3. The top of [the game plan](docs/GAME_PLAN.md), where the "What changed" notes summarise every decision so far. Then read the sections your task touches.
+4. For anything players will read or see of the story (dialogue, Echoes, signs, store text, a new place or character): [the lore bible](docs/lore/README.md), and its [writing guide](docs/lore/voice.md).
 
 ### Setup
 
@@ -167,7 +169,8 @@ To inspect values such as positions or sizes, write a throwaway script that `ext
   - Snow draws after the ink pass and uses the same box, so no flakes fall inside the cabin.
   - If the cabin's size changes, update that box in both shaders.
 - **Presets:** stills are entries in `SHOTS` (rig position `z`, camera `cam` and `look` in the rig's frame, `fov`, and optional `frame: "body"` for first person, `driver`, `arms`, `crew`, `pickers`, `look_stilt` and `extra_rigs`). Camera rigs are in `RIGS`; a first-person walk is a keyed `path`. Clips are in `CLIPS` (`from` and `to` road positions, `speed`, `rig`). Add a new preset rather than changing one the owners have approved.
-- **Marketing rules:** every frame shows a sign of danger (plan §3.7). First-person gameplay views lead the Steam screenshots (plan §10.2).
+- **Story and world facts live in `docs/lore/`.** Check them before writing any text or building a new place, creature or character, and update them when the owners decide something. Keep `docs/lore/` and plan §5 in step.
+- **Marketing rules:** every frame shows a sign of danger (plan §3.7). Marketing never reveals the lore's "Never" spoilers (`docs/lore/README.md`). First-person gameplay views lead the Steam screenshots (plan §10.2).
 - **Steam images:** each capsule renders at 2–3 times its size and is scaled down for clean edges. The `px_scale` setting in the ink shader keeps lines, halftone and hatching the same relative size at every image size. Store capsules may show only artwork and the logo: no review quotes, awards, prices or sale text. The library hero has no logo; Steam places the library logo over it.
 - **Renders go to `out/`.** It's in `.gitignore`, and `tools/render.sh` adds a `.gdignore` so Godot doesn't import the renders. Don't commit renders, except the final picks once the owners choose them.
 
@@ -194,11 +197,12 @@ To inspect values such as positions or sizes, write a throwaway script that `ext
 
 From the sprint, in order (details in [MARKETING_SPRINT.md](docs/MARKETING_SPRINT.md)):
 
-1. The 20–30 s teaser and the GIFs.
-2. Drafts of the Steam page text and the Early Access answers.
-3. The landing page and press kit, on GitHub Pages.
-4. The Discord layout, the January posting calendar and devlog #1.
+1. The owners review the lore bible's five big calls.
+2. The 20–30 s teaser and the GIFs.
+3. Drafts of the Steam page text and the Early Access answers, built from the pitch and spoiler rules in `docs/lore/README.md`.
+4. The landing page and press kit, on GitHub Pages.
+5. The Discord layout, the January posting calendar and devlog #1.
 
-The logo and Steam images are drafted and waiting for the owners' approval; commit the approved set once they choose.
+The owners approved the logo and Steam images as **temporary placeholders** on 19 Dec. Don't commit the renders yet; revisit the key art once the lore is approved (for example to show Port Nowhere, the pink or June's radio).
 
 Known gaps in the scene: a playable first-person controller that walks the moving rig (plan §8.2; right now it's a scripted camera path), a driving controller, real mirror reflections, a first-person view from the turret, and the top rig tier (the Landship).
