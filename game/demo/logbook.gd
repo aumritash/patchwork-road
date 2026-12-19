@@ -11,6 +11,7 @@ var tape: Label
 var page := 0
 var resume: Button
 var trim := 0
+var quality := 1
 var reduced := false
 var sensitivity := 100
 var volume := 75
@@ -37,10 +38,10 @@ func setup(owner_hud: Node) -> void:
 	shade.add_child(row)
 	column = VBoxContainer.new()
 	column.custom_minimum_size.x = 590
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 7)
 	row.add_child(column)
 	resume = _button("Back to the road", func(): _close())
-	for key in ["volume","music","voices","sensitivity","reduced","trim","invert_y","fov","fullscreen"]:
+	for key in ["volume","music","voices","sensitivity","reduced","trim","invert_y","fov","fullscreen","quality"]:
 		set(key,config.get_value("settings",key,get(key)))
 		var b := _button("",Callable())
 		b.pressed.connect(_cycle.bind(key,b))
@@ -77,6 +78,7 @@ func _button(title: String, action: Callable) -> Button:
 
 func _cycle(key: String,b: Button) -> void:
 	match key:
+		"quality": quality = (quality+1)%3
 		"music": music = (music + 5) % 105
 		"voices": voices = not voices
 		"volume": volume = (volume + 5) % 105
@@ -94,6 +96,15 @@ func _cycle(key: String,b: Button) -> void:
 func _refresh(key: String,b: Button) -> void:
 	var driver: Node = hud.get_parent().player
 	match key:
+		"quality":
+			quality = clampi(quality,0,2)
+			b.text = "Graphics   " + ["Performance","Balanced","High"][quality]
+			var sun: DirectionalLight3D = hud.get_parent().sun
+			sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL,DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][quality]
+			sun.directional_shadow_max_distance = [64.,108.,220.][quality]
+			if DisplayServer.get_name()!="headless":
+				get_viewport().msaa_3d = Viewport.MSAA_4X if quality==2 else Viewport.MSAA_DISABLED
+				get_viewport().scaling_3d_scale = [.67,.84,1.][quality]
 		"music": b.text = "Music   %d%%" % music
 		"voices":
 			b.text = "Temp voices   " + ("On" if voices else "Off")

@@ -122,6 +122,8 @@ func run() -> void:
 	for i in 3: pack.harpoon_hit(aim)
 	check(target.hp==1 and target.state=="chase" and target.smoke!=null and target.retreat>0. and pack.alive()==5, "Three hits leave a smoking Picker")
 	pack.harpoon_hit(aim)
+	check(pack.debris.size()>=2 and target.wheels.size()==3,"Armour and wheel separate on a harpoon kill")
+	check(game.run.scrap>0,"Player wrecks yield salvage")
 	check(target.state=="wreck" and pack.alive()==4, "Fourth hit wrecks a Picker")
 	var ram_time = pack._ram_timer
 	check(not pack.reinforce(.4) and pack.reinforce(1.) and pack.alive()==5, "Replacement fills the open slot after a delay")
@@ -308,5 +310,41 @@ func run() -> void:
 	p.sit()
 	game.crew._stroke(.05)
 	check(not game.crew.pet_hand.visible and game.crew.pet_time==0.,"Returning to the wheel releases the petting pose")
+	check(game.dot_node.legs.get_bone_count()==6,"Cab crew have articulated knees and boots")
+	var economy = game.run
+	economy.scrap = 6
+	economy.workshop()
+	check(hud.asking() and p.frozen,"Workshop holds movement during a decision")
+	hud._pick(0)
+	check(truck.armoured and economy.bars.visible and not p.frozen,"Armour is installed on Marge")
+	check(not economy.fit("armour") and economy.scrap==3,"Duplicate armour does not charge twice")
+	check(economy.fit("lamps") and economy.rack.visible and economy.scrap==0,"Second upgrade spends remaining scrap")
+	truck.charge = 40.
+	economy._interact("sled")
+	hud._pick(1)
+	check(truck.charge==25. and d.facts.has("beacon") and economy.taken,"Rescue beacon consumes battery once")
+	economy._interact("sled")
+	check(not hud.asking(),"Survey sled cannot be collected twice")
+	truck.safe = false
+	truck.hull = 100.
+	truck.damage(10.)
+	check(is_equal_approx(truck.hull,93.) and economy.scar_count>0,"Side armour reduces ten damage to seven and leaves a scar")
+	truck.set_lights(true)
+	truck.brownout = false
+	truck.charge = 9.
+	check(truck.powered_floods(),"Roof lights work on battery")
+	truck.charge = 8.
+	check(not truck.powered_floods() and truck.lights_on,"Low battery preserves the ordinary headlights")
+	var button := InputEventJoypadButton.new()
+	d.awaiting_horn = true
+	for pair in [[JOY_BUTTON_RIGHT_STICK,1],[JOY_BUTTON_X,-1]]:
+		button.pressed = true
+		button.button_index = pair[0]
+		d.answer = 0
+		root.push_input(button.duplicate())
+		check(d.answer==pair[1],"Last signal accepts controller button %d" % pair[0])
+		button.pressed = false
+		root.push_input(button.duplicate())
+	d.awaiting_horn = false
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))

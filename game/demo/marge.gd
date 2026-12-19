@@ -131,6 +131,8 @@ func _ready() -> void:
 	for c in model.get_children():
 		if c.name.begins_with("Wheel"):
 			wheels.append(c)
+			compression.append(0.)
+			rest_height.append(c.position.y)
 	for s in [-1.0, 1.0]:
 		var l := SpotLight3D.new()
 		l.name = "Headlight"
@@ -186,6 +188,19 @@ func set_lights(on: bool) -> void:
 		l.visible = on
 
 
+var fuel := 100.
+var charge := 100.
+var armoured := false
+var floods := false
+var compression := PackedFloat32Array()
+var rest_height := PackedFloat32Array()
+var ice := 0.
+
+
+func powered_floods() -> bool:
+	return lights_on and floods and charge>8. and not brownout
+
+
 var cable_drag := 0.0
 var power := 0.0
 var safe := false
@@ -194,7 +209,7 @@ var safe := false
 func damage(amount: float) -> void:
 	if safe:
 		return
-	hull = maxf(hull - amount, 0.0)
+	hull = maxf(hull - amount*(.7 if armoured else 1.), 0.0)
 	hull_changed.emit(hull)
 
 
@@ -225,6 +240,9 @@ func _drive(delta: float) -> void:
 		if gear != old:
 			shift_left = .28
 	var top := TOP_SPEED if road else TOP_ROUGH
+	if fuel<=5.: top = minf(top,10.)
+	var seam := preload("res://game/world/seam.gd").boundary()
+	ice = smoothstep(32.,137.,seam-position.z) * (.59+.31*sin(position.z*.083)) if road else 0.
 	var a := 0.0
 	power = move_toward(power,maxf(0,throttle),delta * (2.3 if throttle>power else 6.5))
 	if throttle > 0.05:
@@ -239,6 +257,7 @@ func _drive(delta: float) -> void:
 			a = ENGINE * 0.6 * throttle * clampf(1.0 + speed / REVERSE_TOP, 0.0, 1.0)
 	if a > 0. and speed > 0. and shift_left > 0.:
 		a *= 1.0-.42*sin(PI*shift_left/.28)
+	if speed*a<0.: a *= 1.-.26*ice
 	speed += a * delta
 	var drag := (ROLL_ROAD if road else ROLL_ROUGH) + 0.0012 * speed * speed
 	drag += cable_drag
@@ -262,9 +281,9 @@ func _drive(delta: float) -> void:
 	yaw = wrapf(yaw + _yaw_rate * delta, -PI, PI)
 	# Scrub sideways on loose ground. Preserve steering authority at low speed.
 	var drift := 0.0
-	if not road or handbrake:
-		drift = clampf(speed*_yaw_rate*.24,-1.45,1.45)*smoothstep(3.,11.,absf(speed))
-	_side_speed = lerpf(_side_speed,drift,1.-exp(-delta*(10. if road else 4.8)))
+	if not road or handbrake or ice>0.:
+		drift = clampf(speed*_yaw_rate*(.24 if handbrake or not road else .17*ice),-1.45,1.45)*smoothstep(3.,11.,absf(speed))
+	_side_speed = lerpf(_side_speed,drift,1.-exp(-delta*(10.-ice*6. if road else 4.8)))
 	var p := rear - forward() * REAR_U + right()*_side_speed*delta
 	position = Vector3(p.x, position.y, p.z)
 
@@ -344,6 +363,12 @@ func _animate(delta: float) -> void:
 	_spin -= speed * delta / (RigBuilder.WHEEL_R * RIG_SCALE)
 	for i in wheels.size():
 		var w := wheels[i]
+		var offset := right()*w.position.x*RIG_SCALE - forward()*w.position.z*RIG_SCALE
+		var surface := _h(offset)-position.y-_pitch*(-w.position.z)*RIG_SCALE-_roll*w.position.x*RIG_SCALE
+		var gravel := .007 if Ground.on_road(position.x,position.z) else .046
+		var jolt := sin(_surface_phase*2.6+w.position.z*2.1+w.position.x)*gravel*minf(1.,absf(speed)*.14)
+		compression[i] = lerpf(compression[i],clampf(surface+jolt,-.115,.115),1.-exp(-delta*23.))
+		w.position.y = rest_height[i]+compression[i]
 		w.rotation = Vector3(_spin, -steer if i < 2 else 0.0, 0.0)
 
 

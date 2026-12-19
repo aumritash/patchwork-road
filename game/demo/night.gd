@@ -113,7 +113,8 @@ func _step(s: Dictionary, delta: float) -> void:
 	var lit := false
 	if marge.lights_on and not marge.brownout:
 		var ahead := -to_marge.normalized().dot(marge.forward())
-		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(32.0)) and dist < LIT_CONE)
+		var wide := marge.powered_floods()
+		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(44. if wide else 32.)) and dist < (92. if wide else LIT_CONE))
 	s["lit"] = lit
 	# Establish the spawn pose even if the first frame is already lit.
 	if lit and s.has("posed"):
@@ -138,7 +139,11 @@ func _step(s: Dictionary, delta: float) -> void:
 		if float(s["wait"]) <= 0.0:
 			s["wait"] = STRIDE_TIME * 0.45
 			var home: Vector3 = s["home"]
-			var next := pos + to_marge.normalized() * minf(STRIDE, maxf(dist - (REACH - 1.5), 0.0))
+			# Intercept a moving truck in darkness, without changing a frozen pose.
+			var aim := to_marge
+			if dist>REACH*1.8 and not marge.lights_on:
+				aim += marge.forward()*clampf(marge.speed*.75,-4.,11.)
+			var next := pos + aim.normalized() * minf(STRIDE, maxf(dist - (REACH - 1.5), 0.0))
 			if next.distance_squared_to(pos) > .001 and Vector2(next.x - home.x, next.z - home.z).length() <= WANDER:
 				s["from"] = pos
 				s["to"] = next

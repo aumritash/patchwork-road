@@ -349,7 +349,9 @@ func _run(s: Array) -> void:
 		"verify_story":
 			print("bot: voiced captions ",demo.hud.spoken_count," missing ", demo.hud.voice_misses)
 			if demo.hud.voice_misses != 0: _failures += 1
-			if demo.hud.tapes.size() != 9 or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 11:
+			# Nine tapes and one earlier broadcast. June's live signal is never a cassette.
+			print("bot: tapes ", demo.hud.tapes.size(), " archive ", demo.hud.archive.size())
+			if demo.hud.tapes.size() != 9 or demo.hud.tapes.has("Forty-first summer.") or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 10:
 				printerr("bot: FAIL radio log or passenger keepsake")
 				_failures += 1
 		"expect":
@@ -390,7 +392,14 @@ func _done(s: Array) -> bool:
 			return String(demo.director.get("beat")) == String(s[2])
 		"waitcard":
 			var hud: Node = demo.hud
-			return hud._card.visible and hud._card.get_index() > hud._fade.get_index() and hud._card_sub.text.contains("Drive again") and hud._fade.color.a >= 0.99
+			if demo.director.awaiting_horn and not hud.talking():
+				var response := InputEventKey.new()
+				response.physical_keycode = KEY_E if plan=="bypass" else KEY_H
+				response.pressed = true
+				Input.parse_input_event(response.duplicate())
+				response.pressed = false
+				Input.parse_input_event(response.duplicate())
+			return demo.director._flags.has("ended") and hud._fade.color.a>=.99 and demo.director.facts.get("answered")== (plan!="bypass")
 		"waitask":
 			return bool(demo.hud.call("asking"))
 		"walkaisle":

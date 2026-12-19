@@ -10,6 +10,7 @@ var dirt := 0.
 var rattle := 0.
 var phase := 0.
 var cup: Node3D
+var toggle := Node3D.new()
 var tape := Node3D.new()
 
 
@@ -19,6 +20,11 @@ func box(parent: Node3D, at: Vector3, size: Vector3, c: String) -> MeshInstance3
 
 func setup(scene: Node) -> void:
 	game = scene
+	add_child(toggle)
+	toggle.position = Vector3(.715,2.375,-4.17)
+	box(self,toggle.position,Vector3(.129,.179,.069),"2a2527")
+	box(toggle,Vector3(0,0,.072),Vector3(.037,.037,.112),"b99770")
+	box(toggle,Vector3(0,0,.123),Vector3(.071,.069,.051),"d05b2c")
 	add_child(tape)
 	tape.position = Vector3(.105,2.318,-4.27)
 	tape.rotation.y = -.16
@@ -91,6 +97,7 @@ func _process(dt: float) -> void:
 	if not game: return
 	time += dt
 	var m = game.marge
+	toggle.rotation.x = move_toward(toggle.rotation.x,-.51 if m.lights_on else .51,dt*10.)
 	var moving := minf(1.,absf(m.speed)/12.)
 	dirt = minf(1.,dirt+moving*dt*.013)
 	snow = move_toward(snow,game.night.night,dt*.13)

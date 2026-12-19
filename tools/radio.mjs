@@ -58,6 +58,11 @@ model.model = (inputs) => {
 // Keep June's identity for the imitation in the woods.
 const june = 'af_heart'
 const takes = {
+  june_84: [june, [.89, 240, .95, 'Forty-first summer.']],
+  june_87: [june, [.91, 310, .95, 'Hey, Kid.'], [.96, 0, 1, 'If you can hear me, sound the horn.']],
+  june_88: [june, [.83, 330, .91, 'Oh, thank God.'], [.89, 120, .92, 'I hear you.']],
+  june_89: [june, [.91, 370, .92, 'Kid?'], [.92, 0, .94, 'Are you still there?']],
+  june_90: [june, [1.04, 0, 1.09, "Don't let them cut the road."]],
   june_46: [
     june,
     [0.98, 320, 1, 'Fortieth summer.'],
@@ -179,6 +184,8 @@ function analyse(a) {
 // Desired pitch movement and final inflection by beat. A narrow contour
 // suits the flat command on patrol and the imitation in the woods.
 const direction = {
+  june_84: [[4,-3]], june_87: [[5,1],[6,-2]], june_88: [[8,-5],[5,-2]],
+  june_89: [[5,3],[6,3]], june_90: [[9,-3]],
   june_46: [
     [4, -2],
     [6, 1],

@@ -195,7 +195,7 @@ func _speaker(who: String) -> void:
 	if who in ["TRANSMISSION","BULL","SNARE","KITE"]: cue("static")
 	if game.hud.menu.voices:
 		breath = 1
-		if who == "JUNE" and last_voice != who:
+		if who == "JUNE" and last_voice != who and not game.hud.active_line.get("live",false):
 			_layer("tape",-24,1)
 		last_voice = who
 		return

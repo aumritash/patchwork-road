@@ -84,5 +84,13 @@ const TAKES := {
 	"Pickers! Give me the wheel. Take the ladder!": "dot_80",
 	"The tape deck didn't click. That wasn't her.": "wren_81",
 	"It hit us!": "dot_82",
-	"There. That's a Stilt.": "dot_83"
+	"There. That's a Stilt.": "dot_83",
+	"Forty-first summer.": "june_84",
+	"Wait. She said forty-first.": "dot_85",
+	"That's coming in live. Look at the needle.": "wren_86",
+	"Hey, Kid. If you can hear me, sound the horn.": "june_87",
+	"Oh, thank God. I hear you.": "june_88",
+	"Kid? Are you still there?": "june_89",
+	"Don't let them cut the road.": "june_90",
+	"That tape deck's empty.": "dot_91"
 }

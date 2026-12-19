@@ -324,6 +324,29 @@ static func _ribcage(st: SurfaceTool, z0: float, z1: float) -> void:
 		MeshKit.limb(st, v - fwd * 1.0, v + fwd * 1.0, 1.75, 1.6, 6, BONE)
 		var spike := v + Vector3(0.8, 3.5 + rng.randf() * 2.0, 0) + fwd * 2.2
 		MeshKit.limb(st, v + Vector3(0, 0.9, 0), spike, 0.8, 0.0, 5, BONE if i % 2 == 0 else BONE_SHADE)
+	# A collapsed skull under the first arch. The jaw fans out along the shoulder.
+	var r := Route.right(z0)
+	var aft := -Route.forward(z0)
+	var base := Route.point(z0)+r*15.
+	base.y = _ground(base.x,base.z)+.9
+	MeshKit.limb(st,spine[0],base+Vector3.UP*4.,1.38,2.35,9,BONE_SHADE)
+	MeshKit.limb(st,base+Vector3.UP*4.-aft*2.,base+Vector3.UP*4.+aft*3.,3.5,2.4,10,BONE)
+	for sign_side: float in [-1.,1.]:
+		var socket := base+r*sign_side*2.94+Vector3.UP*4.
+		var prev_edge := socket+aft*2.
+		for j in range(1,13):
+			var angle := j*TAU/12.
+			var edge := socket+aft*2.*cos(angle)+Vector3.UP*1.56*sin(angle)
+			MeshKit.limb(st,prev_edge,edge,.52,.43,7,BONE)
+			prev_edge = edge
+		var jaw := base+r*sign_side*2.5
+		for j in range(1,13):
+			var t := j/12.
+			var tip := base+r*sign_side*(2.5*(1.-t)+2.6*sin(PI*t))+aft*t*23.+Vector3.UP*(t*t*1.6-.52*sin(t*PI))
+			MeshKit.limb(st,jaw,tip,1.1-t*.72,.99-t*.72,8,BONE_DIRT if j<4 else BONE)
+			if j%2==1: Solids.add(tip.x,tip.z,.89)
+			jaw = tip
+		MeshKit.limb(st,socket,base+aft*20.+Vector3.UP*2.8,1.54,.21,8,BONE_SHADE)
 	# Sand drifted against the low flank.
 	for i in 5:
 		var z := lerpf(z0, z1, i / 4.0)

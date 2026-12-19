@@ -3,6 +3,7 @@ extends Node3D
 const Kit := preload("res://game/world/mesh_kit.gd")
 var source: Dictionary = {}
 var line := MeshInstance3D.new()
+var grips: Array[Node3D] = []
 var rider := MeshInstance3D.new()
 var elapsed := 0.
 var anchor := Vector3.ZERO
@@ -23,10 +24,19 @@ func _ready() -> void:
 	Kit.limb(st,Vector3(0,.29,-.08),Vector3(0,.55,-.12),.163,.145,9,paint)
 	Kit.limb(st,Vector3(0,.41,-.103),Vector3(0,.474,-.11),.172,.167,9,Color("1f2224"))
 	for s in [-1,1]:
+		var pivot := Node3D.new()
+		rider.add_child(pivot)
+		grips.append(pivot)
+		pivot.position = Vector3(.18*s,.23,-.03)
+		var sleeve := Kit.begin()
 		var elbow := Vector3(s*.34,.06,-.17)
 		var hand := Vector3(.0,.0,-.39+s*.1)
-		Kit.limb(st,Vector3(s*.18,.23,-.03),elbow,.095,.074,8,paint)
-		Kit.limb(st,elbow,hand,.076,.06,8,leather)
+		Kit.limb(sleeve,Vector3(s*.18,.23,-.03),elbow,.095,.074,8,paint)
+		Kit.limb(sleeve,elbow,hand,.076,.06,8,leather)
+		var arm := MeshInstance3D.new()
+		arm.mesh = Kit.finish(sleeve)
+		pivot.add_child(arm)
+		arm.position = -pivot.position
 		var knee := Vector3(s*.173,-.53,-.14)
 		Kit.limb(st,Vector3(.09*s,-.21,0),knee,.11,.086,8,leather)
 		Kit.limb(st,knee,Vector3(s*.152,-.69,.26),.088,.066,8,Color("242027"))
@@ -81,6 +91,7 @@ func advance(dt: float, truck: Node3D) -> bool:
 		rider.show()
 		rider.position = anchor.lerp(tip,progress)+Vector3.UP*(.34+.13*sin(progress*31.))
 		rider.rotation.y = truck.yaw
+		for i in 2: grips[i].rotation.x = .44*sin(progress*31.+i*PI)
 		rider.rotation.z = .14*sin(progress*24.)
 	elif elapsed>.42:
 		truck.cable_drag = 2.4

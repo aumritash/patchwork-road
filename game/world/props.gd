@@ -350,7 +350,24 @@ static func _ship() -> Node3D:
 	MeshKit.box(st, funnel * Transform3D(Basis(), Vector3(0, 10.8, 0)), Vector3(7.2, 1.8, 11.2), INK)
 	for k in 8:
 		for s in [-1.0, 1.0]:
-			MeshKit.box(st, Transform3D(Basis(), Vector3(s * 11.6, 25.6, -36.0 + k * 9.5)), Vector3(1.6, 1.8, 6.0), Color("f08a24"))
+			var boat := Vector3(s*12.2,25.6,-36.+k*9.5)
+			for end: float in [-1.,1.]:
+				var davit := boat+Vector3(0,2.24,end*2.2)
+				MeshKit.beam(st,davit, davit+Vector3(-2.5*s,-2.,0),.25,INK)
+				if k!=2: MeshKit.beam(st,davit,davit+Vector3.DOWN*2.,.079,INK)
+			if k==2: continue
+			MeshKit.limb(st,boat-Vector3.BACK*2.4,boat+Vector3.BACK*2.4,1.02,1.02,9,Color("e46c28"))
+			for end: float in [-1.,1.]:
+				MeshKit.limb(st,boat+Vector3.BACK*2.4*end,boat+Vector3.BACK*3.78*end+Vector3.UP*.24,1.02,.15,9,Color("eb8332"))
+			MeshKit.box(st,Transform3D(Basis(),boat+Vector3.UP*.68),Vector3(1.71,.42,4.92),white)
+	var mast := Vector3(0,49.,-27.)
+	MeshKit.limb(st,Vector3(0,31.,-21.),mast,.68,.29,8,INK)
+	for level in 3:
+		var spar := mast+Vector3(0,-level*3.-1.,level+.4)
+		MeshKit.beam(st,spar-Vector3.RIGHT*(level+3.),spar+Vector3.RIGHT*(level+3.),.29,INK)
+	for s: float in [-1.,1.]:
+		MeshKit.beam(st,mast,Vector3(10.*s,19.,-58.),.13,INK)
+		MeshKit.beam(st,mast,Vector3(9.*s,31.,27.),.11,INK)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	for k in 14:

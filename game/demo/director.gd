@@ -513,7 +513,7 @@ func _on_interact(id: String) -> void:
 				world.sound.cue("relay")
 				hud.hint("June's return spring fitted   ·   Harpoon reload 35% faster")
 			else:
-				hud.hint("Spring fitted   ·   Relay steady")
+				world.run.workshop()
 		"radio":
 			if not hud.talking():
 				hud.replay()
@@ -554,6 +554,7 @@ func _wally_talk() -> void:
 	match pick:
 		0:
 			facts["wally"] = "blend"
+			marge.fuel = maxf(0.,marge.fuel-8.)
 			world.sound.cue("start")
 			world.keepsakes.can.visible = false
 			hud.say("WALLY", "Blend! Burns anywhere. You're a saint.")
@@ -665,6 +666,43 @@ func _wren_talk() -> void:
 	hud.objective(previous_objective if early else "Find the edge of the woods")
 
 
+var awaiting_horn := false
+var answer := 0
+var whiteout := 0.
+
+
+func _last_signal() -> void:
+	world.sound.cue("static")
+	await get_tree().create_timer(1.1,false).timeout
+	hud.live("Forty-first summer.")
+	hud.say("DOT", "Wait. She said forty-first.")
+	if facts.wren=="stay":
+		hud.say("WREN", "That's coming in live. Look at the needle.")
+	else:
+		hud.say("DOT", "That tape deck's empty.")
+	await hud.lines_done
+	hud.live("Hey, Kid. If you can hear me, sound the horn.")
+	awaiting_horn = true
+	while answer==0:
+		await get_tree().physics_frame
+	awaiting_horn = false
+	facts["answered"] = answer==1
+	hud.clear_lines()
+	await get_tree().create_timer(1.7,false).timeout
+	if answer==1:
+		hud.live("Oh, thank God. I hear you.")
+	else:
+		hud.live("Kid? Are you still there?")
+	await hud.lines_done
+	world.sound.cue("seam")
+	var tear := create_tween()
+	tear.tween_property(self,"whiteout",1.,2.3).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(1.1,false).timeout
+	hud.live("Don't let them cut the road.")
+	await hud.lines_done
+	world.sound.cue("static")
+
+
 func _ending() -> void:
 	beat = "end"
 	marge.safe = true
@@ -674,14 +712,15 @@ func _ending() -> void:
 	hud.drop_queued_tape()
 	hud.objective("")
 	hud.hint("", 0.0)
-	if facts["wren"] == "stay":
-		world.sound.cue("static")
-		hud.say("TRANSMISSION", "Old Marge? Is that you? Where's June?", 4.0)
-		await hud.lines_done
 	if hud.talking(): await hud.lines_done
-	hud.fade(1.0, 2.0)
-	await get_tree().create_timer(2.2, false).timeout
-	var road := PackedStringArray()
+	# Always bring the final transmission into view, even from the bunk.
+	marge.driver = "none"
+	await player.frame_speaker(marge.body,Vector3(-.39,2.8,-3.56),Vector3(-.12,2.94,-9.))
+	await _last_signal()
+	hud.fade(1.0,.32)
+	await get_tree().create_timer(2.4,false).timeout
+	world.sound.stop_all()
+	var road: Array[String] = []
 	road.append({"blend": "You gave Wally Pruitt a can of blend.", "rosa": "You promised Wally you'd look out for Rosa.", "luck": "You wished Wally luck.", "passed": "You drove past the ice-cream van."}[facts["wally"]])
 	var wrecked := int(facts["wrecked"])
 	road.append("You didn't wreck a single Picker buggy." if wrecked == 0 else ("You wrecked one Picker buggy." if wrecked == 1 else "You wrecked %d Picker buggies." % wrecked))
@@ -691,11 +730,20 @@ func _ending() -> void:
 		road.append("You kept the lights burning with June's spare fuse.")
 	if facts.has("relay_kit"): road.append("You salvaged the spare plates at Relay Six.")
 	if facts.has("dispatch") and facts["wren"]=="stay": road.append("You gave Wren shelter despite the patrol order.")
-	hud.card("PATCHWORK ROAD", "\n".join(road) + "\n\nThat's the end of the demo. Thanks for driving Old Marge.\n\nR / A   Drive again       Q / B   Quit")
+	if facts.has("beacon"): road.append("Rescue Six picked up the survey beacon.")
+	road.append("Salvaged %d scrap. Fitted %d upgrades." % [world.run.recovered,world.run.upgrades.size()])
+	var journal := preload("res://game/demo/road_journal.gd").new()
+	hud.add_child(journal)
+	journal.setup(world,road)
 	_flags["ended"] = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if awaiting_horn and not get_tree().paused:
+		if event.is_action_pressed("horn"): answer = 1
+		elif event.is_action_pressed("interact"): answer = -1
+		if answer!=0: get_viewport().set_input_as_handled()
+		return
 	if not _flags.has("ended"):
 		return
 	if event.is_action_pressed("ui_accept"):

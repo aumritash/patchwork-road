@@ -132,6 +132,8 @@ func clear() -> void:
 	for b in buggies:
 		(b["node"] as Node).queue_free()
 	buggies.clear()
+	for f in debris: f.node.queue_free()
+	debris.clear()
 
 
 ## A harpoon reaching `p`: does it hit a buggy? Returns true if it did.
@@ -150,6 +152,12 @@ func harpoon_hit(p: Vector3) -> bool:
 			if raid.source == b: raid.release_line(marge)
 			var point := Basis(Vector3.UP,-float(b.yaw))*(p-Vector3(b.pos))
 			if absf(point.x)>.69 and point.y<1.18:
+				var closest: Node3D
+				for wheel in b.wheels:
+					if not closest or wheel.global_position.distance_squared_to(p)<closest.global_position.distance_squared_to(p): closest = wheel
+				if closest and not closest.has_meta("flat"):
+					closest.scale *= Vector3(1.16,.73,.73)
+					closest.set_meta("flat",true)
 				b.limp = 2.6
 				b.state = "chase"
 				alert.emit("Tire punctured")
@@ -163,6 +171,10 @@ func harpoon_hit(p: Vector3) -> bool:
 			b["hp"] = int(b["hp"]) - 1
 			b["speed"] = float(b["speed"]) * 0.7
 			b["roll"] = 0.25
+			if b.hp==2 or b.hp==1:
+				var side := -1. if point.x<0. else 1.
+				var part: Node3D = b.node.get_node_or_null("Body/LeftKit" if side<0 else "Body/RightKit")
+				if part: _throw_part(part,side,b.speed)
 			if b.hp == 1:
 				# Give a damaged driver one chance to break off without freeing another slot.
 				if Seam.d(marge.position.x,marge.position.z)<-72.:
@@ -184,6 +196,7 @@ func harpoon_hit(p: Vector3) -> bool:
 func _physics_process(delta: float) -> void:
 	if marge == null:
 		return
+	_fragments(delta)
 	_clock += delta
 	radio_cool = maxf(0.,radio_cool-delta)
 	_ram_timer -= delta
@@ -351,6 +364,9 @@ func _touching_marge(p: Vector3) -> bool:
 func _wreck(b: Dictionary) -> void:
 	if raid.source == b: raid.release_line(marge)
 	b["state"] = "wreck"
+	if not b.wheels.is_empty():
+		var loose: Node3D = b.wheels.pop_back()
+		_throw_part(loose,signf(loose.position.x),b.speed)
 	if b.smoke: b.smoke.queue_free()
 	if absf(float(b["spin"])) < 1.0:
 		b["spin"] = 2.6 * (1.0 if randf() < 0.5 else -1.0)
@@ -368,12 +384,12 @@ func _wreck(b: Dictionary) -> void:
 # The rammer has a split plough, the catcher a forked boom, the scout a high sail.
 func _add_picker_kit(body: Node3D, kind: int) -> void:
 	body.add_child(preload("res://assets/models/picker_cage.glb").instantiate())
-	var st := MeshKit.begin()
 	var crimson: Color = [Color("a5321f"), Color("22777b"), Color("dd8529")][kind]
 	var black := Color("211a29")
 	var ivory := Color("ffdf9c")
 	for side in [-1.0,1.0]:
 		var s := float(side)
+		var st := MeshKit.begin()
 		MeshKit.limb(st,Vector3(s*.91,1.41,.51),Vector3(s*.91,1.98,.51),.185,.185,9,crimson)
 		MeshKit.limb(st,Vector3(s*.91,1.62,.51),Vector3(s*.91,1.73,.51),.19,.19,9,ivory)
 		var joint := Vector3(.82*s,1.0,-1.72)
@@ -400,6 +416,45 @@ func _add_picker_kit(body: Node3D, kind: int) -> void:
 				MeshKit.beam(st,mast,edge,.11,ivory)
 				for face in [Vector3.FORWARD,Vector3.BACK]:
 					MeshKit.tri(st,mast,edge,Vector3(.14*s,2.23,.34),crimson,face)
-	var m := MeshInstance3D.new()
-	m.mesh = MeshKit.finish(st)
-	body.add_child(m)
+		var joint_root := Node3D.new()
+		joint_root.name = "LeftKit" if s<0 else "RightKit"
+		body.add_child(joint_root)
+		joint_root.position = Vector3(s,1.24,-.36)
+		var m := MeshInstance3D.new()
+		m.mesh = MeshKit.finish(st)
+		m.position = -joint_root.position
+		joint_root.add_child(m)
+
+
+var debris: Array[Dictionary] = []
+
+
+func _throw_part(part: Node3D, side: float, speed: float) -> void:
+	if not part: return
+	var velocity := part.global_basis.orthonormalized()*Vector3(side*6.,6.8,-speed*.7)
+	part.reparent(self)
+	part.reset_physics_interpolation()
+	if debris.size()>=14: debris.pop_front().node.queue_free()
+	debris.append({"node":part,"v":velocity,"life":2.4,"spin":side*6.,"bounce":true})
+
+
+func _fragments(dt: float) -> void:
+	for i in range(debris.size()-1,-1,-1):
+		var f := debris[i]
+		var n: Node3D = f.node
+		f.life -= dt
+		if f.life<=0.:
+			n.queue_free()
+			debris.remove_at(i)
+			continue
+		f.v.y -= 16.*dt
+		n.position += f.v*dt
+		n.rotate_x(dt*7.)
+		n.rotate_z(dt*f.spin)
+		var floor_y := Ground.height(n.position.x,n.position.z)+.43
+		if n.position.y<floor_y:
+			n.position.y = floor_y
+			f.v *= .61
+			f.v.y = 3. if f.bounce else 0.
+			f.bounce = false
+		if f.life<.4: n.scale *= exp(-dt*8.)

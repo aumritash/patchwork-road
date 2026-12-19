@@ -42,6 +42,7 @@ var close_log: Label
 var dispatch := PanelContainer.new()
 var _hint_key := ""
 var _gauges: Control
+var stores: Label
 var _speed: Label
 var _hull_bar: ProgressBar
 var _condition: Label
@@ -214,7 +215,7 @@ func _ready() -> void:
 	# Gauges, bottom right: speed, hull and the headlight tell-tale.
 	_gauges = PanelContainer.new()
 	_gauges.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_gauges.position = Vector2(-308, -193)
+	_gauges.position = Vector2(-314, -224)
 	_gauges.custom_minimum_size = Vector2(260, 0)
 	_gauges.add_theme_stylebox_override("panel", _box(PAPER, INK))
 	var g := VBoxContainer.new()
@@ -237,6 +238,8 @@ func _ready() -> void:
 	g.add_child(_condition)
 	_lights = _label(22, INK, false)
 	g.add_child(_lights)
+	stores = _label(15,INK,false)
+	g.add_child(stores)
 	root.add_child(_gauges)
 
 	_stilt_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -335,6 +338,12 @@ func caption(who: String, text: String) -> void:
 	var slot := 0
 	while slot < _lines.size() and _lines[slot].speaker != "JUNE": slot += 1
 	_lines.insert(slot,{"speaker":who,"text":text,"time":1.6+text.length()*.055,"caption":true})
+	if not talking(): _next_line()
+
+
+func live(text: String) -> void:
+	# A live reply cannot be replayed at the cassette deck.
+	_lines.append({"speaker":"JUNE","live":true,"text":text,"time":1.6+text.length()*.055})
 	if not talking(): _next_line()
 
 
@@ -493,7 +502,7 @@ func _identify(who: String, text: String, take: String) -> void:
 			speaker = "WREN" if wren_known else "HIDDEN VOICE"
 			source = "ON BOARD" if wren_known else "FROM THE BUNKS"
 		"JUNE":
-			source = "RECORDED TAPE"
+			source = "LIVE SIGNAL" if active_line.get("live",false) else "RECORDED TAPE"
 			paper = RADIO_BG
 			ink = Color("dcffeb")
 			accent = RADIO

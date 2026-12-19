@@ -38,6 +38,16 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
+**Summer 41 on road-art, 20 Dec.** The final signal waits for H / right stick or E / X. The response and the run journal change with the choice. The live call replaces the old anonymous transmission and stays off the tape deck. The story bot expects nine tapes and ten archive entries. Progress resets on a fresh run.
+
+Journey handles fuel, battery, scrap, scars, upgrades and the optional Frostwood survey sled. The workbench handles the broken relay and June's return spring before offering upgrades. A player wreck yields one scrap. Relay Six yields three. Armour cuts hull damage by 30%. The extra lamps switch off at eight battery and leave standard headlights available. Wren helps conserve charge if invited to stay. The rescue beacon costs 15 battery. Its consequence is recorded in the journal.
+
+Use M / LB for a manual rear view. The chase still shows it automatically. Pause settings include Performance, Balanced and High. Check frame pacing on target hardware with only one game instance running. The new graphics settings change render scale, shadows, MSAA and rear camera frequency.
+
+Regenerate facial tracks from the repository root with phonemizer 1.2.1 installed next to the generator. For the existing local tooling, copy tools/mouth.mjs to out/lips2.mjs and run node out/lips2.mjs with out/node_modules populated. IPA and audio energy estimate timing at 30 Hz. These tracks are not hand aligned. Head and torso use the imported rig, arms use joint pivots and legs use runtime Skeleton3D attachments. The standing sidestep is local to the counter. Free-roaming crew locomotion, final human performances and hardware controller testing remain open.
+
+Run godot --headless --fixed-fps 30 --script tools/play_checks.gd, then test exported story, bypass and ending scenarios for both responses. The local Windows playtest archive is KettleRun-Summer41-Windows.zip.
+
 **Five Deep on road-art, 20 Dec.** The playable version adds 720 m of Sunbleach before the Seam. The short hook still uses the original boundary. The first five-Picker attack is after the ship and whale recording. Each vehicle takes four harpoons and a wreck frees its formation slot. A fixed-step chase run with Dot driving measured 77.7 seconds from chase to crossing, up from 38.2. A second run staying at the wheel without shooting took 59.6 seconds. Speed, stops, cable drag and damage change that time. All 91 gameplay checks and 16 automated Windows routes passed. The separate movie capture reported one resource still in use at shutdown. Debug start positions changed for repair (-790), night (-1050), ending (-1260) and the rendered voice check (-961).
 
 Run node tools/mouth.mjs after changing a mono 24 kHz float voice take. Godot interpolates aperture and lip rounding from the generated frames. The base heads must not include static lips. The new launch, latch, puncture, wreck and glove effects are in tools/foley.cjs. The petting animation tracks Biscuit's head in cabin space. Moving away, using the seat or opening a conversation releases the pose.

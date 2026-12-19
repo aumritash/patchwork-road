@@ -64,6 +64,8 @@ var crew := preload("res://game/demo/crew_life.gd").new()
 var inspection := preload("res://game/demo/checkpoint.gd").new()
 var sound := preload("res://game/demo/soundscape.gd").new()
 var keepsakes := preload("res://game/demo/keepsakes.gd").new()
+var run := preload("res://game/demo/journey.gd").new()
+var manual_mirror := false
 var mirror := SubViewport.new()
 var rear := Camera3D.new()
 var glass := TextureRect.new()
@@ -211,6 +213,8 @@ func _ready() -> void:
 	coach.name = "Coach"
 	marge.body.add_child(coach)
 	coach.setup(self)
+	add_child(run)
+	run.setup(self)
 	gun.fired.connect(player.kick)
 	gun.hit.connect(func(): hud.hit_left = 0.23)
 	pickers.side_hit.connect(func(right): hud.hint("Impact   ▸   RIGHT" if right else "LEFT   ◂   Impact", 1.2))
@@ -223,6 +227,8 @@ func _exit_tree() -> void:
 
 func _build_mirror() -> void:
 	mirror.size = Vector2i(432,150)
+	mirror.positional_shadow_atlas_size = 0
+	rear.far = 180.
 	mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(mirror)
 	rear.fov = 39
@@ -256,7 +262,7 @@ func _process(_delta: float) -> void:
 		m.set_shader_parameter("home_inv", body_xf.affine_inverse())
 		m.set_shader_parameter("home_on", 1.0)
 	snow.global_position = camera.global_position - camera.global_transform.basis.z * 24.0
-	sand.emitting = director.beat=="chase" and marge.position.z < Seam.boundary()+64.
+	sand.emitting = director.beat=="chase" and (marge.position.z < Seam.boundary()+64. or run.storm>.28)
 	sand.global_position = marge.position+marge.forward()*17.
 	dust.global_position = marge.model.global_transform * Vector3(0.0, 0.4, 7.4)
 	dust.emitting = absf(marge.speed) > 3.0
@@ -267,8 +273,10 @@ func _process(_delta: float) -> void:
 		marge.position.z - Director.WALLY_Z, marge.speed,
 		marge.position.distance_to(director._van.global_position) < 32.0 and absf(marge.speed) < .6)
 	hud.reload_fraction = maxf(gun._cooldown,0.0) / gun.reload_time()
-	glass.visible = seated and director.beat in ["chase","crossing"]
-	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if glass.visible else SubViewport.UPDATE_DISABLED
+	if seated and not player.frozen and Input.is_action_just_pressed("mirror"): manual_mirror = not manual_mirror
+	glass.visible = seated and not player.frozen and (manual_mirror or director.beat in ["chase","crossing"])
+	if glass.visible and Engine.get_process_frames()%[3,2,1][hud.menu.quality]==0:
+		mirror.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if glass.visible:
 		rear.global_transform = (body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,7.4))).orthonormalized()
 	var in_woods := director.beat in ["frostwood","to_end"]
@@ -277,6 +285,9 @@ func _process(_delta: float) -> void:
 		hud.show_gauges(false)
 		hud.set_aim("")
 		hud.prompt("[E]  Play June's tape" if director.ignition == "tape" else "[E]  Start Marge")
+		return
+	if director.awaiting_horn:
+		hud.prompt("[R3] Sound the horn     [X] Stay silent" if hud.pad else "[H] Sound the horn     [E] Stay silent")
 		return
 	if player.frozen or (director.beat == "intro" and seated):
 		hud.prompt("")
@@ -298,7 +309,7 @@ func _process(_delta: float) -> void:
 		if f.id == "door_out" and absf(marge.speed) > .5:
 			action = "Ask Dot to pull over" if marge.driver == "dot" and marge.autopilot_speed > 0 else "Stopping…"
 		if f.id == "bench":
-			action = "Replace light fuse" if director.fault else ("Check repair kit" if gun.improved else "Upgrade harpoon   /   Faster reload")
+			action = "Replace light fuse" if director.fault else ("Workbench   /   %d scrap" % run.scrap if gun.improved else "Upgrade harpoon   /   Faster reload")
 		hud.prompt("[E]  " + action)
 	else:
 		hud.prompt("[E]  Stand up" if seated and absf(marge.speed)<0.5 else "")

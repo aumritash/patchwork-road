@@ -8,6 +8,8 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 
 #include "res://game/shaders/seam.gdshaderinc"
 
+uniform float squall_power = 0.;
+uniform float pale = 0.;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
@@ -188,6 +190,16 @@ void fragment() {
 		res = mix(res,vec3(.74,.475,.302),squall*veil*(.18+.54*gust)*(.54+.46*streak));
 	}
 
+	// Wind shear and scattered headlight light outside the vehicle.
+	if (dist > 4. && squall_power > .01) {
+		vec3 drift = cam + dir * min(dist, 58.);
+		float plume = seam_noise(vec2(drift.z*.071+drift.y*.31,drift.x*.048-TIME*.77));
+		float squall_depth = smoothstep(4.,73.,dist)*squall_power;
+		vec3 dust_colour = mix(vec3(.77,.45,.24),vec3(.45,.61,.76),air);
+		res = mix(res,dust_colour,squall_depth*(.29+.41*plume));
+		res += vec3(.16,.116,.055)*beam*plume*squall_power;
+	}
+
 	// Ink lines: thick and steady in Sunbleach, thin and wobbly in Frostwood.
 	float w = mix(0.84, 0.86, t) * px_scale;
 	vec2 jitter = (vec2(seam_noise(fc * 0.06), seam_noise(fc * 0.06 + 17.0)) - 0.5) * px * 2.0 * t * px_scale;
@@ -208,5 +220,10 @@ void fragment() {
 	vec2 corner = SCREEN_UV - .5;
 	res = max(vec3(.0),res*1.075-.041) + vec3(.018,.028,.033);
 	res *= 1.-.37*dot(corner,corner);
+	if (pale > .0 && dist > 7.) {
+		float fracture = seam_noise(dir.xy*vec2(12.,3.)+vec2(.0,TIME*.24));
+		float wash = smoothstep(.0,.28,pale*1.5-abs(dir.x)*.65-abs(dir.y)*1.25-.43*fracture);
+		res = mix(res,vec3(.99,.984,.93),wash*smoothstep(7.,76.,dist));
+	}
 	ALBEDO = res;
 }

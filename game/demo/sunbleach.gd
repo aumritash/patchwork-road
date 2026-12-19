@@ -52,8 +52,47 @@ static func build() -> MeshInstance3D:
 		p.y = Ground.height(p.x,p.z)-.6
 		pump.position = p
 		pump.rotation.y = float(site[0])*.014
+		for detail in pump.find_children("*","MeshInstance3D",true,false):
+			detail.visibility_range_end = 260.
 		node.add_child(pump)
 		Solids.add(p.x,p.z,1.18)
+	# Shuttered motor courts along the long dry stretch. One mesh per stop.
+	for site in [[-248.,-24.,"LOW TIDE"],[-534.,21.,"MOTEL 09"],[-719.,-26.,"LAST WATER"]]:
+		var stop := Kit.begin()
+		var at := Route.point(site[0])+Route.right(site[0])*float(site[1])
+		at.y = Ground.height(at.x,at.z)
+		var facing := Basis.looking_at(Route.right(site[0])*signf(site[1]),Vector3.UP)
+		var xf := Transform3D(facing,at)
+		var teal := Color("376362")
+		var cream := Color("e9bd81")
+		var rust := Color("873727")
+		for i in range(-2,3):
+			var unit := xf.translated_local(Vector3(i*5.2,0,0))
+			Kit.box(stop,unit.translated_local(Vector3(0,.4,0)),Vector3(5.1,5.4,5.),cream)
+			Kit.box(stop,unit.translated_local(Vector3(0,3.19,.6)),Vector3(5.24,.28,6.6),teal)
+			Kit.box(stop,unit.translated_local(Vector3(-1.36,1.,2.54)),Vector3(1.36,2.4,.13),rust)
+			Kit.box(stop,unit.translated_local(Vector3(.82,1.52,2.54)),Vector3(2.21,1.36,.14),Color("292631"))
+			for j in 3:
+				var board := unit.translated_local(Vector3(.82,1.09+j*.41,2.63))
+				board.basis *= Basis(Vector3.BACK,.13*sin(i+j*4.))
+				Kit.box(stop,board,Vector3(2.38,.19,.09),Color("a96f46"))
+			Kit.beam(stop,unit*Vector3(2.41,-1.,3.7),unit*Vector3(2.41,3.23,3.7),.14,rust)
+			Solids.add(unit.origin.x,unit.origin.z,3.1)
+		var sign_xf := xf.translated_local(Vector3(0,5.12,1.8))
+		Kit.box(stop,sign_xf,Vector3(10.,2.42,.28),rust)
+		for x in [-3.,3.]:
+			Kit.beam(stop,sign_xf*Vector3(x,-2.,0),sign_xf*Vector3(x,0,0),.25,teal)
+		var court := MeshInstance3D.new()
+		court.mesh = Kit.finish(stop)
+		node.add_child(court)
+		var sign_text := Label3D.new()
+		sign_text.text = site[2]
+		sign_text.transform = sign_xf.translated_local(Vector3(0,0,.17))
+		sign_text.pixel_size = .014
+		sign_text.font_size = 98
+		sign_text.visibility_range_end = 155.
+		sign_text.modulate = cream
+		node.add_child(sign_text)
 	# Face the tank toward drivers rounding the first bend.
 	var tower := preload("res://assets/models/water_tower.glb").instantiate() as Node3D
 	var base := Route.point(597.0) - Route.right(597.0)*12.0

@@ -20,5 +20,9 @@ void fragment(){
 	float powder = frost * mix(1.,min(1.,since_sweep*.32)*fresh,swept);
 	float speck = smoothstep(.963,1.,n);
 	ALBEDO = mix(vec3(.65,.43,.26),vec3(.84,.92,1.),frost);
-	ALPHA = clamp(crust*(.11+dirt*.28+frost*.54) + powder*(.026+.34*speck) + dirt*.14*speck,0.,.82);
+	// Dashboard reflection moves across each pane with the viewer's angle.
+	vec2 reflected = p + VIEW.xy*vec2(.28,.18);
+	float band = abs(reflected.y-.145-.038*sin(reflected.x*6.));
+	float sheen = (1.-smoothstep(.0,.055,band))*.065 + .018*pow(1.-abs(dot(VIEW,NORMAL)),2.);
+	ALPHA = clamp(sheen+crust*(.11+dirt*.28+frost*.54) + powder*(.026+.34*speck) + dirt*.14*speck,0.,.82);
 }

@@ -19,6 +19,7 @@ const BINDINGS := {
 	"sprint": [[KEY_SHIFT], [JOY_BUTTON_LEFT_STICK], [], []],
 	"interact": [[KEY_E], [JOY_BUTTON_X], [], []],
 	"lights": [[KEY_F], [JOY_BUTTON_Y], [], []],
+	"mirror": [[KEY_M], [JOY_BUTTON_LEFT_SHOULDER], [], []],
 	"horn": [[KEY_H], [JOY_BUTTON_RIGHT_STICK], [], []],
 	"fire": [[], [JOY_BUTTON_RIGHT_SHOULDER], [JOY_AXIS_TRIGGER_RIGHT, 1.0], [MOUSE_BUTTON_LEFT]],
 	"advance": [[KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_BACK], [], []],

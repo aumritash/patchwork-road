@@ -54,6 +54,24 @@ func mount(parent: Node3D, st: SurfaceTool) -> void:
 	m.mesh = Kit.finish(st)
 	parent.add_child(m)
 
+var legs := Skeleton3D.new()
+
+
+func segment(id: String, parent: int, offset: Vector3, geometry: SurfaceTool, origin: Vector3) -> int:
+	var bone := legs.add_bone(id)
+	if parent>=0: legs.set_bone_parent(bone,parent)
+	legs.set_bone_rest(bone,Transform3D(Basis(),offset))
+	legs.reset_bone_pose(bone)
+	var joint := BoneAttachment3D.new()
+	legs.add_child(joint)
+	joint.bone_name = id
+	var pivot := Node3D.new()
+	joint.add_child(pivot)
+	pivot.position = -origin
+	mount(pivot,geometry)
+	return bone
+
+
 func _init(who: String, stance: String) -> void:
 	role = who
 	blink_offset = 1.27 if who == "WALLY" else .53 if who == "WREN" else 0.0
@@ -66,20 +84,26 @@ func _init(who: String, stance: String) -> void:
 	var trim := Color("773729") if w else Color("187f80")
 	var pants := Color("494059") if w else Color("293648")
 	var seated := pose != "stand"
+	add_child(legs)
 	var hip := Vector3.UP*(.09 if pose == "sit" or pose == "radio" else .50 if seated else .87)
 	var st := Kit.begin()
 	for side in [-1,1]:
+		st = Kit.begin()
 		var h := hip+Vector3(.122*side,0,0)
 		var k := h+Vector3(side*.022,.01,-.4) if seated else h+Vector3(.04*side,-.41,-.05)
 		var foot := k+Vector3(.01*side,-.35,-.14 if seated else .05*side)
 		fabric(st,h,k,[[0,.122,0,.1],[.25,.127,.02,0],[.68,.103,.03,0],[.79,.109,.035,.03],[.85,.096,.04,.22],[1,.096,0,.06]],pants,side)
+		var thigh := segment("Hip%d"%side,-1,h,st,h)
+		st = Kit.begin()
 		fabric(st,k,foot,[[0,.096,0,0],[.14,.1,.03,.08],[.2,.09,.03,.2],[.39,.093,.02,0],[.58,.077,.02,.1],[.67,.089,.02,0],[.78,.067,0,.18],[1,.058,0,.1]],pants,side)
 		oval(st,k,Vector3(.096,.102,.097),pants)
 		oval(st,k+Vector3(0,.003,-.072),Vector3(.075,.087,.037),pants.lightened(.12))
+		var shin := segment("Knee%d"%side,thigh,k-h,st,k)
+		st = Kit.begin()
 		Kit.limb(st,foot,foot+Vector3.UP*.16,.083,.089,9,INK)
 		oval(st,foot+Vector3(0,-.035,-.05),Vector3(.093,.079,.166),INK)
 		Kit.limb(st,foot+Vector3.UP*.13,foot+Vector3.UP*.155,.091,.091,9,trim)
-	mount(self,st)
+		segment("Boot%d"%side,shin,foot-k,st,foot)
 	add_child(spine)
 	spine.position = hip
 	st = Kit.begin()
@@ -230,9 +254,30 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 
 func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void:
 	clock += dt
+	var nervous := role == "WREN" and guarded
+	# Wally takes a short sidestep to the counter and back. Each boot lifts in turn.
+	var phase := fmod(clock,9.)
+	var across := smoothstep(0.,1.,phase)-smoothstep(4.,5.,phase)
+	var direction := 1. if phase<4. else -1.
+	if pose=="stand": spine.position.x = .27*across
+	for i in 2:
+		var a := i*3
+		if pose=="stand":
+			var lag := .47 if (i==0)==(direction>0) else 0.
+			var step := smoothstep(lag,lag+.53,phase-(0. if direction>0 else 4.))
+			var lift := sin(step*PI)
+			var travel := step if direction>0 else 1.-step
+			legs.set_bone_pose_position(a,legs.get_bone_rest(a).origin+Vector3(.27*across,-.019*lift,0))
+			var lean := .35*(travel-across)
+			legs.set_bone_pose_rotation(a,Quaternion(Vector3.BACK,lean)*Quaternion(Vector3.RIGHT,.39*lift))
+			legs.set_bone_pose_rotation(a+1,Quaternion(Vector3.RIGHT,-.78*lift))
+			legs.set_bone_pose_rotation(a+2,Quaternion(Vector3.RIGHT,.39*lift)*Quaternion(Vector3.BACK,-lean))
+		else:
+			var tap := (.09 if nervous else .026)*sin(clock*(7. if nervous else 2.1)+i*PI)
+			legs.set_bone_pose_rotation(a+1,Quaternion(Vector3.RIGHT,tap))
+			legs.set_bone_pose_rotation(a+2,Quaternion(Vector3.RIGHT,-tap*.7))
 	var ease := 1.0-exp(-dt*6)
 	speech_weight = lerpf(speech_weight,float(speaking),ease)
-	var nervous := role == "WREN" and guarded
 	var gaze := spine.to_local(target)-head.position
 	var turn := clampf(atan2(-gaze.x,-gaze.z),-.88,.88)
 	if role == "DOT" and not speaking: turn = -.16 if passenger else 0
