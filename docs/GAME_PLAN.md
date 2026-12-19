@@ -1,6 +1,6 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.8 · 18 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.9 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
 > **How to read this:** everything here is a proposal. Items marked **[Decision]** need your call before production starts; they are collected in §15. Story names, characters and places are placeholders you can rewrite.
 >
@@ -17,19 +17,21 @@
 > **What changed in v0.7:** you want to be ready to market in 15 days. Marketing now starts on 2 Jan 2027, after a 15-day sprint ([MARKETING_SPRINT.md](MARKETING_SPRINT.md)) that delivers an in-engine hook clip, screenshots, capsule art, a Steam page submitted for review, a landing page and a Discord. The big announce trailer and press push still wait for the vertical slice (§10).
 >
 > **What changed in v0.8:** Old Marge is no longer a camper van. She is a big cab-over expedition truck the crew lives on, and she grows: modules, decks and trailers make her bigger at every tier, up to a road-train Landship (§3.2). Threat is now a core pillar: Picker raiders, Patch creatures such as the Stilts, Seamstorms and the Authority, fought mostly from the rig (§3.5). Every marketing frame should carry a sign of danger (§3.7).
+>
+> **What changed in v0.9:** the game is **first person**, so you can do things inside the truck. You live inside Old Marge: walk the cabin while a crewmate or a co-op friend drives, work the stations (radio, map table, workbench, galley, bunks, turret), and fight off raiders who board her. The only outside camera is photo mode (§3.2.1). Phase 0 gains a first-person controller that walks the moving rig (§8.2, §11), comfort options are planned from day one (§3.2.1), and Pacific Drive becomes our closest comparable (§2.3).
 
 ---
 
 ## 0. Summary
 
-**One-line pitch:** A road-trip survival game across a continent that got *shuffled*: turn a battered expedition truck into a rolling fortress your crew lives on, gather a misfit crew, and drive from an inked comic-book desert into a watercolour drowned city in a single trip.
+**One-line pitch:** A first-person road-trip survival game across a continent that got *shuffled*: turn a battered expedition truck into a rolling fortress your crew lives on, gather a misfit crew, and drive from an inked comic-book desert into a watercolour drowned city in a single trip.
 
 **Your six requirements and how this plan answers them**
 
 | # | You asked for | This plan's answer |
 |---|---|---|
 | 1 | Borderlands-like graphics | Cel-shaded, hand-inked comic look, plus our own twist: every region has its own ink style, and the art visibly changes when you cross a border (§6). |
-| 2 | Upgradable survival van/cart | "Old Marge": a big expedition truck the crew lives on, with visible modules, three tiers that make her bigger, and hitchable trailers as the cart (§3.2). |
+| 2 | Upgradable survival van/cart | "Old Marge": a big expedition truck the crew lives on, which you walk around inside in first person while she drives, with visible modules, three tiers that make her bigger, and hitchable trailers as the cart (§3.2). |
 | 3 | Massive biomes worth travelling | 3 "Patches" at Early Access launch, 6 by 1.0, each meeting a 9-point "worth the trip" checklist (§4). |
 | 4 | Strong NPCs, good plot points | A crew of 4 companions and a dog who live on your rig, each with an arc tied to a place; a sympathetic antagonist; twists that land at story-clock points, not map points (§5). |
 | 5 | Go anywhere, story still makes sense | The story is a mystery assembled in any order; progress is gated by rig capability and knowledge, never by invisible walls (§5.2). |
@@ -57,6 +59,7 @@
 | The art changes at the border | 10-second GIF of the rig crossing a Seam, raiders braking at the border as the ink style shifts | Reddit, X, Bluesky, TikTok | Clearly beats our own baseline posts (saves, shares, "what game is this?" comments) |
 | Rusty truck → rolling fortress | Before/after turntable of the rig growing | Same | Same |
 | A cruise ship beached in a desert town | One key-art paint-over | Same | Same |
+| Life aboard a moving truck | 10-second first-person clip: walk back from the cab past Wren at the radio while raiders chase the rig | Same | Same |
 | One-line pitch | Three wordings of the pitch | Feedback threads, Discord | The wording people repeat back |
 
 The winning hook leads the capsule art and the first five seconds of the trailer.
@@ -74,7 +77,7 @@ You're a rookie Hauler. Your mentor, June Kask, vanished on her last run and lef
 ### 2.2 Pillars
 
 1. **The drive is the game.** Driving feels great; the road itself is content.
-2. **Your rig is your home.** Base, progression and identity in one machine you can watch change.
+2. **Your rig is your home, and you live inside it.** Base, progression and identity in one machine you can watch change, played in first person: walk the cabin while she drives (§3.2.1).
 3. **Every Patch is a postcard.** Each region is a different world, worth the trip.
 4. **Found family.** A crew with real arcs, who ride with you and react to where you take them.
 5. **Go anywhere, never lost.** Total freedom, and a story that still holds together.
@@ -84,15 +87,15 @@ You're a rookie Hauler. Your mentor, June Kask, vanished on her last run and lef
 
 | Game | What we share | How we differ |
 |---|---|---|
-| Pacific Drive (2024) | Survival built around upgrading one car | One persistent open continent instead of run-based zones; a crew of companions; a bright comic tone |
+| Pacific Drive (2024) | First-person survival built around upgrading one car; **our closest comparable** | One persistent open continent instead of run-based zones; a big truck you walk around inside while it drives; a crew living aboard; a bright comic tone |
 | Borderlands series | Cel-shaded comic look, colourful characters | Survival road trip, not a looter-shooter; a different ink style per region |
 | Sable, Caravan SandWitch | Stylised exploration by vehicle | Survival stakes, threats, deep vehicle progression |
 | Road 96 | Road-trip story with memorable characters | Persistent crew, open world, survival |
 | Outer Wilds | A mystery solved by knowledge, in any order | Applied to a driving survival game |
-| Sea of Thieves | Friends crewing one vehicle | Our co-op model (driver, gunner, navigator, mechanic) |
-| The Long Drive, Jalopy, Mon Bazou | The car-maintenance road-trip audience | More story, spectacle and direction |
+| Sea of Thieves | Friends crewing one vehicle, walking around it in first person while it moves | A road rig instead of a ship; story-led; our co-op roles (driver, gunner, navigator, mechanic) |
+| The Long Drive, Jalopy, My Summer Car, Mon Bazou | The first-person car-maintenance road-trip audience | More story, spectacle and direction; a crew; threats |
 
-**Positioning:** *"For players who loved bonding with their car in Pacific Drive but wanted a big open world, a crew, and a comic-book world bursting with colour."*
+**Positioning:** *"For players who loved bonding with their car in Pacific Drive but wanted a big open world, a truck they live inside with a crew, and a comic-book world bursting with colour."*
 
 Use comparisons in pitch decks, press and creator outreach, not on the Steam page or in key art, where we describe the style in our own words ("hand-inked, cel-shaded comic look").
 
@@ -106,7 +109,7 @@ Working title **Patchwork Road**. Alternates: *Seamrunner*, *Old Marge*, *Hauler
 
 ### 3.1 Core loops
 
-- **Moment to moment (seconds to minutes):** drive, read terrain and weather, nurse the rig, spot a landmark, pull over, scavenge on foot, deal with a threat, get back on the road.
+- **Moment to moment (seconds to minutes):** drive, or hand the wheel to a crewmate and walk back to tune the radio, mark the map or fix a part at the bench; read terrain and weather, nurse the rig, spot a landmark, pull over, scavenge on foot, deal with a threat, get back on the road. All in first person.
 - **Session (30–90 min):** pick a destination → plan route and supplies → drive (roadside events) → explore a site or settlement → **make camp** (crew scene, craft, upgrade, save) → repeat.
 - **Long arc (hours):** rig tiers and hazard modules → new Patches open up → recruit crew → assemble June's Echoes → ending.
 
@@ -133,7 +136,32 @@ Working title **Patchwork Road**. Alternates: *Seamrunner*, *Old Marge*, *Hauler
 - **The cart: trailers.** Hitchable trailers add slots: workshop, fuel tanker, greenhouse, cargo. Each trailer is also more rig to defend. Losing one to a storm or raiders is drama, and getting it back is a mission.
 - **Damage per part**, with visible wear and field repairs.
 - **Identity:** paint, decals, and **bumper stickers and dashboard bobbleheads collected in each Patch** as proof you've been there. Collectible, shareable, made for photo mode.
-- **Stretch goal:** cruise control on roads, so you can walk around inside while Marge drives (a natural fit for co-op).
+
+#### 3.2.1 Life aboard, in first person (new in v0.9)
+
+**The whole game is played in first person.** You drive from the cab, walk back through the cabin while Marge is moving, climb the ladder to the roof deck, and step off to scavenge on foot. The only outside camera is photo mode, which is also where exterior marketing shots come from (§10.2).
+
+- **Hand off the wheel.** On roads, a crewmate (Dot first) takes the wheel and follows the route you set on the map table; off-road and in a chase, you drive. In co-op, a friend drives. This was a stretch goal in v0.8. It is now core, because it is what makes the interior worth having.
+- **Stations**, each also a co-op seat:
+
+| Station | What you do there |
+|---|---|
+| Driver's seat | Drive. Gauges, gears, lights and horn are on the dash; mirrors and a rear camera show what's behind |
+| Echo radio | Tune the dial to find June's Echoes and each Patch's station (a short tuning game) |
+| Map table | Plan the route the crew drives; pin clues and Echo locations. The go-anywhere story lives here (§5.2) |
+| Workbench | Repair parts pulled off the rig; build modules from blueprints |
+| Galley | Cook for the crew (morale) |
+| Bunks | Sleep and save; bunks set crew capacity |
+| Dog bed | Pet Biscuit (players will look for this first) |
+| Ladder and hatch | Up to the roof deck, the turret and the lookout |
+| Turret and lookout | Fight from the roof; the searchlight keeps Stilts back |
+| Trailer walkway (T2+) | Walk back to the workshop or greenhouse trailer |
+
+- **Home has its own ink.** Seen from inside, the cabin always keeps Marge's warm ink style while the Patch outside the windows changes: safe inside, hostile outside. The hook scene already does this.
+- **The interior is the interface.** Paper maps, pinned photos, gauges and the radio dial do the work of menus, with a minimal HUD. That suits a first-person game, and it reads well in screenshots.
+- **When something attacks:** shutters slam down, the lights go out for Stilts or on for Pickers, raiders board through windows and the hatch and you fight them in the aisle, holes get patched and fires put out, and if the driver is hit someone has to grab the wheel.
+- **The interior grows with the rig.** T1 is one cabin; T2 extends it and adds a trailer you can walk through; T3 adds an upper deck. Every tier is a new space to live in, not just a new silhouette.
+- **Comfort options from day one:** an FOV slider, head bob on or off, reduced camera sway inside the cabin, a steady horizon while walking aboard, no forced camera shake, and a seated mode. A moving first-person interior is a known motion-sickness risk (§14).
 
 ### 3.3 Survival systems
 
@@ -165,7 +193,7 @@ Survival should create decisions on the road, not chores. No meter that needs fe
 | **Seamstorms** | Along borders | Reshuffle chunks of map and close roads (§3.4) | Outrunning them, Seam shielding |
 | **The Authority** | Everywhere, more in later acts | Patrols and roadblocks hunting Old Marge | Evasion, ramming through, story choices |
 
-**Recommendation: medium, vehicle-first.** The rig is the weapon and the shelter: ram, a harpoon turret crewed by a companion (and later by a co-op friend), armour, lights and driving. On foot you carry a few tools (flare gun, scrap shotgun, nail driver). Every station on the rig is a co-op seat. A full looter-shooter would roughly double scope and invite a head-to-head comparison with Borderlands that we can't win on budget.
+**Recommendation: medium, vehicle-first.** The rig is the weapon and the shelter: ram, a harpoon turret crewed by a companion (and later by a co-op friend), armour, lights and driving. Inside the rig and on foot you fight in first person with a few tools (flare gun, scrap shotgun, nail driver); raiders who board the rig are the close-quarters fights (§3.2.1). Every station on the rig is a co-op seat. A full looter-shooter would roughly double scope and invite a head-to-head comparison with Borderlands that we can't win on budget.
 
 ### 3.6 Progression
 
@@ -175,7 +203,7 @@ Survival should create decisions on the road, not chores. No meter that needs fe
 
 ### 3.7 Danger in every frame (a marketing rule)
 
-Screenshots and clips should never look like a pleasant drive. Each one carries at least one sign of threat: smoke on the horizon, a wreck by the road, a warning sign, raiders in the mirror, eyes between the trees, a Stilt on the hill. The hook scene follows this rule: the "DON'T STOP." billboard, the giant's ribcage the Pickers decorate, burning wrecks, and the Stilts watching the road in Frostwood.
+Screenshots and clips should never look like a pleasant drive. Each one carries at least one sign of threat: smoke on the horizon, a wreck by the road, a warning sign, raiders in the mirror, eyes between the trees, a Stilt on the hill. The hook scene follows this rule: the "DON'T STOP." billboard, the giant's ribcage the Pickers decorate, burning wrecks, and the Stilts watching the road in Frostwood. In first-person shots the threat is seen from inside: through the windscreen, in a mirror, out of a cabin window.
 
 ---
 
@@ -311,10 +339,10 @@ Neither of you makes art, and there is no money for commissions. The plan works 
 
 1. **Shaders make the style.** Outlines, toon lighting, hatching, halftone and paper grain are drawn by shaders over simple flat-coloured models, so assets from different sources look like one game. I write all of it.
 2. **Code builds most of the world:** terrain, roads, rock formations, trees, giant mushrooms, skies, weather, VFX, and modular buildings assembled by generators. Luckily most Patch ideas (upward snow, mirror-glass flats, the sideways ocean, glowing fungus) are shader and procedural effects, so they survive a zero budget. During setup I'll also test generating props (crates, barrels, signs, billboards) with scripts.
-3. **Old Marge is built in code.** A boxy expedition truck is simple geometry. I generate the cab, cabin, panels and dents and every module (decks, plates, solar panels, turret, lookout, trailers) procedurally, so the upgrade system and the rig's look come from the same code. The crew aboard are built from the same character kit as everyone else. Paint, decals and stickers are shader layers.
+3. **Old Marge is built in code.** A boxy expedition truck is simple geometry. I generate the cab, the cabin (inside and out, with its furniture), panels and dents and every module (decks, plates, solar panels, turret, lookout, trailers) procedurally, so the upgrade system and the rig's look come from the same code. The crew aboard are built from the same character kit as everyone else. Paint, decals and stickers are shader layers.
 4. **Free assets with clean licences only.** CC0 packs first (such as Kenney, Quaternius, KayKit, Poly Haven); CC-BY only with credit in the game; no "non-commercial", "personal use only" or share-alike licences. I keep a licence manifest in the repo recording the source, licence and author of every file.
 5. **Make free assets ours:** recolour to our palettes, kitbash, add procedural accessories, and run everything through our shaders, so no well-known pack is recognisable as-is. "Asset flip" reviews are a real risk.
-6. **Characters get their identity from gear.** We start from free rigged humanoids with library animation (Mixamo is free for use in games). The Patches are full of spores, dust and cold, so everyone wears goggles, masks, scarves and hoods: good worldbuilding, distinctive silhouettes, and faces that barely need to animate. Expressions come from simple face decals (eyes, brows, mouth) that I draw in code and swap by emotion. Biscuit starts from a free animated dog model; his personality comes from animation timing, sound and a bandana.
+6. **Characters get their identity from gear.** We start from free rigged humanoids with library animation (Mixamo is free for use in games). The Patches are full of spores, dust and cold, so everyone wears goggles, masks, scarves and hoods: good worldbuilding, distinctive silhouettes, and faces that barely need to animate. Expressions come from simple face decals (eyes, brows, mouth) that I draw in code and swap by emotion. Biscuit starts from a free animated dog model; his personality comes from animation timing, sound and a bandana. In first person you mostly see your own gloved hands and sleeves and the crew around you in the cabin, so hands and the interior get polished first.
 7. **Story scenes are comic panels rendered in-engine.** Campfire conversations and big moments are posed 3D shots run through the ink shader and framed as comic panels, with speech bubbles and sound effects drawn by code. No illustrator needed, and it matches the rest of the game.
 8. **Logo and type:** fonts under the SIL Open Font License (free for commercial use and embedding), styled by shaders for the logo.
 9. **The capsule art is composed in-engine:** a staged shot (Old Marge on a road that crosses a Seam, the two ink styles split down the middle, crew and dog on the roof) plus the logo. The art director directs the shot; I build the scene and render it at full resolution. It will be weaker than a hired illustrator's, so it is the first thing to fund if money ever appears.
@@ -367,7 +395,7 @@ With Claude as main developer, the engine has to be one I can work in fully from
 1. **Server-authoritative, always.** Single-player runs as a host with one peer, using Godot's high-level multiplayer API.
 2. **All gameplay state lives in synchronised nodes** (MultiplayerSpawner/MultiplayerSynchronizer, or our own thin replication layer on top). UI reads state; it never owns it.
 3. **No "the player" singletons.** Split **party/world data** (story facts, the rig, world state; owned by the host) from **player data** (cosmetics, personal unlocks, stats; travels with each player).
-4. **The rig is a multi-seat vehicle** from the start: driver, turret, lookout, interior stations, trailers. We write our own raycast-suspension vehicle with client-side prediction for the driver. It is the hardest netcode in the game, so it gets prototyped in Phase 0 even though co-op ships later.
+4. **The rig is a multi-seat vehicle** from the start: driver, turret, lookout, interior stations, trailers. Players aboard are simulated in the rig's own frame of reference (a moving-platform character controller), so walking the cabin at speed is stable and cheap to replicate: clients send positions relative to the rig, not the world. We write our own raycast-suspension vehicle with client-side prediction for the driver. It is the hardest netcode in the game, so it gets prototyped in Phase 0 even though co-op ships later.
 5. **Every interaction goes through validated RPCs** (the host checks who is allowed to do what).
 6. **Conversations are multi-observer:** one player starts them, others can listen in, and the initiator chooses (voting can come later).
 7. **Deterministic seeds** for procedural dressing, so clients generate identical worlds.
@@ -452,8 +480,9 @@ With Claude as main developer, the engine has to be one I can work in fully from
 
 ### 10.2 Steam page
 
-- **Draft short description:** *"The world got shuffled. Grow a battered expedition truck into a rolling fortress, gather a misfit crew, and drive a patchwork continent where every border crossing is a new world, and a new art style."*
-- **Starting tags:** Survival, Open World, Driving, Exploration, Story Rich, Crafting, Base Building, Stylized, Comic Book, Adventure, Singleplayer. Add co-op tags only once co-op is announced.
+- **Draft short description:** *"The world got shuffled. Live aboard a battered expedition truck and grow her into a rolling fortress, gather a misfit crew, and drive a patchwork continent where every border crossing is a new world, and a new art style."*
+- **Starting tags:** Survival, Open World, Driving, Exploration, Story Rich, Crafting, Base Building, Stylized, Comic Book, Adventure, First-Person, Singleplayer. Add co-op tags only once co-op is announced.
+- **Screenshots:** lead with first-person gameplay: the cab view at a Seam, the lived-in cabin, a Stilt through a window, raiders behind the rig. Exterior shots of the growing rig are in-game photo-mode captures, so they still show the real game.
 - **Admin:** a $100 Steam Direct fee per app (recouped once the game earns $1,000); a 30-day wait after paying before you can release; the page must show "Coming Soon" for at least two weeks before launch; Valve reviews the page and builds, so leave buffer. The demo is its own free app. **Each game gets one Next Fest**, so go in with the best demo we can make. Fill in the AI content disclosure honestly (§8.7).
 
 ### 10.3 Channels and cadence (sized for part-time)
@@ -520,8 +549,8 @@ Assumes both of you part-time at roughly **15–20 hours a week each** from Jan 
 
 | Phase | Dates | Deliverables | Exit gate |
 |---|---|---|---|
-| **0 Pre-production** | Dec 2026–Jun 2027 | **The 15-day marketing sprint first** ([MARKETING_SPRINT.md](MARKETING_SPRINT.md)); repo, CI and Godot environment; pillars; style guide; **Seam style-shift prototype**; **art-pipeline test** (the code-built rig and restyled free assets under our shaders); grey-box driving with our vehicle controller; 2-client networked rig; story fact system; narrative bible; licence manifest | 5 outside players enjoy 10 minutes of grey-box driving; **hard gate:** screenshots of the art test beat our hook-test baseline (otherwise see the fallback in §13) |
-| **1 Vertical slice** | Jul–Dec 2027 | Port Nowhere, a slice of Sunbleach and the first Seam into Frostwood; code-built Old Marge T1 with 6 modules and crew aboard; Pickers and one Stilt encounter; restyled free characters with masks and gear; Dot and Biscuit; one comic-panel campfire scene; 3 Echoes; trailer capture | 20 polished minutes; trailer footage captured |
+| **0 Pre-production** | Dec 2026–Jun 2027 | **The 15-day marketing sprint first** ([MARKETING_SPRINT.md](MARKETING_SPRINT.md)); repo, CI and Godot environment; pillars; style guide; **Seam style-shift prototype**; **art-pipeline test** (the code-built rig and restyled free assets under our shaders); grey-box driving with our vehicle controller; **first-person controller that walks the moving rig**; 2-client networked rig; story fact system; narrative bible; licence manifest | 5 outside players enjoy 10 minutes of grey-box driving and walking the cabin while it moves, without motion sickness; **hard gate:** screenshots of the art test beat our hook-test baseline (otherwise see the fallback in §13) |
+| **1 Vertical slice** | Jul–Dec 2027 | Port Nowhere, a slice of Sunbleach and the first Seam into Frostwood; code-built Old Marge T1, walkable inside, with 6 modules, 4 working stations and crew aboard; Pickers and one Stilt encounter; restyled free characters with masks and gear; Dot and Biscuit; one comic-panel campfire scene; 3 Echoes; trailer capture | 20 polished minutes; trailer footage captured |
 | **1b Announce** | Jan–Mar 2028 | Refreshed capsule, announce trailer, press and creator push; optional publisher and fund pitches | 3k total wishlists a month after the trailer |
 | **2 Demo** | Mar–Sep 2028 | Act I (45–60 min); onboarding polish; Steam Playtest; Steam Deck pass | Most playtesters finish the demo and want more |
 | **2b Next Fest** | Oct 2028 | Demo live in Next Fest | 15k wishlists after the fest |
@@ -599,7 +628,8 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 | Licence problems with free assets | Low | High | CC0 first; no non-commercial or share-alike licences; a licence manifest for every file |
 | The co-op update becomes a rewrite | Medium | High | Server-authoritative from day one; 2-client tests in CI; vehicle netcode prototyped early |
 | The story breaks in some order of play | Medium | Medium | Fact-based quests; permutation tests |
-| Seen as "Pacific Drive in Borderlands style" | Medium | High | Lead marketing with the art-shift hook, the crew and the open continent |
+| Seen as "Pacific Drive in Borderlands style" | High (both first-person) | High | Lead marketing with the art-shift hook, the crew living aboard, the walkable rig and the open continent |
+| Motion sickness in a moving first-person interior | Medium | High | Comfort options from day one (§3.2.1); outside playtests that check for it in Phase 0; smooth the cabin's motion relative to the road |
 | Too few wishlists | Medium | High | Hook tests before production; gates that delay rather than launch weak |
 | Backlash over AI use | Medium | Medium | Honest Steam disclosure; no AI images or voices; human-owned writing; decide early how openly to talk about it |
 | Weak NPC writing | Medium | High | Character bibles; you edit every line; table reads; feedback on key scenes from playtesters and writer friends |
@@ -610,14 +640,14 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 
 ## 15. Open decisions for you
 
-**Answered so far:** two people plus Claude as main developer → Godot 4 · neither of you makes art → shader-driven, code-built, free assets · no art budget → zero-cash plan · part-time → Early Access with a roadmap sized for part-time hours (your call over a smaller standalone game).
+**Answered so far:** two people plus Claude as main developer → Godot 4 · neither of you makes art → shader-driven, code-built, free assets · no art budget → zero-cash plan · part-time → Early Access with a roadmap sized for part-time hours (your call over a smaller standalone game) · first person, so you can do things inside the truck (v0.9).
 
 1. ~~**Release model**~~ **Answered:** Early Access.
 2. **Hours:** roughly how many hours a week can each of you give? The dates assume 15–20 each.
 3. **Who does what:** which of you leads design and playtesting, and which becomes art director and marketing lead?
 4. **Engine:** Godot 4. This follows from the team setup; confirm.
 5. **Combat:** medium and vehicle-first, with the rig as weapon and shelter (recommended), or a heavier on-foot shooter?
-6. **Protagonist:** a customisable Hauler (recommended: fits co-op, and the crew carries the story), or a fixed hero?
+6. **Protagonist:** a customisable Hauler (recommended: fits co-op, the crew carries the story, and in first person you mostly see your own hands and gear), or a fixed hero?
 7. **Tone:** warm humour with sincere stakes (recommended), or Borderlands-level irreverence?
 8. **Title:** *Patchwork Road*, or another?
 9. **Publishing:** self-publish, or pitch publishers with the vertical slice? With no art budget, a publisher or fund is the most likely way to pay for art. You keep more control and revenue by self-publishing.

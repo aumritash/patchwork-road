@@ -23,6 +23,13 @@ uniform vec3 sky_hor_a : source_color = vec3(0.99, 0.82, 0.6);
 
 uniform vec3 ink_b : source_color = vec3(0.16, 0.26, 0.55);
 uniform vec3 paper_b : source_color = vec3(0.86, 0.89, 0.95);
+
+// Old Marge's cabin, in her body's local space. Seen from inside, the cabin
+// keeps her own warm ink whatever Patch is outside the windows.
+uniform mat4 home_inv = mat4(1.0);
+uniform vec3 home_min = vec3(-1.235, 1.33, -4.77);
+uniform vec3 home_max = vec3(1.235, 4.06, 4.56);
+uniform float home_on = 0.0;
 uniform vec3 sky_top_b : source_color = vec3(0.38, 0.44, 0.58);
 uniform vec3 sky_hor_b : source_color = vec3(0.78, 0.82, 0.89);
 
@@ -104,6 +111,10 @@ void fragment() {
 	// The sky takes its style from just ahead of the camera, so it flips as you cross.
 	vec3 wp = is_sky ? cam + dir * 25.0 : (INV_VIEW_MATRIX * vec4(vp, 1.0)).xyz;
 	float t = seam_t(wp);
+	vec3 hp = (home_inv * vec4(wp, 1.0)).xyz;
+	vec3 hq = max(home_min - hp, hp - home_max);
+	float home = home_on * float(!is_sky) * (1.0 - step(0.0, max(max(hq.x, hq.y), hq.z)));
+	t *= 1.0 - home;
 	float sd = seam_d(wp);
 
 	vec3 col = texture(screen_tex, SCREEN_UV).rgb;
@@ -151,7 +162,7 @@ void fragment() {
 	// The torn edge itself gets a line, so the Seam reads at any distance.
 	if (!is_sky) {
 		float tear = 1.0 - smoothstep(1.0, 2.2, abs(sd) / max(fwidth(sd), 0.0001));
-		res = mix(res, tear_colour, tear * fade);
+		res = mix(res, tear_colour, tear * fade * (1.0 - home));
 	}
 
 	// Paper grain everywhere.

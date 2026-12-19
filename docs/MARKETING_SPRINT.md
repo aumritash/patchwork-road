@@ -17,7 +17,7 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 | # | Deliverable | Who | Notes |
 |---|---|---|---|
 | 1 | **The hook scene:** Old Marge, chased by raiders, drives a Sunbleach desert road across a Seam into Frostwood while the ink style changes around her | Claude | Code-built rig and crew, raiders and creatures, generated terrain and road, toon and ink shaders, upward snow, billboards, the beached cruise ship on the horizon |
-| 2 | 3–5 GIFs and clips (5–10 s) and one 20–30 s teaser | Claude captures; you pick and edit | Scripted camera shots |
+| 2 | 3–5 GIFs and clips (5–10 s) and one 20–30 s teaser | Claude captures; you pick and edit | Scripted camera shots. First-person gameplay views lead; exterior shots count as photo mode |
 | 3 | 6–8 screenshots (1920×1080) | Claude renders; you choose | |
 | 4 | Logo, plus capsule art in every Steam size | Claude composes in-engine; the art director directs | Open-licence (OFL) font |
 | 5 | **Steam page:** short and long description, tags, Early Access answers, AI disclosure, capsules, screenshots | Claude drafts; you enter and submit | Needs your Steamworks account |
@@ -32,6 +32,7 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 |---|---|
 | Fri 18 Dec | Hook scene v1 in Godot 4.8: code-built Old Marge, Sunbleach and Frostwood with the stitched Seam, comic-ink shader, upward snow, the beached liner at Port Nowhere, roadside signs. 6 preset stills and the first clip (`crossing_chase`) render headlessly with `tools/render.sh`. CI smoke test on every push. This covers the build work planned for days 2–6, so days 3–9 can go to polish, more shots and the driving controller. |
 | Fri 18 Dec (later) | Feedback pass: Old Marge is now a big cab-over expedition truck with the crew living aboard (lookout, harpoon turret, roof deck, greenhouse trailer) and modules that grow her. The world now threatens: Picker raider buggies chase the rig and brake at the Seam, a giant's ribcage over the road, burning wrecks and smoke columns, a "DON'T STOP." billboard, and in Frostwood the Stilts watch from clearings while the gunner tracks them. New shot list and the `crossing_front` clip. |
+| Sat 19 Dec | **First person** (plan v0.9): Old Marge's cab and cabin are now hollow and furnished, so you can walk around inside. Driver's seat with dash, gauges and the Echo dial; the Echo radio with Wren on headphones; map table and the Echo pinboard; workbench; galley; bunks; Biscuit's bed; ladder to the roof hatch. First-person arms on the wheel, and Dot takes the wheel when you walk back. Seen from inside, the cabin keeps Marge's own warm ink while the Patch outside the windows changes. Four first-person stills (09–12) and the `fp_walk` clip, a walk from the back door to the cab while she crosses into Frostwood. |
 
 ## Day by day
 

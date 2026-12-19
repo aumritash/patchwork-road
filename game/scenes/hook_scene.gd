@@ -31,6 +31,16 @@ const SHOTS := [
 	{"name": "06_port_nowhere", "z": 120.0, "cam": Vector3(60.0, 20.0, -40.0), "look": Vector3(-110.0, 22.0, 95.0), "fov": 40.0, "pickers": false},
 	{"name": "07_rig_portrait", "z": 12.0, "cam": Vector3(-9.5, 3.0, -13.0), "look": Vector3(0.0, 3.4, 0.5), "fov": 40.0, "pickers": false},
 	# Before and after: the starting truck parked beside the grown rig.
+	# First person: you live in this truck. "frame": "body" puts the camera in the
+	# cabin's frame so it rides the suspension with you.
+	{"name": "09_fp_driver_seam", "z": -150.0, "frame": "body", "cam": Vector3(-0.55, 2.86, -3.22), "look": Vector3(-0.35, 1.5, -13.2), "fov": 72.0,
+			"driver": "none", "arms": true, "crew": "inside"},
+	{"name": "10_fp_cabin_life", "z": -150.0, "frame": "body", "cam": Vector3(0.0, 3.02, 2.4), "look": Vector3(-0.05, 2.65, -3.0), "fov": 74.0,
+			"driver": "dot", "crew": "inside"},
+	{"name": "11_fp_window_stilt", "z": -319.5, "frame": "body", "cam": Vector3(-0.8, 2.62, 1.1), "look": Vector3.ZERO, "look_stilt": [1, 8.5], "fov": 76.0,
+			"driver": "dot", "crew": "inside"},
+	{"name": "12_fp_rear_pickers", "z": -96.0, "frame": "body", "cam": Vector3(-0.05, 3.0, 2.3), "look": Vector3(0.0, 2.8, 6.0), "fov": 62.0,
+			"driver": "dot", "crew": "inside"},
 	{"name": "08_rig_growth", "z": 70.0, "cam": Vector3(-36.0, 1.6, -5.0), "look": Vector3(0.0, 4.4, -5.0), "fov": 36.0, "pickers": false,
 			"extra_rigs": [{"modules": RigBuilder.MODULES_START, "offset": Vector3(0.0, 0.0, -19.0)}]},
 ]
@@ -43,6 +53,14 @@ const RIGS := {
 	"side": {"cam": Vector3(25.0, 5.5, 2.0), "look": Vector3(0.0, 3.2, 1.0), "fov": 42.0, "lag": 5.0, "sway": 0.12},
 	"front": {"cam": Vector3(-6.5, 2.2, -21.0), "look": Vector3(1.0, 5.0, 14.0), "fov": 48.0, "lag": 5.0, "sway": 0.08},
 	"low": {"cam": Vector3(4.4, 0.6, 3.0), "look": Vector3(0.0, 2.0, -20.0), "fov": 60.0, "lag": 0.0, "sway": 0.03},
+	# First person, on foot inside the moving truck. Keys: [clip progress,
+	# position in the cabin's frame, yaw (0 = ahead, 180 = behind, 270 = left), pitch].
+	"walk": {"frame": "body", "fov": 74.0, "driver": "dot", "crew": "inside", "path": [
+		[0.0, Vector3(-0.05, 3.0, 2.6), 180.0, -3.0],
+		[0.16, Vector3(-0.05, 3.0, 2.6), 180.0, -3.0],
+		[0.34, Vector3(0.0, 3.0, 2.2), 360.0, -4.0],
+		[0.8, Vector3(0.0, 3.0, -1.5), 360.0, -4.0],
+		[1.0, Vector3(-0.05, 2.95, -2.3), 360.0, -6.0]]},
 }
 
 ## Preset clips: the rig drives `from` -> `to` (road z) at `speed` m/s.
@@ -53,6 +71,7 @@ const CLIPS := {
 	"crossing_side": {"from": -128.0, "to": -212.0, "speed": 13.0, "rig": "side"},
 	"crossing_low": {"from": -140.0, "to": -205.0, "speed": 15.0, "rig": "low"},
 	"desert_cruise": {"from": 30.0, "to": -60.0, "speed": 14.0, "rig": "front"},
+	"fp_walk": {"from": -118.0, "to": -205.0, "speed": 13.0, "rig": "walk"},
 }
 
 ## Picker buggies: lane offset (m, + = driver's right) and gap behind the rig.
@@ -79,6 +98,7 @@ var speed := 15.0
 var clock := 0.0
 var rig := "chase"
 var clip_end := -INF
+var clip_from := 0.0
 var cam_pos := Vector3.ZERO
 var cam_ready := false
 
@@ -97,7 +117,7 @@ func _ready() -> void:
 	_build_rig()
 	_build_pickers()
 	camera = Camera3D.new()
-	camera.near = 0.3
+	camera.near = 0.05
 	camera.far = 4000.0
 	add_child(camera)
 	camera.make_current()
@@ -113,6 +133,7 @@ func _ready() -> void:
 		if a.begins_with("--clip="):
 			var c: Dictionary = CLIPS[a.get_slice("=", 1)]
 			rig_z = c["from"]
+			clip_from = c["from"]
 			clip_end = c["to"]
 			speed = c["speed"]
 			rig = c["rig"]
@@ -123,6 +144,7 @@ func _ready() -> void:
 		if a.begins_with("--shot="):
 			_render_shots(a.get_slice("=", 1))
 			return
+	_set_view(RIGS.get(rig, {}))
 	_reset_pickers(rig_z)
 	_update_drive(0.0)
 
@@ -177,6 +199,10 @@ func _update_drive(delta: float) -> void:
 	_aim_turret()
 	skimmers.rotate_y(delta * 0.22)
 	var r: Dictionary = RIGS.get(rig, RIGS["chase"])
+	if r.has("path"):
+		_walk_camera(r)
+		_follow_snow()
+		return
 	var sway := Vector3(sin(clock * 0.9) + sin(clock * 2.3) * 0.4, sin(clock * 1.3 + 1.0) * 0.7, 0.0) * float(r["sway"])
 	var target: Vector3 = rig_node.global_transform * (Vector3(r["cam"]) + sway)
 	var lag: float = r["lag"]
@@ -212,6 +238,8 @@ func _place_rig(z: float, t: float) -> void:
 		w.rotation.x = z / float(w.get_meta("radius"))
 	# Dust in Sunbleach, snow spray in Frostwood.
 	rig_dust.global_position = rig_node.global_transform * Vector3(0, 0.5, 5.4)
+	for m in [_post_mat(), _snow_mat()]:
+		m.set_shader_parameter("home_inv", body.global_transform.affine_inverse())
 	var mat: StandardMaterial3D = (rig_dust.mesh as SphereMesh).material
 	mat.albedo_color = Color("e8eef8") if Seam.d(pos.x, pos.z) > 0.0 else Threats.DUST
 
@@ -274,6 +302,61 @@ func _aim_turret() -> void:
 			target = sp + Vector3(0, 9.0, 0)
 	var local := rig_node.global_transform.affine_inverse() * target - turret.position
 	turret.rotation.y = atan2(-local.x, -local.z)
+
+
+## First-person camera on a keyed path through the cabin, driven by clip
+## progress, with a little head bob while walking.
+func _walk_camera(r: Dictionary) -> void:
+	var span := clip_from - clip_end
+	var prog := clampf((clip_from - rig_z) / span, 0.0, 1.0) if span > 0.0 else 0.0
+	var keys: Array = r["path"]
+	var k := 0
+	while k < keys.size() - 2 and prog > float(keys[k + 1][0]):
+		k += 1
+	var a: Array = keys[k]
+	var b: Array = keys[k + 1]
+	var f := smoothstep(float(a[0]), float(b[0]), prog)
+	var pos: Vector3 = Vector3(a[1]).lerp(Vector3(b[1]), f)
+	var moving := Vector3(a[1]).distance_to(Vector3(b[1])) > 0.2
+	if moving:
+		pos += Vector3(sin(clock * 4.6) * 0.012, absf(sin(clock * 4.6)) * 0.035, 0.0)
+	var yaw := deg_to_rad(lerpf(float(a[2]), float(b[2]), f))
+	var pitch := deg_to_rad(lerpf(float(a[3]), float(b[3]), f))
+	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
+	var frame := _frame(r)
+	camera.fov = r["fov"]
+	camera.global_position = frame * pos
+	camera.look_at(frame * (pos + dir), Vector3.UP)
+
+
+## Who is where for a shot or rig: "driver" (hauler, dot, none), "arms"
+## (your own arms on the wheel), "crew" (roof, inside).
+func _set_view(v: Dictionary) -> void:
+	var b := rig_node.get_node("Body")
+	var driver: String = v.get("driver", "hauler")
+	b.get_node("Driver").visible = driver == "hauler"
+	b.get_node("DriverDot").visible = driver == "dot"
+	b.get_node("FPArms").visible = v.get("arms", false)
+	var inside: bool = v.get("crew", "roof") == "inside"
+	b.get_node("CrewInside").visible = inside
+	if crew:
+		crew.visible = not inside
+	# First-person views keep the cabin in Marge's own ink style.
+	for m in [_post_mat(), _snow_mat()]:
+		m.set_shader_parameter("home_on", 1.0 if v.get("frame", "") == "body" else 0.0)
+
+
+func _post_mat() -> ShaderMaterial:
+	return (post.mesh as QuadMesh).material as ShaderMaterial
+
+
+func _snow_mat() -> ShaderMaterial:
+	return (snow.mesh as QuadMesh).material as ShaderMaterial
+
+
+## The frame a camera position is given in: the rig, or the bouncing cabin.
+func _frame(v: Dictionary) -> Transform3D:
+	return body.global_transform if v.get("frame", "rig") == "body" else rig_node.global_transform
 
 
 func _follow_snow() -> void:
@@ -340,6 +423,7 @@ func _render_shots(only: String) -> void:
 		if only != "" and s["name"] != only:
 			continue
 		_simulate_to(s["z"], s.get("pickers", true))
+		_set_view(s)
 		var extras: Array[Node3D] = []
 		for e: Dictionary in s.get("extra_rigs", []):
 			var extra := RigBuilder.build(e["modules"])
@@ -349,8 +433,12 @@ func _render_shots(only: String) -> void:
 			extra.global_transform = Transform3D(rig_node.global_transform.basis, pos)
 			extras.append(extra)
 		camera.fov = s["fov"]
-		camera.global_position = rig_node.global_transform * Vector3(s["cam"])
-		camera.look_at(rig_node.global_transform * Vector3(s["look"]), Vector3.UP)
+		var frame := _frame(s)
+		camera.global_position = frame * Vector3(s["cam"])
+		var look: Vector3 = frame * Vector3(s["look"])
+		if s.has("look_stilt"):
+			look = stilt_targets[s["look_stilt"][0]] + Vector3(0, s["look_stilt"][1], 0)
+		camera.look_at(look, Vector3.UP)
 		_follow_snow()
 		snow.restart()
 		for i in 3:

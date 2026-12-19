@@ -55,6 +55,13 @@ static func _pose(kind: String) -> Dictionary:
 			p["elbow"] = [Vector3(-0.38, 1.3, -0.1), Vector3(0.38, 1.38, -0.12)]
 			p["hand"] = [Vector3(-0.42, 1.65, -0.2), Vector3(0.4, 1.75, -0.25)]
 			p["prop"] = "hook"
+		"radio":
+			p["hip"] = Vector3(0, 0.08, 0)
+			p["lean"] = 0.12
+			p["knee"] = [Vector3(-0.14, 0.1, -0.44), Vector3(0.14, 0.1, -0.44)]
+			p["foot"] = [Vector3(-0.16, -0.42, -0.52), Vector3(0.18, -0.38, -0.5)]
+			p["elbow"] = [Vector3(-0.3, 0.42, -0.28), Vector3(0.3, 0.42, -0.28)]
+			p["hand"] = [Vector3(-0.1, 0.78, -0.5), Vector3(0.14, 0.72, -0.52)]
 		"drive":
 			p["hip"] = Vector3(0, 0.5, 0)
 			p["knee"] = [Vector3(-0.14, 0.62, -0.42), Vector3(0.14, 0.62, -0.42)]
@@ -115,6 +122,12 @@ static func figure(st: SurfaceTool, xf: Transform3D, o: Dictionary, pose_name :=
 		MeshKit.cylinder(st, head * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.06, -0.13)), 0.05, 0.04, 0.06, 6, BOOT)
 	if o["hood"]:
 		MeshKit.cylinder(st, head * Transform3D(Basis(), Vector3(0, -0.02, 0.06)), 0.18, 0.11, 0.36, 8, accent)
+	if o.get("phones", false):
+		var band := Color("2a2220")
+		for s in [-1.0, 1.0]:
+			MeshKit.cylinder(st, head * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 0.17, 0.15, 0.02)), 0.075, 0.075, 0.06, 8, band)
+			MeshKit.beam(st, head * Vector3(s * 0.19, 0.18, 0.02), head * Vector3(s * 0.1, 0.38, 0.02), 0.03, band)
+		MeshKit.beam(st, head * Vector3(-0.1, 0.38, 0.02), head * Vector3(0.1, 0.38, 0.02), 0.03, band)
 	if o["hat"]:
 		MeshKit.cylinder(st, head * Transform3D(Basis(), Vector3(0, 0.25, 0)), 0.3, 0.3, 0.03, 10, accent)
 		MeshKit.cylinder(st, head * Transform3D(Basis(), Vector3(0, 0.27, 0)), 0.14, 0.12, 0.14, 8, accent)
@@ -178,4 +191,4 @@ static func stilt(st: SurfaceTool, glow_st: SurfaceTool, xf: Transform3D, col: C
 		MeshKit.beam(st, base, tip, 0.07, col)
 		MeshKit.beam(st, base.lerp(tip, 0.5), head * Vector3(s * 0.25, 1.6, 0.2), 0.05, col)
 		MeshKit.beam(st, base.lerp(tip, 0.75), head * Vector3(s * 1.25, 1.55, 0.1), 0.05, col)
-		MeshKit.box(glow_st, head * Transform3D(Basis(), Vector3(s * 0.12, 0.34, -0.53)), Vector3(0.12, 0.07, 0.06), eye)
+		MeshKit.box(glow_st, head * Transform3D(Basis(), Vector3(s * 0.12, 0.34, -0.53)), Vector3(0.18, 0.11, 0.06), eye)
