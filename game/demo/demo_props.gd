@@ -10,7 +10,7 @@ const Ground := preload("res://game/demo/ground.gd")
 const Solids := preload("res://game/world/solids.gd")
 
 const CREAM := Color("c4aa88")
-const PINK := Color("ad5647")
+const PINK := Color("e86a9a")
 const MINT := Color("548077")
 const IRON := Color("3b3433")
 const GLASS := Color("26303f")
@@ -27,11 +27,11 @@ static func wally_van(z: float) -> Node3D:
 	root.add_child(preload("res://assets/models/concession.glb").instantiate())
 	var st := MeshKit.begin()
 	var glow := MeshKit.begin()
-	# Body: a tall boxy van, cream with a pink band, a mint roof.
-	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 1.55, 0.4)), Vector3(2.2, 2.3, 4.4), CREAM)
-	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 1.0, 0.4)), Vector3(2.24, 0.45, 4.44), PINK)
+	# Body: a tall boxy van, pink with a cream band, a mint roof.
+	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 1.55, 0.4)), Vector3(2.2, 2.3, 4.4), PINK)
+	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 1.0, 0.4)), Vector3(2.24, 0.45, 4.44), CREAM)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 2.76, 0.4)), Vector3(2.26, 0.14, 4.5), MINT)
-	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 1.15, -2.45)), Vector3(2.1, 1.4, 1.5), CREAM)
+	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 1.15, -2.45)), Vector3(2.1, 1.4, 1.5), PINK)
 	MeshKit.box(st, Transform3D(Basis(Vector3.RIGHT, 0.45), Vector3(0, 1.95, -2.05)), Vector3(1.9, 0.9, 0.05), GLASS)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 0.55, -3.25)), Vector3(2.2, 0.25, 0.2), CHROME)
 	for s in [-1.0, 1.0]:
