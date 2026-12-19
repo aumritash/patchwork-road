@@ -11,6 +11,9 @@ extends Node3D
 ##   --rig=NAME      drive with a named camera rig (see RIGS)
 ##   --clip=NAME     play one preset clip (see CLIPS) and quit; pair it with
 ##                   Godot's --write-movie and --fixed-fps to record it
+##   --capsules      render the Steam store and library images, the logos and
+##                   the icon to out/capsules/ and quit (game/marketing/capsules.gd)
+##   --capsule=NAME  render one capsule only
 
 const Seam := preload("res://game/world/seam.gd")
 const Route := preload("res://game/world/route.gd")
@@ -19,6 +22,7 @@ const Props := preload("res://game/world/props.gd")
 const Threats := preload("res://game/world/threats.gd")
 const RigBuilder := preload("res://game/vehicle/rig_builder.gd")
 const INK_POST := preload("res://game/shaders/ink_post.gdshader")
+const Capsules := preload("res://game/marketing/capsules.gd")
 
 ## Camera presets: the rig sits at `z` on the road; `cam` is in the rig's
 ## frame (x right, y up, -z forward); the camera looks at the rig plus `look`.
@@ -140,6 +144,13 @@ func _ready() -> void:
 	if "--shots" in args:
 		_render_shots("")
 		return
+	if "--capsules" in args:
+		_render_capsules("")
+		return
+	for a in args:
+		if a.begins_with("--capsule="):
+			_render_capsules(a.get_slice("=", 1))
+			return
 	for a in args:
 		if a.begins_with("--shot="):
 			_render_shots(a.get_slice("=", 1))
@@ -450,3 +461,108 @@ func _render_shots(only: String) -> void:
 		for extra in extras:
 			extra.queue_free()
 	get_tree().quit()
+
+
+## Steam capsules: each is rendered at `scale` times its size with the logo on
+## top, then scaled down. Also saves the transparent logos and the icon.
+func _render_capsules(only: String) -> void:
+	set_process(false)
+	var dir := ProjectSettings.globalize_path("res://out/capsules")
+	DirAccess.make_dir_recursive_absolute(dir)
+	if only == "":
+		await _save_logo(dir + "/library_logo.png", Capsules.make_logo("stacked"), Capsules.LIBRARY_LOGO)
+		await _save_logo(dir + "/logo_wide.png", Capsules.make_logo("wide"), Vector2i(2400, 1000))
+		var icon := Capsules.make_logo("wide")
+		icon.word = "P"
+		icon.torn = 0
+		icon.road = ""
+		await _save_logo(dir + "/icon_256.png", icon, Vector2i(256, 256))
+		var bg := Image.create(184, 184, false, Image.FORMAT_RGBA8)
+		bg.fill(Color("2a2326"))
+		var small := Image.load_from_file(dir + "/icon_256.png")
+		small.resize(roundi(small.get_width() * 0.62), roundi(small.get_height() * 0.62), Image.INTERPOLATE_LANCZOS)
+		bg.blend_rect(small, Rect2i(Vector2i.ZERO, small.get_size()), (Vector2i(184, 184) - small.get_size()) / 2)
+		bg.save_jpg(dir + "/community_icon.jpg", 0.92)
+		print("capsule: ", dir + "/community_icon.jpg")
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	var post_mat := _post_mat()
+	# Key art: no snowflakes blurring up close to the lens.
+	_snow_mat().set_shader_parameter("near_fade", 14.0)
+	for raw: Dictionary in Capsules.CAPSULES:
+		var c := Capsules.entry(raw)
+		if only != "" and c["name"] != only:
+			continue
+		var size: Vector2i = c["size"]
+		var k: int = c["scale"]
+		get_window().size = size * k
+		for i in 2:
+			await RenderingServer.frame_post_draw
+		post_mat.set_shader_parameter("px_scale", k * maxf(size.y / 1080.0, 2.0 / 3.0))
+		_simulate_to(c["z"], c.get("pickers", true))
+		_set_view(c)
+		var staged: Array[Node3D] = []
+		for s: Array in c.get("stilts", []):
+			var z: float = s[0]
+			var p := Route.point(z) + Route.right(z) * float(s[1]) * float(s[2])
+			p.y = TerrainBuilder.height(p.x, p.z) - 0.2
+			var stilt := Threats.stilt_node(p, rig_node.global_position, s[3])
+			add_child(stilt)
+			staged.append(stilt)
+		var frame := _frame(c)
+		for t: Array in c.get("pines", []):
+			var p: Vector3 = rig_node.global_transform * Vector3(t[0], 0.0, t[1])
+			p.y = TerrainBuilder.height(p.x, p.z) - 0.3
+			var pine := Props.pine_node(p, t[2], float(t[0]) * 1.7)
+			add_child(pine)
+			staged.append(pine)
+		camera.fov = c["fov"]
+		camera.global_position = frame * Vector3(c["cam"])
+		camera.look_at(frame * Vector3(c["look"]), Vector3.UP)
+		_follow_snow()
+		snow.restart()
+		var logo: Node2D = null
+		if c["logo"] != "":
+			logo = Capsules.make_logo(c["logo"])
+			layer.add_child(logo)
+			Capsules.place_logo(logo, Vector2(size * k), c["logo_at"])
+		for i in 4:
+			await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		if img.get_size() != size * k:
+			push_warning("capsule %s rendered at %s, not %s" % [c["name"], img.get_size(), size * k])
+		img.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+		var path := dir + "/" + String(c["name"]) + ".png"
+		img.save_png(path)
+		print("capsule: ", path)
+		if logo:
+			logo.queue_free()
+		for n in staged:
+			n.queue_free()
+	if only == "":
+		for copy: String in Capsules.COPIES:
+			var src := dir + "/" + String(Capsules.COPIES[copy]) + ".png"
+			DirAccess.copy_absolute(src, dir + "/" + copy + ".png")
+	get_tree().quit()
+
+
+## Renders a logo alone on a transparent background, trims it, and scales it
+## to fit inside `fit`.
+func _save_logo(path: String, logo: Node2D, fit: Vector2i) -> void:
+	var vp := SubViewport.new()
+	vp.size = fit * 2 + Vector2i(80, 80)
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	vp.add_child(logo)
+	Capsules.place_logo(logo, Vector2(vp.size), [0.5, 0.5, float(fit.x * 2) / vp.size.x, float(fit.y * 2) / vp.size.y])
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	img = img.get_region(img.get_used_rect())
+	var sc := minf(float(fit.x) / img.get_width(), float(fit.y) / img.get_height())
+	img.resize(roundi(img.get_width() * sc), roundi(img.get_height() * sc), Image.INTERPOLATE_LANCZOS)
+	img.save_png(path)
+	print("capsule: ", path)
+	vp.queue_free()

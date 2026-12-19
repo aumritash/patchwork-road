@@ -13,6 +13,8 @@ uniform mat4 home_inv = mat4(1.0);
 uniform vec3 home_min = vec3(-1.3, 1.25, -4.85);
 uniform vec3 home_max = vec3(1.3, 4.15, 4.65);
 uniform float home_on = 0.0;
+// Flakes fade out closer than this to the lens (metres).
+uniform float near_fade = 4.0;
 
 varying float side;
 varying float view_dist;
@@ -41,5 +43,5 @@ void fragment() {
 	}
 	ALBEDO = mix(flake_colour, rim_colour, smoothstep(0.7, 0.95, r));
 	// Fade flakes right in front of the lens and far away.
-	ALPHA = smoothstep(4.0, 8.0, view_dist) * (1.0 - smoothstep(45.0, 70.0, view_dist));
+	ALPHA = smoothstep(near_fade, near_fade * 2.0, view_dist) * (1.0 - smoothstep(45.0, 70.0, view_dist));
 }

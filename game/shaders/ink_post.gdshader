@@ -30,6 +30,10 @@ uniform mat4 home_inv = mat4(1.0);
 uniform vec3 home_min = vec3(-1.235, 1.33, -4.77);
 uniform vec3 home_max = vec3(1.235, 4.06, 4.56);
 uniform float home_on = 0.0;
+
+// Pixel size of the ink, halftone and hatching. 1 at 1080p; the capsule
+// renders raise it so every image size gets the same look.
+uniform float px_scale = 1.0;
 uniform vec3 sky_top_b : source_color = vec3(0.38, 0.44, 0.58);
 uniform vec3 sky_hor_b : source_color = vec3(0.78, 0.82, 0.89);
 
@@ -102,7 +106,7 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
-	vec2 fc = FRAGCOORD.xy;
+	vec2 fc = FRAGCOORD.xy / px_scale;
 	vec3 vp = view_pos(SCREEN_UV, INV_PROJECTION_MATRIX);
 	float dist = -vp.z;
 	bool is_sky = dist > sky_distance;
@@ -151,8 +155,8 @@ void fragment() {
 	}
 
 	// Ink lines: thick and steady in Sunbleach, thin and wobbly in Frostwood.
-	float w = mix(1.8, 1.1, t);
-	vec2 jitter = (vec2(seam_noise(fc * 0.06), seam_noise(fc * 0.06 + 17.0)) - 0.5) * px * 2.0 * t;
+	float w = mix(1.8, 1.1, t) * px_scale;
+	vec2 jitter = (vec2(seam_noise(fc * 0.06), seam_noise(fc * 0.06 + 17.0)) - 0.5) * px * 2.0 * t * px_scale;
 	float e = edge_at(SCREEN_UV + jitter, px * w, INV_PROJECTION_MATRIX);
 	float fade = clamp(1.4 - dist / 900.0, 0.3, 1.0);
 	float ink = smoothstep(edge_threshold, edge_threshold * 2.5, e) * fade;
@@ -161,7 +165,7 @@ void fragment() {
 
 	// The torn edge itself gets a line, so the Seam reads at any distance.
 	if (!is_sky) {
-		float tear = 1.0 - smoothstep(1.0, 2.2, abs(sd) / max(fwidth(sd), 0.0001));
+		float tear = 1.0 - smoothstep(1.0 * px_scale, 2.2 * px_scale, abs(sd) / max(fwidth(sd), 0.0001));
 		res = mix(res, tear_colour, tear * fade * (1.0 - home));
 	}
 

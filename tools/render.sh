@@ -5,6 +5,9 @@
 #   tools/render.sh shot NAME        one preset still
 #   tools/render.sh clip NAME [FPS]  one preset clip -> out/clips/NAME/*.png
 #                                    plus out/clips/NAME.mp4 and .gif (needs ffmpeg)
+#   tools/render.sh capsules         Steam store and library images, logos and
+#                                    icons -> out/capsules/ (game/marketing/capsules.gd)
+#   tools/render.sh capsule NAME     one capsule only
 #
 # Needs Godot 4.8 (set GODOT=/path/to/godot if it is not on PATH) and,
 # on a machine without a display, xvfb-run.
@@ -40,5 +43,12 @@ case "${1:-shots}" in
 			"out/clips/$name.gif"
 		ls -la "out/clips/$name.mp4" "out/clips/$name.gif"
 		;;
-	*) echo "usage: $0 shots | shot NAME | clip NAME [FPS]" >&2; exit 1 ;;
+	capsules)
+		# Capsules resize the window themselves; the screen must fit the largest.
+		RES=3840x1800 run --capsules
+		ffmpeg -loglevel error -y -i out/capsules/icon_256.png out/capsules/client_icon.ico
+		ls out/capsules
+		;;
+	capsule) RES=3840x1800 run "--capsule=$2" ;;
+	*) echo "usage: $0 shots | shot NAME | clip NAME [FPS] | capsules | capsule NAME" >&2; exit 1 ;;
 esac

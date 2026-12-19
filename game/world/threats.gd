@@ -421,6 +421,26 @@ static func _stilts(st: SurfaceTool, glow: SurfaceTool) -> void:
 		FigureKit.stilt(st, glow, xf, STILT, EYE)
 
 
+## One extra Stilt as its own node, for staged shots such as the key art.
+## It stands at `pos`, `size` times normal height, turned to watch `watch`.
+static func stilt_node(pos: Vector3, watch: Vector3, size: float) -> Node3D:
+	var st := MeshKit.begin()
+	var glow := MeshKit.begin()
+	var look := watch - pos
+	look.y = 0.0
+	var xf := Transform3D(Basis.looking_at(look.normalized(), Vector3.UP).scaled(Vector3.ONE * size), pos)
+	FigureKit.stilt(st, glow, xf, STILT, EYE)
+	var root := Node3D.new()
+	root.name = "StagedStilt"
+	var m := MeshInstance3D.new()
+	m.mesh = MeshKit.finish(st)
+	root.add_child(m)
+	var g := MeshInstance3D.new()
+	g.mesh = MeshKit.finish(glow, MeshKit.glow())
+	root.add_child(g)
+	return root
+
+
 static func _forest_eyes(glow: SurfaceTool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404

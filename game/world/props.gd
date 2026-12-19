@@ -198,6 +198,14 @@ static func _mountains(st: SurfaceTool) -> void:
 		MeshKit.cylinder(st, Transform3D(rot, Vector3(s.x, y0 + h * (1.0 - cap) - 1.0, s.y)), r * cap * 1.04, 0.0, h * cap + 1.5, 6, SNOW)
 
 
+## One snowy pine as its own node, for staged shots such as the key art.
+static func pine_node(pos: Vector3, size: float, turn: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = _pine_mesh()
+	m.transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), pos)
+	return m
+
+
 static func _pine_mesh() -> ArrayMesh:
 	var st := MeshKit.begin()
 	MeshKit.cylinder(st, Transform3D(), 0.35, 0.3, 2.0, 5, TRUNK)
