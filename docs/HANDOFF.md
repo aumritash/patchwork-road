@@ -38,7 +38,7 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
-**Local gameplay polish on road-art.** The Windows export passed 15 bot routes. All 39 local checks passed. Rendered checks include the early bunk encounter and sustained combat.
+**Local gameplay polish on road-art.** The Windows export passed 15 bot routes. All 43 local checks passed. Rendered checks include the early bunk encounter and sustained combat.
 
 **Local art pass on road-art.** The playable demo now combines 32 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
 
@@ -155,6 +155,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Codex. The demo uses a 1.10 scale for Marge, an 11.6 m highway and an 8.3 m Relay Six spur. The cabin proxy stays in authored units. The player capsule, standing eye and movement convert between proxy units and metres. Road edges, debris, terrain, steering and wheel travel use the revised dimensions.
 
 20 Dec 2026, Codex. Homeward adds a two-metre rear bay with two future seat markers, a fourth axle, shortwave, hull repairs and journey badges. Coffee, food, Biscuit and Dot interactions are optional. New exchanges use subtitles. Take the early right fork for Relay Six to recover another plate and unlock a patrol transmission. Test with --bot=relay or --bot=crew after the Godot argument separator. Rammers, grappling cables and boarders share three pursuit slots. Tire, engine and fuel hits affect pursuit. The Seam now has a short audio drop and a Stilt reveal.
 

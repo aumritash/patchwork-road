@@ -1,6 +1,10 @@
 extends RefCounted
 ## The road through the hook scene. It runs toward -Z and gently snakes in X.
 
+const ROAD_HALF_WIDTH := 5.8
+# Track just inside the right lane centre to leave space for debris.
+const DRIVING_OFFSET := ROAD_HALF_WIDTH * .41
+const SPUR_HALF_WIDTH := 4.15
 const START_Z := 600.0
 const END_Z := -1250.0
 
@@ -14,7 +18,7 @@ static func spur_x(z: float) -> float:
 	return x_at(z)+17.*pow(sin(PI*t),2.)
 
 
-static func on_spur(x: float, z: float, width := 3.65) -> bool:
+static func on_spur(x: float, z: float, width := SPUR_HALF_WIDTH) -> bool:
 	return z >= 530. and z <= 680. and absf(x-spur_x(z)) < width
 
 

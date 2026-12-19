@@ -34,7 +34,15 @@ func run() -> void:
 	p.interacted.emit("door_out")
 	p.yaw = 1.4
 	p.pitch = .7
+	var outside: Vector3 = truck.to_local(p.global_position)
+	var hull_shape = truck.get_node("HullCollider").get_child(0)
+	check(outside.z > hull_shape.position.z + hull_shape.shape.size.z*.5 + p.capsule.shape.radius, "Rear exit clears the scaled hull")
+	var route := preload("res://game/world/route.gd")
+	var ground := preload("res://game/demo/ground.gd")
+	check(ground.on_road(route.x_at(250.)+route.ROAD_HALF_WIDTH-.05,250.) and not ground.on_road(route.x_at(250.)+route.ROAD_HALF_WIDTH+1.,250.), "Paved traction follows the wider highway")
 	p.interacted.emit("door_in")
+	var eye_height: float = (p.view_transform().origin-truck.body.to_global(p.global_position-preload("res://game/demo/cabin_proxy.gd").ORIGIN)).length()
+	check(is_equal_approx(eye_height,p.EYE) and p.view_transform().basis.get_scale().is_equal_approx(Vector3.ONE), "Boarding keeps the same eye height and camera scale")
 	check(absf(p.yaw)<.01 and absf(p.pitch)<.2, "Cabin entry faces down the aisle")
 	p.interacted.emit("ladder")
 	p.interacted.emit("turret")

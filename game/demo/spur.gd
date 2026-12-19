@@ -25,13 +25,13 @@ func _ready() -> void:
 	for z in range(530,680):
 		var a := Vector3(Route.spur_x(z),.046,z)
 		var b := Vector3(Route.spur_x(z+1),.046,z+1)
-		var r := Vector3.RIGHT*3.65
+		var r := Vector3.RIGHT*Route.SPUR_HALF_WIDTH
 		Kit.quad(st,a-r,b-r,b+r,a+r,Color("70594a"),Vector3.UP)
 		for side in [-1.,1.]:
 			var edge: Vector3 = r*side*.93+Vector3.UP*.007
 			Kit.beam(st,a+edge,b+edge,.067,Color("ceb181"))
 			for i in 2:
-				var track := Vector3(.96*side+.13*i,.005,0)
+				var track := Vector3(1.14*side+.13*i,.005,0)
 				Kit.beam(st,a+track,b+track,.035,Color("594539"))
 	var fork := Vector3(Route.x_at(650.)+12.,0,650.)
 	Kit.beam(st,fork-Vector3.UP*1.2,fork+Vector3.UP*3.22,.166,Color("553e33"))

@@ -248,7 +248,7 @@ func _process(_delta: float) -> void:
 	snow.global_position = camera.global_position - camera.global_transform.basis.z * 24.0
 	sand.emitting = director.beat=="chase" and marge.position.z < -106.
 	sand.global_position = marge.position+marge.forward()*17.
-	dust.global_position = marge.global_transform * Vector3(0.0, 0.4, 7.4)
+	dust.global_position = marge.model.global_transform * Vector3(0.0, 0.4, 7.4)
 	dust.emitting = absf(marge.speed) > 3.0
 	var mat: StandardMaterial3D = (dust.mesh as SphereMesh).material
 	mat.albedo_color = Color("e8eef8") if Seam.d(marge.position.x, marge.position.z) > 0.0 else Threats.DUST
@@ -260,7 +260,7 @@ func _process(_delta: float) -> void:
 	glass.visible = seated and director.beat in ["chase","crossing"]
 	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if glass.visible else SubViewport.UPDATE_DISABLED
 	if glass.visible:
-		rear.global_transform = body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,7.4))
+		rear.global_transform = (body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,7.4))).orthonormalized()
 	if player.frozen or (director.beat == "intro" and seated):
 		hud.prompt("")
 		hud.set_aim("")

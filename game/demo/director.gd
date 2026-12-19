@@ -383,9 +383,9 @@ func _on_interact(id: String) -> void:
 			if beat == "wally_near" and player.mode == PlayerScript.Mode.WORLD:
 				# Clear the rear corner first so the truck does not hide the counter.
 				var target := (_van.get_node("Wally") as Node3D).global_position
-				var local := marge.to_local(target)
+				var local := marge.model.to_local(target)
 				if local.z < 7.1:
-					target = marge.to_global(Vector3(2.8 if local.x >= 0 else -2.8,0,7.4))
+					target = marge.model.to_global(Vector3(2.8 if local.x >= 0 else -2.8,0,7.4))
 				var direction := target - player.global_position
 				player.yaw = atan2(-direction.x,-direction.z)
 				hud.objective("Meet the driver under the striped awning")

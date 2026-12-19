@@ -47,7 +47,7 @@ var _roof_light: OmniLight3D
 func _ready() -> void:
 	var spots := Threats.stilt_positions()
 	# A sentinel on the verge, silhouetted against the snow in the driver's sightline.
-	var verge := Route.point(-403.0) + Route.right(-403.0) * 5.4
+	var verge := Route.point(-403.0) + Route.right(-403.0) * (Route.ROAD_HALF_WIDTH + .4)
 	verge.y = Ground.height(verge.x,verge.z)-0.2
 	spots[3] = verge
 	for i in spots.size():

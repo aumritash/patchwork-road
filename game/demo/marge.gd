@@ -1,5 +1,5 @@
 extends Node3D
-## Old Marge, drivable. A heavy six-wheeler driven by a simple bicycle model
+## Old Marge, drivable. A heavy eight-wheeler driven by a simple bicycle model
 ## (no physics engine): the ground comes from the terrain's height function, and
 ## she runs into the world's solid circles (game/world/solids.gd). Keeping her
 ## off the physics engine keeps her steady and predictable, which also suits
@@ -23,8 +23,10 @@ const SolidGrid := preload("res://game/demo/solid_grid.gd")
 
 ## The demo rig: the starting truck plus a roof deck and June's harpoon turret.
 const MODULES := ["deck", "turret", "rear_gun"]
-const FRONT_U := 3.0
-const REAR_U := -2.425
+## Metres per authored rig unit. Keep the physics root at unit scale.
+const RIG_SCALE := 1.10
+const FRONT_U := 3.0 * RIG_SCALE
+const REAR_U := -2.425 * RIG_SCALE
 const WHEELBASE := FRONT_U - REAR_U
 const TOP_SPEED := 22.0
 const TOP_ROUGH := 12.0
@@ -37,7 +39,11 @@ const ROLL_ROUGH := 1.1
 const MAX_STEER := 0.6
 const HULL_MAX := 100.0
 ## Circles standing in for her footprint when she hits things: [u, radius].
-const FOOTPRINT := [[3.6, 1.25], [1.2, 1.35], [-1.3, 1.35], [-3.8, 1.35], [-5.8, 1.35]]
+const FOOTPRINT := [
+	Vector2(3.6, 1.25) * RIG_SCALE, Vector2(1.2, 1.35) * RIG_SCALE,
+	Vector2(-1.3, 1.35) * RIG_SCALE, Vector2(-3.8, 1.35) * RIG_SCALE,
+	Vector2(-5.8, 1.35) * RIG_SCALE,
+]
 
 var throttle := 0.0
 var steer_in := 0.0
@@ -108,6 +114,7 @@ func _fit_damage() -> void:
 func _ready() -> void:
 	model = RigBuilder.build(MODULES)
 	model.name = "Model"
+	model.scale = Vector3.ONE * RIG_SCALE
 	add_child(model)
 	body = model.get_node("Body")
 	_fit_damage()
@@ -292,7 +299,7 @@ func _collide() -> void:
 func _settle(delta: float) -> void:
 	var f := forward()
 	var rt := right()
-	var track: float = RigBuilder.TRACK
+	var track: float = RigBuilder.TRACK * RIG_SCALE
 	var hf := (_h(f * FRONT_U - rt * track) + _h(f * FRONT_U + rt * track)) * 0.5
 	var hr := (_h(f * REAR_U - rt * track) + _h(f * REAR_U + rt * track)) * 0.5
 	var hl := (_h(f * FRONT_U - rt * track) + _h(f * REAR_U - rt * track)) * 0.5
@@ -334,7 +341,7 @@ func _animate(delta: float) -> void:
 	pointers[0].rotation.z = lerpf(2.35,-2.35,power)
 	pointers[1].rotation.z = lerpf(2.35,-2.35,clampf(absf(speed)/TOP_SPEED,0,1))
 	pointers[2].rotation.z = lerpf(2.35,-2.35,hull/HULL_MAX)
-	_spin -= speed * delta / RigBuilder.WHEEL_R
+	_spin -= speed * delta / (RigBuilder.WHEEL_R * RIG_SCALE)
 	for i in wheels.size():
 		var w := wheels[i]
 		w.rotation = Vector3(_spin, -steer if i < 2 else 0.0, 0.0)
@@ -343,7 +350,7 @@ func _animate(delta: float) -> void:
 ## Dot follows the road: she aims at a point ahead on it and holds a speed.
 func _autopilot() -> void:
 	var ahead := position.z - 9.0 - absf(speed) * 0.7
-	var target := Route.point(ahead) + Route.right(ahead) * 1.6
+	var target := Route.point(ahead) + Route.right(ahead) * Route.DRIVING_OFFSET
 	var to := target - position
 	var local_x := to.dot(right())
 	var local_f := to.dot(forward())
@@ -360,8 +367,8 @@ func _add_hull_collider() -> void:
 	hull_body.sync_to_physics = false
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(2.7, 3.9, 11.6)
+	box.size = Vector3(2.7, 3.9, 11.6) * RIG_SCALE
 	shape.shape = box
-	shape.position = Vector3(0.0, 2.25, 1.08)
+	shape.position = Vector3(0.0, 2.25, 1.08) * RIG_SCALE
 	hull_body.add_child(shape)
 	add_child(hull_body)

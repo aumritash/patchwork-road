@@ -7,7 +7,7 @@ const Route := preload("res://game/world/route.gd")
 const TERRAIN_SHADER := preload("res://game/shaders/terrain.gdshader")
 const ROAD_SHADER := preload("res://game/shaders/road.gdshader")
 
-const ROAD_HALF_WIDTH := 5.0
+const ROAD_HALF_WIDTH := Route.ROAD_HALF_WIDTH
 const ROAD_Y := 0.03
 
 static var _dune: FastNoiseLite
@@ -33,7 +33,7 @@ static func _init_noise() -> void:
 static func height(x: float, z: float) -> float:
 	_init_noise()
 	var dx := absf(x - Route.x_at(z))
-	var corridor := smoothstep(9.0, 34.0, dx)
+	var corridor := smoothstep(ROAD_HALF_WIDTH + 4.0, 34.0, dx)
 	if z > 517. and z < 694.:
 		var shoulder := smoothstep(5.,12.,absf(x-Route.spur_x(z)))
 		var pad := smoothstep(3.9,10.,Vector2(x-Route.spur_x(610.)-7.8,z-610.).length())
@@ -44,7 +44,7 @@ static func height(x: float, z: float) -> float:
 	var hill := (_hill.get_noise_2d(x, z) * 0.5 + 0.5) * 24.0
 	var t := Seam.t(x, z)
 	# Plowed snowbanks along both edges of the Frostwood road.
-	var bank := exp(-pow((dx - 7.8) / 1.6, 2.0)) * 1.1 * t
+	var bank := exp(-pow((dx - (ROAD_HALF_WIDTH + 2.8)) / 1.6, 2.0)) * 1.1 * t
 	return lerpf(dune, hill, t) * corridor * spread + bank - 0.05
 
 
@@ -107,6 +107,7 @@ static func build_road(z_start := Route.START_Z) -> MeshInstance3D:
 		z = z1
 	var mat := ShaderMaterial.new()
 	mat.shader = ROAD_SHADER
+	mat.set_shader_parameter("road_width", 2.0 * ROAD_HALF_WIDTH)
 	var mi := MeshInstance3D.new()
 	mi.name = "Road"
 	mi.mesh = _array_mesh(verts, norms, uvs, mat)

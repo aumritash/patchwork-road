@@ -1,5 +1,6 @@
 extends Node3D
 ## Each plank has its own local hit box. The same mesh becomes debris.
+const SCALE_FACTOR := preload("res://game/demo/marge.gd").RIG_SCALE
 const Kit := preload("res://game/world/mesh_kit.gd")
 const Ground := preload("res://game/demo/ground.gd")
 const Route := preload("res://game/world/route.gd")
@@ -50,7 +51,7 @@ func setup(scene: Node) -> void:
 	rng.seed = 701
 	for side: int in [-1,1]:
 		for k in 9:
-			var marker := _prop(Seam.Z+64-k*16,side,5.2+.5*sin(k*5.6))
+			var marker := _prop(Seam.Z+64-k*16,side,Route.ROAD_HALF_WIDTH+.36+.32*sin(k*5.6))
 			var h := 1.36+.24*cos(k*2.5)
 			var c := Color("bf3140") if Seam.d(marker.position.x,marker.position.z)<0 else Color("40578c")
 			_piece(marker,Vector3.UP*h*.25,Vector3(.14,h*.5,.14),WOOD)
@@ -60,14 +61,14 @@ func setup(scene: Node) -> void:
 			_piece(marker,Vector3(.47,h-.24,0),Vector3(.12,.38,.05),c,.22)
 	for z in [644,566,402,335,230,152,75,12,-60,-251,-322,-458,-534,-594]:
 		var side := 1 if z%3==0 else -1
-		var rail := _prop(z,side,4.54)
+		var rail := _prop(z,side,Route.ROAD_HALF_WIDTH-.24)
 		var stripe := Color("c84223") if z>Seam.Z else Color("214d75")
 		for x in [-.72,.72]:
 			_piece(rail,Vector3(x,.58,0),Vector3(.14,1.16,.14),WOOD)
 			_piece(rail,Vector3(x,.07,0),Vector3(.18,.14,.76),WOOD)
 		for i in 6:
 			_piece(rail,Vector3((i-2.5)*.34,.92,.09),Vector3(.34,.36,.096),stripe if i%2 else PAINT)
-		var crate := _prop(z-5,side,4.05)
+		var crate := _prop(z-5,side,Route.ROAD_HALF_WIDTH-.67)
 		for i in 4:
 			_piece(crate,Vector3(0,.135+i*.267,0),Vector3(1.1,.259,1),WOOD.lightened(.045*i))
 		for x in [-.49,.49]:
@@ -97,10 +98,10 @@ func _physics_process(dt: float) -> void:
 	var truck: Node3D = game.marge
 	for i in range(props.size()-1,-1,-1):
 		var prop := props[i]
-		if absf(prop.position.z-truck.position.z)>8: continue
+		if absf(prop.position.z-truck.position.z)>8*SCALE_FACTOR: continue
 		var local := truck.to_local(prop.position)
 		var radius := .1 if prop.get_child_count()==5 else .55 if prop.get_child_count()==7 else 1.0
-		if absf(local.x)<1.34+radius and absf(local.z-1.)<5.86+minf(.5,radius) and absf(truck.speed)>.08:
+		if absf(local.x)<1.34*SCALE_FACTOR+radius and absf(local.z-SCALE_FACTOR)<5.86*SCALE_FACTOR+minf(.5,radius) and absf(truck.speed)>.08:
 			shatter(prop,truck.forward()*truck.speed*.68)
 			truck.speed *= .96
 			game.player.shake(.26)

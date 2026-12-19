@@ -6,6 +6,7 @@ render_mode diffuse_toon, specular_disabled;
 
 #include "res://game/shaders/seam.gdshaderinc"
 
+uniform float road_width = 11.6;
 varying vec3 wp;
 
 void vertex() {
@@ -19,7 +20,8 @@ void fragment() {
 	vec3 asphalt = vec3(0.31, 0.31, 0.32);
 	float patch = step(0.7, seam_noise(UV * vec2(6.0, 0.25)));
 	asphalt = mix(asphalt, vec3(0.265, 0.25, 0.24), patch);
-	float ruts = abs(abs(across-.23)-.102);
+	// Two wheel paths per lane. Keep tyre spacing and paint widths in metres.
+	float ruts = abs(abs(across-.23)*road_width-1.144) / 10.0;
 	asphalt *= 1.0 - .17*(1.0-smoothstep(.014,.058,ruts));
 	asphalt = mix(asphalt,vec3(.68,.48,.34),smoothstep(.449,.51,across+.033*(seam_noise(wp.xz*.66)-.5)));
 	float grit = seam_noise(wp.xz*33.);
@@ -27,8 +29,8 @@ void fragment() {
 	float split = abs(seam_noise(wp.xz*1.4+.12*grit)-.52);
 	asphalt *= .93+.15*seam_noise(wp.xz*2.)+fade*(.36*(grit-.5)-.32*(1.-smoothstep(.0,.021,split)));
 	float paint = .78-.52*fade*smoothstep(.48,.71,grit);
-	float centre = step(across, 0.014) * step(fract(UV.y / 9.0), 0.5);
-	float edge = step(0.445, across) * step(across, 0.468);
+	float centre = step(across * road_width, 0.14) * step(fract(UV.y / 9.0), 0.5);
+	float edge = step(abs(across - 0.4565) * road_width, 0.115);
 	asphalt = mix(asphalt, vec3(0.98, 0.78, 0.2), centre*paint);
 	asphalt = mix(asphalt, vec3(0.93, 0.9, 0.84), edge*paint);
 

@@ -428,7 +428,7 @@ static func _seam_sign() -> Node3D:
 	l.position = Vector3(0, 3.4, 0.2)
 	root.add_child(l)
 	var z := Seam.Z + 40.0
-	var base := Route.point(z) + Route.right(z) * 6.8
+	var base := Route.point(z) + Route.right(z) * (TerrainBuilder.ROAD_HALF_WIDTH + 1.8)
 	base.y = 0.0
 	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-12.0)), base)
 	Solids.add(base.x, base.z, 0.25)

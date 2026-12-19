@@ -24,6 +24,7 @@ const MargeScript := preload("res://game/demo/marge.gd")
 
 enum Mode { SEAT, TURRET, RIG, WORLD }
 
+const RIG_SCALE := MargeScript.RIG_SCALE
 const EYE := 1.62
 const WALK := 2.4
 const RUN := 5.0
@@ -32,6 +33,7 @@ const JUMP := 4.6
 ## Where your eye sits on the harpoon gun, in the turret's frame.
 const TURRET_EYE := Vector3(0.0, 1.76, 0.68)
 
+var capsule := CollisionShape3D.new()
 var mode := Mode.SEAT
 var marge: MargeScript
 var camera: Camera3D
@@ -65,7 +67,7 @@ func _ready() -> void:
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.3
 	shape.height = 1.75
-	var cs := CollisionShape3D.new()
+	var cs := capsule
 	cs.shape = shape
 	cs.position.y = 0.875
 	add_child(cs)
@@ -151,14 +153,15 @@ func _walk(delta: float) -> void:
 	if not frozen:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var speed := RUN if Input.is_action_pressed("sprint") and mode == Mode.WORLD else WALK
+	var units := 1.0 / RIG_SCALE if mode == Mode.RIG else 1.0
 	var dir := Basis(Vector3.UP, yaw) * Vector3(input.x, 0.0, input.y)
-	velocity.x = dir.x * speed
-	velocity.z = dir.z * speed
+	velocity.x = dir.x * speed * units
+	velocity.z = dir.z * speed * units
 	if is_on_floor():
 		if Input.is_action_just_pressed("jump") and not frozen:
-			velocity.y = JUMP
+			velocity.y = JUMP * units
 	else:
-		velocity.y -= GRAVITY * delta
+		velocity.y -= GRAVITY * delta * units
 	move_and_slide()
 	if is_on_floor() and input.length() > 0.1:
 		_bob_t += delta * speed * 3.4
@@ -179,14 +182,14 @@ func view_transform() -> Transform3D:
 	var body_xf: Transform3D = marge.body.get_global_transform_interpolated()
 	match mode:
 		Mode.SEAT:
-			return Transform3D(body_xf.basis * look, body_xf * (RigBuilder.DRIVER_EYE + (Vector3.ZERO if reduce_shake else marge.seat_offset)))
+			return Transform3D(body_xf.basis.orthonormalized() * look, body_xf * (RigBuilder.DRIVER_EYE + (Vector3.ZERO if reduce_shake else marge.seat_offset)))
 		Mode.TURRET:
 			var t: Node3D = marge.turret
 			var txf := body_xf * Transform3D(Basis(Vector3.UP,yaw),t.position)
-			return Transform3D(txf.basis * Basis(Vector3.RIGHT, pitch), txf * TURRET_EYE)
+			return Transform3D(txf.basis.orthonormalized() * Basis(Vector3.RIGHT, pitch), txf * TURRET_EYE)
 		Mode.RIG:
-			var local := get_global_transform_interpolated().origin - Proxy.ORIGIN + Vector3(0.0, EYE, 0.0)
-			return Transform3D(body_xf.basis * look, body_xf * local)
+			var local := get_global_transform_interpolated().origin - Proxy.ORIGIN + Vector3(0.0, EYE / RIG_SCALE, 0.0)
+			return Transform3D(body_xf.basis.orthonormalized() * look, body_xf * local)
 		_:
 			return Transform3D(look, get_global_transform_interpolated().origin + Vector3(0.0, EYE, 0.0))
 
@@ -220,7 +223,7 @@ func _process(delta: float) -> void:
 		xf.basis *= Basis(Vector3.RIGHT, recoil*.74)
 	if conversation_frame:
 		var shot := conversation_frame.get_global_transform_interpolated()*closeup
-		xf = xf.interpolate_with(shot,blend)
+		xf = xf.interpolate_with(shot.orthonormalized(),blend)
 	camera.global_transform = xf
 	camera.fov = lerpf(base_fov,49.0,blend)
 
@@ -277,14 +280,14 @@ func leave_turret() -> void:
 	mode = Mode.RIG
 	_place(Proxy.at(0.2, Proxy.ROOF + 0.02, 0.0))
 	# Look at the hatch instead of keeping the last gun elevation.
-	var to_hatch := Vector3(-.95, .03-EYE, .7)
+	var to_hatch := Vector3(-.95, .03-EYE/RIG_SCALE, .7)
 	yaw = atan2(-to_hatch.x,-to_hatch.z)
 	pitch = atan2(to_hatch.y,Vector2(to_hatch.x,to_hatch.z).length())
 
 
 ## Out of the back door onto the ground.
 func step_outside() -> void:
-	var p: Vector3 = marge.global_transform * Vector3(0.6, 0.0, 8.1)
+	var p: Vector3 = marge.model.global_transform * Vector3(0.6, 0.0, 8.1)
 	p.y = Ground.height(p.x, p.z) + 0.05
 	yaw = wrapf(PI + marge.yaw, -PI, PI)
 	pitch = -.08
@@ -301,6 +304,13 @@ func step_inside() -> void:
 
 
 func _place(p: Vector3) -> void:
+	# The static cabin proxy uses original rig coordinates. Keep the player
+	# the same physical size inside and out, including head clearance.
+	var units := 1.0 / RIG_SCALE if mode == Mode.RIG else 1.0
+	var shape := capsule.shape as CapsuleShape3D
+	shape.height = 1.75 * units
+	shape.radius = .3 * units
+	capsule.position.y = shape.height * .5
 	global_position = p
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()

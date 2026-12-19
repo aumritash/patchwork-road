@@ -77,7 +77,7 @@ func _ready() -> void:
 	var st := Kit.begin()
 	for side in [-1,1]:
 		for j in 3:
-			var p := _site(STATION+2+j*2.6,side*6.23)
+			var p := _site(STATION+2+j*2.6,side*(Route.ROAD_HALF_WIDTH+1.23))
 			var angle := .16*sin(j*4.+side)
 			var basis := Basis(Vector3.UP,angle)
 			Kit.box(st,Transform3D(basis,p+Vector3.UP*.2),Vector3(.85,.47,2.35),Color("706356"))
@@ -89,7 +89,7 @@ func _ready() -> void:
 				var hit := p+basis*Vector3(0,0,z)
 				Solids.add(hit.x,hit.z,.58)
 	for i in 7:
-		var pos := _site(STATION-2.-i*.32,-6.6+i*.14)
+		var pos := _site(STATION-2.-i*.32,-Route.ROAD_HALF_WIDTH-1.6+i*.14)
 		Kit.box(st,Transform3D(Basis(Vector3.UP,-.41),pos+Vector3.UP*.097),Vector3(.19,.18,.34),Color("a63d24") if i%2 else Color("cabb8e"))
 	var barriers := MeshInstance3D.new()
 	barriers.mesh = Kit.finish(st)

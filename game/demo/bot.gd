@@ -268,7 +268,7 @@ func _physics_process(delta: float) -> void:
 		var fwd: Vector3 = marge.call("forward")
 		var rt: Vector3 = marge.call("right")
 		var ahead: float = marge.position.z - 12.0 - absf(float(marge.get("speed"))) * 0.8
-		var to: Vector3 = Route.point(ahead) + Route.right(ahead) * 1.6 - marge.position
+		var to: Vector3 = Route.point(ahead) + Route.right(ahead) * Route.DRIVING_OFFSET - marge.position
 		if plan=="relay":
 			ahead = marge.position.z-9.
 			to = Vector3(Route.spur_x(ahead),0,ahead)-marge.position
@@ -391,7 +391,7 @@ func _done(s: Array) -> bool:
 			Input.action_press("move_forward")
 			return false
 		"walkrig":
-			var marge3: Node3D = demo.marge
+			var marge3: Node3D = demo.marge.model
 			var goal: Vector3 = marge3.global_transform * Vector3(float(s[2]), 0.0, float(s[3]))
 			var eye: Vector3 = (demo.player.call("view_transform") as Transform3D).origin
 			var to := goal - eye
