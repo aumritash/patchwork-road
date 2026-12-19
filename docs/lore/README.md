@@ -19,6 +19,7 @@
 | [factions.md](factions.md) | Who's who on the Road: Haulers, the Authority, the Pickers and the rest, plus the Hauler's Code |
 | [characters.md](characters.md) | The character bible: Old Marge, you, June, the crew, the antagonists, the supporting cast |
 | [road.md](road.md) | Who you meet: the six travellers of the road cast, passengers in the cab, tapes and music, and the Road Deck that deals encounters |
+| [synopsis.md](synopsis.md) | The whole story in about three pages, endings included: for someone who just wants to know what happens |
 | [story.md](story.md) | The plot: every act, June's Echoes Patch by Patch, the Early Access finale, the endings, side stories, story facts |
 | [voice.md](voice.md) | How to write it: tone, how each character talks, words we use and never use, radio, signs, Echoes |
 
