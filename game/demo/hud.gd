@@ -145,7 +145,7 @@ func _ready() -> void:
 	shift_heading.text = "LANE 09      /      NIGHT SHIFT"
 	entries.add_child(shift_heading)
 	entries.add_child(HSeparator.new())
-	for line in ["02:14    The tall ones stopped when we hit the lights.", "02:19    Keep the engine running. I’ll go get Len."]:
+	for line in ["02:14    The tall ones stopped when we hit the lights.", "02:19    Keep the engine running. I’ll go get Len.", "02:26    Detain girl in yellow coat. Radio headset. Alive."]:
 		var entry := _label(28,INK,false)
 		entry.text = line
 		entries.add_child(entry)
@@ -288,6 +288,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Queue a caption. `speaker` "JUNE" shows as an Echo on the radio.
+# New exchanges are subtitled until the cast records them.
+func caption(who: String, text: String) -> void:
+	if who == "TRANSMISSION":
+		archive.append("FM  /  " + text)
+	# Respond to interactions before continuing a recorded tape.
+	var slot := 0
+	while slot < _lines.size() and _lines[slot].speaker != "JUNE": slot += 1
+	_lines.insert(slot,{"speaker":who,"text":text,"time":1.6+text.length()*.055,"caption":true})
+	if not talking(): _next_line()
+
+
 func say(speaker: String, text: String, seconds := 0.0) -> void:
 	if speaker == "JUNE" or speaker == "TRANSMISSION":
 		archive.append(text if speaker == "JUNE" else "FM  /  " + text)
@@ -359,7 +370,9 @@ func _next_line() -> void:
 	if who == "WALLY" and _line_text.text.begins_with("I'm Wally"): wally_known = true
 	_line_left = l["time"]
 	var take: String = Cast.TAKES.get(_line_text.text,"")
-	if take != "":
+	if l.get("caption",false):
+		pass
+	elif take != "":
 		var file := "res://assets/voices/" + take + ".wav"
 		if ResourceLoader.exists(file):
 			var track: AudioStream = load(file)

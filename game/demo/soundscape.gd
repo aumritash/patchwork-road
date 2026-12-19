@@ -110,7 +110,11 @@ func _process(delta: float) -> void:
 		gear = m.gear
 		_layer("impact_wood_heavy_001",-16,.53)
 	var pulling := clampf(m.power,0,1)
-	var rpm := .84 + maxf(0,speed-gear*5.2)*.105 + pulling*.26
+	var dropout: float = game.director.interference * maxf(0.,sin(m.position.z*1.6))
+	duck += dropout*12.
+	if game.director.beat=="crossing" and hush>3.15:
+		duck += 32.
+	var rpm := .84 - dropout*.26 + maxf(0,speed-gear*5.2)*.105 + pulling*.26
 	loops.diesel.pitch_scale = lerpf(loops.diesel.pitch_scale,rpm,1-exp(-6*delta))
 	loops.load.pitch_scale = loops.diesel.pitch_scale*.996
 	loops.load.volume_db = -28 + 17*pulling - duck - shift*26

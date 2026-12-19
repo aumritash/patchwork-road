@@ -45,6 +45,7 @@ var camera: Camera3D
 var hud: HudScript
 var sun: DirectionalLight3D
 var post: MeshInstance3D
+var sand: CPUParticles3D
 var snow: CPUParticles3D
 var solids: SolidGrid
 var dot_node: Node3D
@@ -58,6 +59,8 @@ var director: Director
 var _ground_tile: StaticBody3D
 var _tile_center := Vector3(INF, 0.0, INF)
 var breakables := preload("res://game/demo/breakables.gd").new()
+var spur := preload("res://game/demo/spur.gd").new()
+var crew := preload("res://game/demo/crew_life.gd").new()
 var inspection := preload("res://game/demo/checkpoint.gd").new()
 var sound := preload("res://game/demo/soundscape.gd").new()
 var keepsakes := preload("res://game/demo/keepsakes.gd").new()
@@ -85,6 +88,7 @@ func _ready() -> void:
 	add_child(preload("res://game/demo/sunbleach.gd").build())
 	add_child(Threats.build_set(false))
 	var van := preload("res://game/demo/demo_props.gd").wally_van(Director.WALLY_Z)
+	add_child(spur)
 	add_child(inspection)
 	solids = SolidGrid.new(Solids.circles)
 	_build_colliders()
@@ -115,6 +119,22 @@ func _ready() -> void:
 	snow = Props.make_snow()
 	snow.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(snow)
+	sand = Props.make_snow()
+	sand.name = "RisingSand"
+	sand.amount = 1250
+	sand.emission_box_extents = Vector3(13.,1.1,13.)
+	sand.gravity = Vector3(1.2,1.8,0.)
+	sand.initial_velocity_min = 1.2
+	sand.initial_velocity_max = 2.4
+	sand.scale_amount_max = .65
+	sand.scale_amount_min = .18
+	sand.lifetime = 2.3
+	sand.preprocess = 0.
+	sand.emitting = false
+	var grain := _mat(sand)
+	grain.set_shader_parameter("sand",true)
+	grain.set_shader_parameter("flake_colour",Color("edab55"))
+	add_child(sand)
 	dust = Threats.make_puffs(Threats.DUST, .84, 1.22, .88, 32)
 	dust.layers = 2
 	rear.set_cull_mask_value(2,false)
@@ -183,6 +203,8 @@ func _ready() -> void:
 	gun.breakables = breakables
 	marge.body.add_child(keepsakes)
 	keepsakes.setup(self)
+	add_child(crew)
+	crew.setup(self)
 	gun.fired.connect(player.kick)
 	gun.hit.connect(func(): hud.hit_left = 0.23)
 	pickers.side_hit.connect(func(right): hud.hint("Impact   ▸   RIGHT" if right else "LEFT   ◂   Impact", 1.2))
@@ -220,11 +242,13 @@ func _controls_hint() -> void:
 
 func _process(_delta: float) -> void:
 	var body_xf: Transform3D = marge.body.get_global_transform_interpolated()
-	for m: ShaderMaterial in [_mat(post), _mat(snow)]:
+	for m: ShaderMaterial in [_mat(post), _mat(snow), _mat(sand)]:
 		m.set_shader_parameter("home_inv", body_xf.affine_inverse())
 		m.set_shader_parameter("home_on", 1.0)
 	snow.global_position = camera.global_position - camera.global_transform.basis.z * 24.0
-	dust.global_position = marge.global_transform * Vector3(0.0, 0.4, 5.4)
+	sand.emitting = director.beat=="chase" and marge.position.z < -106.
+	sand.global_position = marge.position+marge.forward()*17.
+	dust.global_position = marge.global_transform * Vector3(0.0, 0.4, 7.4)
 	dust.emitting = absf(marge.speed) > 3.0
 	var mat: StandardMaterial3D = (dust.mesh as SphereMesh).material
 	mat.albedo_color = Color("e8eef8") if Seam.d(marge.position.x, marge.position.z) > 0.0 else Threats.DUST
@@ -236,7 +260,7 @@ func _process(_delta: float) -> void:
 	glass.visible = seated and director.beat in ["chase","crossing"]
 	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if glass.visible else SubViewport.UPDATE_DISABLED
 	if glass.visible:
-		rear.global_transform = body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,5.4))
+		rear.global_transform = body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,7.4))
 	if player.frozen or (director.beat == "intro" and seated):
 		hud.prompt("")
 		hud.set_aim("")
@@ -296,8 +320,8 @@ func _interactables() -> Array[Dictionary]:
 		{"id": "ladder", "radius":.63, "frame": "rig", "pos": Vector3(-0.75, 2.7, 0.38), "prompt": "Climb to the roof", "reach": 1.9, "modes": ["RIG"]},
 		{"id": "hatch", "frame": "rig", "pos": Vector3(-0.75, roof + 0.05, 0.7), "prompt": "Climb down", "reach": 2.3, "modes": ["RIG"]},
 		{"id": "turret", "frame": "rig", "pos": Vector3(0.0, roof + 1.12, 3.25), "prompt": "Man June's harpoon gun", "reach": 3.0, "modes": ["RIG"]},
-		{"id": "door_out", "radius":.72, "frame": "rig", "pos": Vector3(-0.07, 2.5, 4.75), "prompt": "Step outside", "reach": 1.8, "modes": ["RIG"]},
-		{"id": "door_in", "radius":.82, "frame": "rig", "pos": Vector3(-0.07, 2.2, 4.95), "prompt": "Climb aboard", "reach": 2.6, "modes": ["WORLD"]},
+		{"id": "door_out", "radius":.72, "frame": "rig", "pos": Vector3(-0.07, 2.5, 6.75), "prompt": "Step outside", "reach": 1.8, "modes": ["RIG"]},
+		{"id": "door_in", "radius":.82, "frame": "rig", "pos": Vector3(-0.07, 2.2, 6.95), "prompt": "Climb aboard", "reach": 2.6, "modes": ["WORLD"]},
 	]
 
 
@@ -361,6 +385,7 @@ func _dress_cabin() -> void:
 	biscuit.name = "Biscuit"
 	biscuit.position = Vector3(-0.72, RigBuilder.FLOOR_V + 0.12, 3.65)
 	b.add_child(biscuit)
+	b.add_child(preload("res://assets/models/crew_bay.glb").instantiate())
 
 
 func _on_crash(impact: float) -> void:

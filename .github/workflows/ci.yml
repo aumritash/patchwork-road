@@ -65,6 +65,8 @@ jobs:
           run_plan --start=-70 --bot=repair
           run_plan --bot=bypass
           run_plan --bot=walk
+          run_plan --bot=crew
+          run_plan --bot=relay
           run_plan --start=300 --bot=chase
           run_plan --start=300 --bot=rammed
           run_plan --start=-330 --bot=night

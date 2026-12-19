@@ -10,6 +10,7 @@ extends Node3D
 ## Buggies drive like Marge does (bicycle model on the terrain's height), only
 ## lighter, quicker and twitchier.
 
+signal alert(message: String)
 signal side_hit(right: bool)
 signal rammed(damage: float)
 signal wrecked(count_left: int)
@@ -36,11 +37,23 @@ const SLOTS := [[-3.6, 9.0], [3.8, 12.0], [0.4, 17.0]]
 var marge: MargeScript
 var solids: SolidGrid
 var buggies: Array[Dictionary] = []
+var raid := preload("res://game/demo/raid.gd").new()
+var attack_kind := 0
 var player_wreck := false
 var _seed := 11
 var _ram_timer := 5.0
 var _clock := 0.0
 var _next_arrival := 0.0
+
+
+func _ready() -> void:
+	add_child(raid)
+
+
+func disengage() -> void:
+	raid.release_line(marge)
+	for b in buggies:
+		if b.state in ["ram","chase"]: b.state = "brake"
 
 
 # Only the director's chase beat requests replacements. A new arrival never
@@ -90,7 +103,7 @@ func spawn_wave(count: int, back: float) -> void:
 				wheels.append(c)
 		buggies.append({
 			"node": node, "pos": p, "yaw": atan2(-f.x, -f.z), "speed": maxf(marge.speed + 6.0, 14.0),
-			"steer": 0.0, "hp": HITS_TO_WRECK, "state": "chase", "slot": slot, "ram": 0.0, "spin": 0.0,
+			"steer": 0.0, "kind": (_seed-1)%3, "limp": 0., "engine": false, "hp": HITS_TO_WRECK, "state": "chase", "slot": slot, "ram": 0.0, "spin": 0.0,
 			"wheels": wheels, "roll": 0.0, "smoke": null, "age": 0.0,
 		})
 
@@ -104,6 +117,8 @@ func alive() -> int:
 
 
 func clear() -> void:
+	raid.release_line(marge)
+	attack_kind = 0
 	for b in buggies:
 		(b["node"] as Node).queue_free()
 	buggies.clear()
@@ -111,11 +126,28 @@ func clear() -> void:
 
 ## A harpoon reaching `p`: does it hit a buggy? Returns true if it did.
 func harpoon_hit(p: Vector3) -> bool:
+	if raid.hit(p) and (raid.rider.visible or p.distance_to(raid.anchor)>1.7):
+		raid.release_line(marge)
+		alert.emit("Line cut")
+		return true
 	for b in buggies:
 		if b.state not in ["chase","ram"]:
 			continue
 		var c: Vector3 = Vector3(b["pos"]) + Vector3(0.0, 0.9, 0.0)
 		if c.distance_to(p) < HIT_RADIUS:
+			if raid.source == b: raid.release_line(marge)
+			var point := Basis(Vector3.UP,-float(b.yaw))*(p-Vector3(b.pos))
+			if absf(point.x)>.69 and point.y<1.18:
+				b.limp = 2.6
+				b.state = "chase"
+				alert.emit("Tire punctured")
+			elif point.z>.69 and absf(point.x)<.63 and point.y>1.1:
+				b.engine = true
+				alert.emit("Engine damaged")
+			elif point.y>1.37 and absf(point.x)>.72:
+				b.limp = 4.
+				b.state = "chase"
+				alert.emit("Fuel leak")
 			b["hp"] = int(b["hp"]) - 1
 			b["speed"] = float(b["speed"]) * 0.7
 			b["roll"] = 0.25
@@ -138,15 +170,26 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	_ram_timer -= delta
 	if _ram_timer <= 0.0:
-		_ram_timer = randf_range(3.5, 6.5)
-		var chasing: Array[Dictionary] = []
-		for b in buggies:
-			if b["state"] == "chase":
-				chasing.append(b)
-		if not chasing.is_empty():
-			var b: Dictionary = chasing[randi() % chasing.size()]
-			b["state"] = "ram"
-			b["ram"] = 3.0
+		_ram_timer = .45
+		# Rotate through the roles. Skip an unavailable type instead of stalling.
+		for turn in 3:
+			var kind := (attack_kind+turn)%3
+			var index := buggies.find_custom(func(b): return b.kind==kind and b.state=="chase" and b.limp<=0. and b.pos.distance_to(marge.position)<32.)
+			if index<0: continue
+			var attacker := buggies[index]
+			if kind==0:
+				attacker.state = "ram"
+				attacker.ram = 3.4
+			else:
+				raid.launch(attacker,marge)
+				alert.emit("Boarder! Shoot the rider or cable" if kind==2 else "Tow cable! Shoot the line to break free")
+			attack_kind = (kind+1)%3
+			_ram_timer = 4.55
+			break
+	if raid.advance(delta,marge):
+		marge.damage(8.)
+		rammed.emit(8.)
+		alert.emit("Boarder tore off a hull plate")
 	for i in range(buggies.size()-1,-1,-1):
 		var b := buggies[i]
 		_step(b, delta)
@@ -166,6 +209,7 @@ func _step(b: Dictionary, delta: float) -> void:
 	var state: String = b["state"]
 	var steer_to := 0.0
 	var want := speed
+	b.limp = maxf(0.,b.limp-delta)
 
 	# They won't cross: the line is a few metres short of the torn edge.
 	var stop_z := Seam.z_at(pos.x) + Seam.RAGGED + 6.0
@@ -187,7 +231,9 @@ func _step(b: Dictionary, delta: float) -> void:
 			var to := target - pos
 			steer_to = clampf(atan2(to.dot(rt), maxf(to.dot(fwd), 2.0)) * 2.0, -1.0, 1.0)
 			var gap := to.dot(marge.forward())
-			want = clampf(marge.speed + gap * 0.9, 0.0, TOP)
+			var limit := 19. if b.engine else (29. if b.kind==2 else TOP)
+			want = clampf(marge.speed + gap * 0.9, 0.0, limit)
+			if b.limp>0.: want *= .45
 			if state == "ram" and _touching_marge(pos):
 				marge.damage(RAM_DAMAGE)
 				side_hit.emit((pos - marge.position).dot(marge.right()) > 0.0)
@@ -265,6 +311,7 @@ func _touching_marge(p: Vector3) -> bool:
 
 
 func _wreck(b: Dictionary) -> void:
+	if raid.source == b: raid.release_line(marge)
 	b["state"] = "wreck"
 	if b.smoke: b.smoke.queue_free()
 	if absf(float(b["spin"])) < 1.0:
@@ -288,6 +335,8 @@ func _add_picker_kit(body: Node3D, kind: int) -> void:
 	var ivory := Color("ffdf9c")
 	for side in [-1.0,1.0]:
 		var s := float(side)
+		MeshKit.limb(st,Vector3(s*.91,1.41,.51),Vector3(s*.91,1.98,.51),.185,.185,9,crimson)
+		MeshKit.limb(st,Vector3(s*.91,1.62,.51),Vector3(s*.91,1.73,.51),.19,.19,9,ivory)
 		var joint := Vector3(.82*s,1.0,-1.72)
 		var top := Vector3(1.37*s,1.5,-1.23)
 		MeshKit.beam(st,joint,top,.19,crimson)

@@ -38,9 +38,9 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
-**Local gameplay polish on road-art.** The Windows export passed 13 bot routes. All 32 local checks passed. Rendered checks include the early bunk encounter and sustained combat.
+**Local gameplay polish on road-art.** The Windows export passed 15 bot routes. All 39 local checks passed. Rendered checks include the early bunk encounter and sustained combat.
 
-**Local art pass on road-art.** The playable demo now combines 30 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
+**Local art pass on road-art.** The playable demo now combines 32 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
 
 **0.5 is an internal playtest candidate.** Start with [the implementation and test notes](V05.md). The owner wants the truck to remain central, crew and weapons to develop individually, and stops to be optional. Current priorities are believable reactions, emotional performances, legibility and physical consequences. For release planning see [KETTLE_RUN.md](KETTLE_RUN.md).
 
@@ -155,6 +155,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Codex. Homeward adds a two-metre rear bay with two future seat markers, a fourth axle, shortwave, hull repairs and journey badges. Coffee, food, Biscuit and Dot interactions are optional. New exchanges use subtitles. Take the early right fork for Relay Six to recover another plate and unlock a patrol transmission. Test with --bot=relay or --bot=crew after the Godot argument separator. Rammers, grappling cables and boarders share three pursuit slots. Tire, engine and fuel hits affect pursuit. The Seam now has a short audio drop and a Stilt reveal.
 
 20 Dec 2026, Codex. Pickers replenish open slots after 1.35 seconds. Dot targets 12 m/s in the chase. A third hit starts smoke and a fourth wrecks the buggy. Wren can be found in the lower bunk early. The early_wren bot plays through to the end with Wren at the radio. The story and ending plans still exercise late discovery.
 

@@ -100,7 +100,7 @@ func _physics_process(dt: float) -> void:
 		if absf(prop.position.z-truck.position.z)>8: continue
 		var local := truck.to_local(prop.position)
 		var radius := .1 if prop.get_child_count()==5 else .55 if prop.get_child_count()==7 else 1.0
-		if absf(local.x)<1.34+radius and absf(local.z)<4.86+minf(.5,radius) and absf(truck.speed)>.08:
+		if absf(local.x)<1.34+radius and absf(local.z-1.)<5.86+minf(.5,radius) and absf(truck.speed)>.08:
 			shatter(prop,truck.forward()*truck.speed*.68)
 			truck.speed *= .96
 			game.player.shake(.26)

@@ -1,6 +1,6 @@
 ﻿# The Kettle Run model sources
 
-Godot imports the 30 GLBs in `assets/models` directly. Play and export work without Node. The models are original geometry. Three.js is used only by the offline builder.
+Godot imports the 32 GLBs in `assets/models` directly. Play and export work without Node. The models are original geometry. Three.js is used only by the offline builder.
 
 To rebuild from the project root with Node 26, run
 

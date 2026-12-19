@@ -11,9 +11,10 @@ uniform vec3 rim_colour : source_color = vec3(0.62, 0.7, 0.86);
 // Old Marge's cabin (as in ink_post): no flakes inside it.
 uniform mat4 home_inv = mat4(1.0);
 uniform vec3 home_min = vec3(-1.3, 1.25, -4.85);
-uniform vec3 home_max = vec3(1.3, 4.15, 4.65);
+uniform vec3 home_max = vec3(1.3, 4.15, 6.65);
 uniform float home_on = 0.0;
 // Flakes fade out closer than this to the lens (metres).
+uniform bool sand = false;
 uniform float near_fade = 4.0;
 
 varying float side;
@@ -38,7 +39,7 @@ void vertex() {
 
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
-	if (side < 0.5 || indoors > 0.5 || r > 1.0) {
+	if ((sand ? side >= .5 : side < .5) || indoors > 0.5 || r > 1.0) {
 		discard;
 	}
 	ALBEDO = mix(flake_colour, rim_colour, smoothstep(0.7, 0.95, r));

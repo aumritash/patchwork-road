@@ -9,6 +9,15 @@ static func x_at(z: float) -> float:
 	return 16.0 * sin(z * 0.0065 + 0.6) + 5.0 * sin(z * 0.017 + 2.0)
 
 
+static func spur_x(z: float) -> float:
+	var t := clampf((z-530.)/150.,0.,1.)
+	return x_at(z)+17.*pow(sin(PI*t),2.)
+
+
+static func on_spur(x: float, z: float, width := 3.65) -> bool:
+	return z >= 530. and z <= 680. and absf(x-spur_x(z)) < width
+
+
 static func point(z: float) -> Vector3:
 	return Vector3(x_at(z), 0.0, z)
 

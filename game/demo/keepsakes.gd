@@ -47,7 +47,7 @@ func setup(scene: Node) -> void:
 	var iron := Color("362a31")
 	for side in [-1,1]:
 		for stripe in [0.0,0.13]:
-			var band := _box(self,Vector3(side*1.31,1.86+stripe,1.17),Vector3(.025,.09 if stripe==0 else .035,6.7),brass)
+			var band := _box(self,Vector3(side*1.31,1.86+stripe,2.17),Vector3(.025,.09 if stripe==0 else .035,8.7),brass)
 			band.material_override = trim
 		_box(self,Vector3(side*1.17,2.38,1.05),Vector3(.04,.07,6.5),brass).material_override = trim
 	_box(self,Vector3(0,2.293,-4.09),Vector3(2.1,.065,.09),brass).material_override = trim
@@ -135,7 +135,9 @@ func _fittings() -> void:
 	var red := Color("9e3022")
 	var navy := Color("213a5a")
 	var gold := Color("ffb51f")
-	_plate("EXIT", Vector3(-.05,3.55,4.47),PI,.78,green)
+	_plate("PATCHES",Vector3(-.598,1.655,5.37),PI*.5,.365,red)
+	_plate("FM",Vector3(.756,2.736,5.26),-PI*.5,.27,navy)
+	_plate("EXIT", Vector3(-.05,3.55,6.47),PI,.78,green)
 	_plate("ROOF",Vector3(-.75,3.46,.32),PI,.54,navy)
 	_plate("ROOF",Vector3(-.75,3.46,.45),0,.54,navy)
 	# Close the two ends of the lower bunk. The aisle curtain can still slide.
@@ -163,7 +165,7 @@ func _fittings() -> void:
 			_box(self,Vector3(x,y,.38),Vector3(.066,.38,.066),gold)
 	for k in 7:
 		_box(self,Vector3(-.75,1.70+k*.37,.38),Vector3(.36,.042,.055),gold)
-	_box(self,Vector3(.276,2.48,4.53),Vector3(.055,.39,.065),gold)
+	_box(self,Vector3(.276,2.48,6.53),Vector3(.055,.39,.065),gold)
 	# Red toolbox has a grip, hinges and a fuse diagram on the cover.
 	for x in [.45,.79]:
 		_box(self,Vector3(x,2.485,.50),Vector3(.035,.12,.035),gold)

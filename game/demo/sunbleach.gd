@@ -33,6 +33,7 @@ static func build() -> MeshInstance3D:
 		var z := rng.randf_range(-100,720)
 		if absf(z-470) < 20: continue
 		var p := Route.point(z)+Route.right(z)*rng.randf_range(7.3,26.0)*(-1 if i%2 else 1)
+		if Route.on_spur(p.x,p.z,5.): continue
 		for j in rng.randi_range(3,8):
 			var rock := p+Vector3(rng.randf_range(-1.2,1.2),0,rng.randf_range(-3.5,3.5))
 			rock.y = Ground.height(rock.x,rock.z)-.03

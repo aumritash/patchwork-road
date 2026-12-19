@@ -69,6 +69,7 @@ var _wren: Node3D
 var _wren_radio: Node3D
 var _flags := {}
 var _bark_cool := 0.0
+var interference := 0.0
 var _seat_nag := 0.0
 var _failing := false
 
@@ -97,6 +98,7 @@ func setup(w: Node3D, van: Node3D) -> void:
 	marge.body.add_child(_wren_radio)
 	player.interacted.connect(_on_interact)
 	marge.hull_changed.connect(_on_hull)
+	pickers.alert.connect(func(text: String): hud.hint(text,2.4))
 	pickers.rammed.connect(_on_rammed)
 	pickers.wrecked.connect(_on_wrecked)
 	night.struck.connect(_on_struck)
@@ -243,6 +245,14 @@ func _start_chase() -> void:
 
 func _chase(delta: float) -> void:
 	var z := marge.position.z
+	interference = smoothstep(-58.,0.,Seam.d(marge.position.x,z))
+	if interference > 0.:
+		var blink := sin(z*1.1)>.69 and not player.reduce_shake
+		for lamp in marge.headlights:
+			lamp.visible = not blink
+		if not _flags.has("static"):
+			_flags["static"] = true
+			world.sound.cue("static")
 	if z < Seam.Z + 105 and not _flags.has("look"):
 		_flags["look"] = true
 		hud.hint("The Kettle ahead   ·   Look across the pink", 5.0)
@@ -272,12 +282,17 @@ func _chase(delta: float) -> void:
 
 
 func _crossing() -> void:
+	pickers.disengage()
+	interference = 0.
+	marge.set_lights(marge.lights_on)
 	checkpoint_z = Seam.Z - 25.0
 	hud.interrupt()
 	hud.objective("The Kettle   /   Watch the pink line")
 	world.sound.cue("seam")
+	player.shake(.47)
+	await get_tree().create_timer(.84,false).timeout
 	hud.say("DOT", "Hold on. We're on the pink!")
-	await get_tree().create_timer(3.5, false).timeout
+	await get_tree().create_timer(2.66, false).timeout
 	if pickers.buggies.any(func(b): return b.state == "brake"):
 		hud.say("DOT", "Look at them. Braking at the line.", 2.2)
 	hud.saved.clear()  # Earlier tapes remain in the log and at the physical radio.
@@ -369,8 +384,8 @@ func _on_interact(id: String) -> void:
 				# Clear the rear corner first so the truck does not hide the counter.
 				var target := (_van.get_node("Wally") as Node3D).global_position
 				var local := marge.to_local(target)
-				if local.z < 5.1:
-					target = marge.to_global(Vector3(2.8 if local.x >= 0 else -2.8,0,5.4))
+				if local.z < 7.1:
+					target = marge.to_global(Vector3(2.8 if local.x >= 0 else -2.8,0,7.4))
 				var direction := target - player.global_position
 				player.yaw = atan2(-direction.x,-direction.z)
 				hud.objective("Meet the driver under the striped awning")
@@ -489,10 +504,16 @@ func _wren_talk() -> void:
 	hud.say("DOT", "How long have you been back there?")
 	hud.say("WREN", "Since the Car Deck. I tried to ask for a ride. You were already pulling away.")
 	hud.say("DOT", "And you climbed in anyway?")
+	if facts.has("dispatch") or facts.has("intercept"):
+		hud.caption("DOT","Yellow coat. Headset. You're the girl the patrol is looking for.")
+		hud.caption("WREN","I heard them calling out names. Then I heard mine. I hid when I saw their lights.")
+	else:
+		hud.caption("WREN","The patrol was checking every cab. I thought if I stayed quiet they'd miss me.")
 	if _flags.has("false_echo"):
 		hud.say("WREN", "I heard her asking you to stop. There was no click from the tape deck.")
 	await hud.lines_done
-	hud.ask(["Who are you?", "You can stay. Help with the radio.", "We're dropping you at the first town."])
+	var offer := "We'll hide you from the patrol. Stay." if facts.has("dispatch") or facts.has("intercept") else "You can stay. Help with the radio."
+	hud.ask(["Who are you?", offer, "We're dropping you at the first town."])
 	var pick: int = await hud.chosen
 	match pick:
 		0:
@@ -564,6 +585,8 @@ func _ending() -> void:
 	road.append({"asked": "Wren told you her name, and not much else.", "stay": "You let Wren stay.", "town": "Wren is staying until the first town. She says."}.get(facts["wren"], "You left the bunk curtain closed."))
 	if facts["repair"] == "player":
 		road.append("You kept the lights burning with June's spare fuse.")
+	if facts.has("relay_kit"): road.append("You salvaged the spare plates at Relay Six.")
+	if facts.has("dispatch") and facts["wren"]=="stay": road.append("You gave Wren shelter despite the patrol order.")
 	hud.card("PATCHWORK ROAD", "\n".join(road) + "\n\nThat's the end of the demo. Thanks for driving Old Marge.\n\nR / A   Drive again       Q / B   Quit")
 	_flags["ended"] = true
 
@@ -602,6 +625,8 @@ func _on_hull(hull: float) -> void:
 	marge.hull_changed.emit(marge.hull)
 	if beat == "chase":
 		pickers.spawn_wave(3, 80.0)
+		interference = 0.
+		_flags.erase("static")
 		_flags.erase("reinforcements")
 		_flags.erase("steering")
 	player.sit()

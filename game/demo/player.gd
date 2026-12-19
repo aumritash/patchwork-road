@@ -284,7 +284,7 @@ func leave_turret() -> void:
 
 ## Out of the back door onto the ground.
 func step_outside() -> void:
-	var p: Vector3 = marge.global_transform * Vector3(0.6, 0.0, 6.1)
+	var p: Vector3 = marge.global_transform * Vector3(0.6, 0.0, 8.1)
 	p.y = Ground.height(p.x, p.z) + 0.05
 	yaw = wrapf(PI + marge.yaw, -PI, PI)
 	pitch = -.08
@@ -297,7 +297,7 @@ func step_inside() -> void:
 	yaw = 0.0
 	pitch = -.10
 	mode = Mode.RIG
-	_place(Proxy.at(-4.1, 1.42, -0.2))
+	_place(Proxy.at(-6.1, 1.42, 0.0))
 
 
 func _place(p: Vector3) -> void:

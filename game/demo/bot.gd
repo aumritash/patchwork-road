@@ -40,22 +40,42 @@ const WAIT_LIMIT := 150.0
 const FAST_SCALE := .25
 
 const PLANS := {
+	# Drive the branch, walk out and recover the kit, then rejoin Route Nine.
+	"relay": [
+		[.4,"press","throttle",.62],[.4,"autosteer",true],[.6,"waitz",656.],[.7,"shot","home_fork"],
+		[.9,"waitz",616.],[1.,"release","throttle"],[1.,"press","brake"],[1.1,"waitspeed",.2],
+		[1.2,"release","brake"],[1.3,"autosteer",false],[1.4,"log"],[1.5,"do","leave_seat"],
+		[1.7,"walkto","door_out"],[2.,"use","door_out"],[2.2,"walkrig",3.7,8.5],
+		[2.5,"walkto","supply"],[2.8,"use","supply"],[3.,"expect","relay_kit","taken"],[3.2,"shot","home_camp"],
+		[3.4,"walkrig",3.7,8.5],[3.6,"walkto","door_in"],[3.9,"use","door_in"],[4.,"walkaisle",-1.],[4.1,"walkto","seat"],
+		[4.2,"use","seat"],[4.3,"autosteer",true],[4.3,"press","throttle",.65],[4.4,"waitz",518.],
+		[4.5,"log"],[4.6,"quit"],
+	],
+	"crew": [
+		[.1,"waitbeat","route"],[.2,"do","leave_seat"],[.4,"aim","chat"],[.6,"use","chat"],
+		[.7,"walkaisle",1.0],[.8,"aim","coffee"],[1.,"use","coffee"],[1.2,"expect","coffee","brewed"],
+		[1.3,"walkaisle",2.2],[1.4,"aim","share"],[1.6,"use","share"],[1.8,"expect","meal","shared"],
+		[1.9,"walkaisle",3.55],[2.,"aim","pet"],[2.3,"use","pet"],[2.5,"expect","biscuit","petted"],[2.7,"shot","home_dog"],
+		[2.9,"walkaisle",5.2],[3.,"aim","scan"],[3.3,"use","scan"],[3.5,"shot","home_shortwave"],[3.7,"log"],
+		[4.,"walkto","door_out"],[4.3,"use","door_out"],[4.5,"walkrig",-6.,10.],
+		[4.8,"aim","door_in"],[5.2,"shot","home_rear"],[5.4,"quit"],
+	],
 	# Start at 367. Stop at the checkpoint, walk round the truck and read the log.
 	"inspection": [
 		[.4,"press","throttle"],[.4,"autosteer",true],[.6,"waitz",344.],[.7,"shot","gate_wheel"],
 		[.9,"waitz",325.],[1.,"release","throttle"],[1.,"press","brake"],[1.1,"waitspeed",.2],
 		[1.2,"release","brake"],[1.3,"autosteer",false],[1.4,"do","leave_seat"],
-		[1.6,"walkto","door_out"],[1.7,"use","door_out"],[1.9,"walkrig",-3.5,6.5],
+		[1.6,"walkto","door_out"],[1.7,"use","door_out"],[1.9,"walkrig",-3.5,8.5],
 		[2.1,"walkto","dispatch"],[2.4,"use","dispatch"],[2.5,"expect","dispatch","read"],
 		[2.8,"shot","gate_log"],[3.,"log"],[3.2,"use","dispatch"],
-		[3.4,"walkrig",-3.5,6.5],[3.6,"walkto","door_in"],[3.9,"use","door_in"],
-		[4.,"walkto","seat"],[4.3,"use","seat"],[4.6,"log"],[4.9,"quit"],
+		[3.4,"walkrig",-3.5,8.5],[3.6,"walkto","door_in"],[3.9,"use","door_in"],
+		[4.,"walkaisle",-1.],[4.1,"walkto","seat"],[4.3,"use","seat"],[4.6,"log"],[4.9,"quit"],
 	],
 	# Find Wren before Wally, return to the wheel and skip the later reveal.
 	"early_wren": [
 		[.1,"waitbeat","route"],[.3,"do","leave_seat"],[.5,"walkto","bunk"],
 		[.7,"shot","bunk_closed"],[.9,"use","bunk"],[1.1,"waitask"],[1.4,"shot","bunk_early"],
-		[1.6,"choose",2],[1.8,"expect","wren","stay"],[2.,"walkto","seat"],[2.3,"use","seat"],
+		[1.6,"choose",2],[1.8,"expect","wren","stay"],[1.9,"walkaisle",-1.],[2.,"walkto","seat"],[2.3,"use","seat"],
 		[2.4,"lights",true],[2.5,"press","throttle"],[2.5,"autosteer",true],
 		[2.7,"waitbeat","to_end"],[3.,"expect","wren","stay"],[3.2,"waitbeat","end"],[3.4,"log"],[3.6,"quit"],
 	],
@@ -64,7 +84,7 @@ const PLANS := {
 		[1.5, "shot", "x00_title"], [2.0, "press", "throttle"], [2.0, "autosteer", true],
 		[2.1, "waitz", 500.0], [2.2, "release", "throttle"], [2.2, "press", "brake"], [2.3, "waitspeed", 0.3],
 		[2.4, "release", "brake"], [2.4, "autosteer", false], [2.5, "do", "leave_seat"],
-		[2.7, "walkto", "door_out"], [2.8, "use", "door_out"], [2.9, "walkrig", 3.6, 6.5], [3.0, "walkto", "wally"],
+		[2.7, "walkto", "door_out"], [2.8, "use", "door_out"], [2.9, "walkrig", 3.6, 8.5], [3.0, "walkto", "wally"],
 		[3.1, "use", "wally"], [3.2, "waitask"], [3.25, "choose", 2], [3.3, "waitask"], [3.4, "shot", "x01_wally"], [3.6, "choose", 1],
 		[3.7, "waitbeat", "wally_done"], [3.8, "expect", "wally", "blend"], [4.0, "quit"],
 	],
@@ -89,11 +109,11 @@ const PLANS := {
 		[15.9, "shot", "stop_brake"], [16.0, "release", "throttle"], [16.0, "press", "brake"], [21.0, "verify_stop"], [21.1, "release", "brake"], [23.8, "shot", "stop_park"], [24.0, "log"],
 		[24.5, "do", "leave_seat"], [25.0, "shot", "04_cabin_from_cab"],
 		[25.2, "press", "move_forward"], [27.4, "release", "move_forward"], [27.6, "log"],
-		[27.6,"look",129.0,-60.0], [27.7,"shot","dog"], [27.8, "aim", "door_out"], [28.2, "shot", "05_back_door"], [28.4, "use", "door_out"],
+		[27.6,"look",129.0,-60.0], [27.7,"shot","dog"], [27.8, "walkto", "door_out"], [28.2, "shot", "05_back_door"], [28.4, "use", "door_out"],
 		[28.8, "look", 0.0, 4.0], [29.6, "shot", "06_outside_marge"], [30.0, "log"],
 		[30.2, "aim", "door_in"], [30.6, "use", "door_in"], [31.0, "look", 0.0, 0.0],
 		[31.2, "press", "move_forward"], [32.9, "release", "move_forward"], [33.0, "log"],
-		[33.2, "aim", "ladder"], [33.6, "use", "ladder"], [34.0, "look", 0.0, -5.0], [34.1, "aim", "turret"],[34.6, "shot", "07_roof_deck"],
+		[33.2, "walkto", "ladder"], [33.6, "use", "ladder"], [34.0, "look", 0.0, -5.0], [34.1, "aim", "turret"],[34.6, "shot", "07_roof_deck"],
 		[34.8, "aim", "turret"], [35.2, "use", "turret"], [35.6, "look", 160.0, 2.0], [36.4, "shot", "08_turret"],
 		[36.6, "log"], [37.0, "quit"],
 	],
@@ -114,11 +134,11 @@ const PLANS := {
 	"walk": [
 		[0.3, "log"], [0.5, "do", "leave_seat"], [0.8, "shot", "w01_cabin_from_cab"],
 		[1.0, "press", "move_forward"], [3.2, "release", "move_forward"], [3.4, "log"],
-		[3.6, "aim", "door_out"], [4.0, "shot", "w02_back_door"], [4.2, "use", "door_out"],
+		[3.6, "walkto", "door_out"], [4.0, "shot", "w02_back_door"], [4.2, "use", "door_out"],
 		[4.6, "look", 0.0, 4.0], [5.4, "shot", "w03_outside_marge"], [5.8, "log"],
 		[6.0, "aim", "door_in"], [6.4, "use", "door_in"], [6.8, "look", 0.0, 0.0], [7.0, "log"],
 		[7.2, "press", "move_forward"], [8.9, "release", "move_forward"], [9.0, "log"],
-		[9.2, "aim", "ladder"], [9.6, "use", "ladder"], [10.0, "look", 0.0, -5.0], [10.6, "shot", "w04_roof_deck"],
+		[9.2, "walkto", "ladder"], [9.6, "use", "ladder"], [10.0, "look", 0.0, -5.0], [10.6, "shot", "w04_roof_deck"],
 		[10.8, "log"], [11.0, "aim", "turret"], [11.4, "use", "turret"], [11.8, "look", 160.0, 2.0],
 		[12.6, "shot", "w05_turret"], [12.8, "log"],
 		[13.0, "do", "leave_turret"], [13.4, "aim", "hatch"], [13.8, "use", "hatch"], [14.2, "log"],
@@ -158,10 +178,10 @@ const PLANS := {
 		[0.2, "log"], [6.0, "press", "throttle"], [6.0, "autosteer", true],
 		[6.1, "waitz", 500.0], [6.2, "release", "throttle"], [6.2, "press", "brake"], [6.3, "waitspeed", 0.3],
 		[6.4, "release", "brake"], [6.4, "autosteer", false], [6.5, "log"], [7.0, "do", "leave_seat"],
-		[7.2, "walkto", "door_out"], [7.3, "use", "door_out"], [7.4, "walkrig", 3.6, 6.5], [7.5, "walkto", "wally"], [7.6, "log"],
+		[7.2, "walkto", "door_out"], [7.3, "use", "door_out"], [7.4, "walkrig", 3.6, 8.5], [7.5, "walkto", "wally"], [7.6, "log"],
 		[7.7, "use", "wally"], [7.8, "waitask"], [7.85, "choose", 1], [7.9, "waitask"], [8.0, "shot", "s01_wally"], [8.2, "choose", 2],
-		[8.3, "waitbeat", "wally_done"], [8.35, "walkrig", 3.6, 7.0], [8.4, "walkto", "door_in"], [8.5, "use", "door_in"],
-		[8.6, "walkto", "seat"], [8.7, "use", "seat"], [8.8, "log"],
+		[8.3, "waitbeat", "wally_done"], [8.35, "walkrig", 3.6, 9], [8.4, "walkto", "door_in"], [8.5, "use", "door_in"],
+		[8.55,"walkaisle",-1.],[8.6, "walkto", "seat"], [8.7, "use", "seat"], [8.8, "log"],
 		[9.0, "press", "throttle"], [9.0, "autosteer", true], [9.1, "waitbeat", "chase"],
 		[12.0, "autosteer", false], [12.0, "release", "throttle"], [12.1, "do", "leave_seat"],
 		[12.3, "walkto", "ladder"], [12.4, "use", "ladder"], [12.6, "aim", "turret"], [12.8, "use", "turret"],
@@ -249,6 +269,9 @@ func _physics_process(delta: float) -> void:
 		var rt: Vector3 = marge.call("right")
 		var ahead: float = marge.position.z - 12.0 - absf(float(marge.get("speed"))) * 0.8
 		var to: Vector3 = Route.point(ahead) + Route.right(ahead) * 1.6 - marge.position
+		if plan=="relay":
+			ahead = marge.position.z-9.
+			to = Vector3(Route.spur_x(ahead),0,ahead)-marge.position
 		var s := clampf(atan2(to.dot(rt), maxf(to.dot(fwd), 1.0)) * 2.4, -1.0, 1.0)
 		Input.action_release("move_left")
 		Input.action_release("move_right")
@@ -357,6 +380,16 @@ func _done(s: Array) -> bool:
 			return hud._card.visible and hud._card.get_index() > hud._fade.get_index() and hud._card_sub.text.contains("Drive again") and hud._fade.color.a >= 0.99
 		"waitask":
 			return bool(demo.hud.call("asking"))
+		"walkaisle":
+			var local: Vector3 = demo.player.global_position-Proxy.ORIGIN
+			var offset := Vector3(0.,local.y,s[2])-local
+			demo.player.yaw = atan2(-offset.x,-offset.z)
+			demo.player.pitch = 0.
+			if offset.length()<.18:
+				Input.action_release("move_forward")
+				return true
+			Input.action_press("move_forward")
+			return false
 		"walkrig":
 			var marge3: Node3D = demo.marge
 			var goal: Vector3 = marge3.global_transform * Vector3(float(s[2]), 0.0, float(s[3]))

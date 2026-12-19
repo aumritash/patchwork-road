@@ -37,7 +37,7 @@ const ROLL_ROUGH := 1.1
 const MAX_STEER := 0.6
 const HULL_MAX := 100.0
 ## Circles standing in for her footprint when she hits things: [u, radius].
-const FOOTPRINT := [[3.6, 1.25], [1.2, 1.35], [-1.3, 1.35], [-3.8, 1.35]]
+const FOOTPRINT := [[3.6, 1.25], [1.2, 1.35], [-1.3, 1.35], [-3.8, 1.35], [-5.8, 1.35]]
 
 var throttle := 0.0
 var steer_in := 0.0
@@ -150,6 +150,7 @@ func place_on_road(z: float) -> void:
 	steer_in = 0.0
 	throttle = 0.0
 	power = 0.0
+	cable_drag = 0.
 	gear = 0
 	shift_left = 0.0
 	seat_offset = Vector3.ZERO
@@ -178,6 +179,7 @@ func set_lights(on: bool) -> void:
 		l.visible = on
 
 
+var cable_drag := 0.0
 var power := 0.0
 var safe := false
 
@@ -232,6 +234,7 @@ func _drive(delta: float) -> void:
 		a *= 1.0-.42*sin(PI*shift_left/.28)
 	speed += a * delta
 	var drag := (ROLL_ROAD if road else ROLL_ROUGH) + 0.0012 * speed * speed
+	drag += cable_drag
 	if handbrake:
 		drag += HANDBRAKE
 	if absf(throttle) < 0.05 or handbrake:
@@ -357,8 +360,8 @@ func _add_hull_collider() -> void:
 	hull_body.sync_to_physics = false
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(2.7, 3.9, 9.6)
+	box.size = Vector3(2.7, 3.9, 11.6)
 	shape.shape = box
-	shape.position = Vector3(0.0, 2.25, 0.08)
+	shape.position = Vector3(0.0, 2.25, 1.08)
 	hull_body.add_child(shape)
 	add_child(hull_body)

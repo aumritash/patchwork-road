@@ -111,6 +111,30 @@ func run() -> void:
 	pack.clear()
 	truck.place_on_road(-220.)
 	check(not pack.reinforce(2.) and pack.alive()==0, "No reinforcements in Frostwood")
+	truck.place_on_road(140.)
+	pack.spawn_wave(3,14.)
+	var line = pack.raid
+	var hook = pack.buggies.filter(func(b): return b.kind==1).front()
+	var sail = pack.buggies.filter(func(b): return b.kind==2).front()
+	line.launch(hook,truck)
+	line.advance(.8,truck)
+	check(truck.cable_drag>0. and line.visible, "Tow cable applies drag")
+	pack.harpoon_hit(line.anchor.lerp(line.tip,.6))
+	check(truck.cable_drag==0. and not line.visible,"Cutting the line restores drive")
+	line.launch(sail,truck)
+	line.advance(1.8,truck)
+	check(line.rider.visible and pack.harpoon_hit(line.rider.position) and not line.visible,"Shoot the boarder off the cable")
+	line.launch(hook,truck)
+	line.advance(.9,truck)
+	pack.disengage()
+	check(truck.cable_drag==0. and not line.visible and pack.alive()==0,"Crossing releases every line")
+	pack.clear()
+	var prev_hull = truck.hull
+	p.interacted.emit("patch")
+	check(truck.hull==minf(prev_hull+25.,100.),"Patch plates restore hull")
+	p.interacted.emit("patch")
+	check(game.director.facts.patches==1,"Each patch consumes one plate")
+	check(truck.wheels.size()==8 and truck.body.has_node("CrewSeat2"),"Extended truck has a fourth axle and rear crew mounts")
 	var night = game.night
 	var sentinel = night.stilts[3]
 	night.night = 1.

@@ -111,6 +111,12 @@ func _step(s: Dictionary, delta: float) -> void:
 	if lit and s.has("posed"):
 		return
 	s["posed"] = true
+	# The first silhouette takes one long step across a clearing, then watches.
+	if node.name=="Stilt0" and not s.has("sighted") and dist<63. and not lit:
+		s["sighted"] = true
+		s["from"] = pos
+		s["to"] = pos-marge.right()*6.
+		s["t"] = 0.
 	var t: float = s["t"]
 	if t < 1.0:
 		# Mid-stride. Light stops it dead, wherever its foot is.

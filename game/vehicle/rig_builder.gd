@@ -34,14 +34,14 @@ const MODULES_HERO := ["deck", "ram", "armour", "turret", "lookout", "trailer", 
 const WHEEL_R := 0.62
 const WHEEL_W := 0.46
 const TRACK := 1.04
-const AXLES := [3.0, -1.75, -3.1]
-const HITCH_U := -5.05
+const AXLES := [3.0, -1.75, -3.1, -5.1]
+const HITCH_U := -7.05
 const CAB_W := 2.4
 const BOX_W := 2.6
 const ROOF_V := 4.1
 const FLOOR_V := 1.4
 const WALL_T := 0.06
-const WINDOWS_U := [1.3, -1.35, -3.3]
+const WINDOWS_U := [1.3, -1.35, -3.3, -5.75]
 const WIN_HALF := 0.6
 const WIN_V0 := 2.45
 const WIN_V1 := 3.5
@@ -217,7 +217,7 @@ static func _span(st: SurfaceTool, u0: float, u1: float, v0: float, v1: float, x
 
 static func _chassis(st: SurfaceTool) -> void:
 	for s in [-1.0, 1.0]:
-		_span(st, -4.9, 4.1, 0.75, 1.05, s * 0.45, s * 0.65, IRON)
+		_span(st, -6.9, 4.1, 0.75, 1.05, s * 0.45, s * 0.65, IRON)
 	# Side lockers and a fuel tank between the axles.
 	for s in [-1.0, 1.0]:
 		_span(st, -0.95, 2.25, 0.72, 1.35, s * 1.0, s * 1.22, PLATE)
@@ -229,7 +229,7 @@ static func _chassis(st: SurfaceTool) -> void:
 		for s in [-1.0, 1.0]:
 			_span(st, u - 0.75, u + 0.75, 1.3, 1.38, s * (TRACK - 0.3), s * (TRACK + 0.3), TYRE)
 	# Hitch.
-	_span(st, -5.15, -4.85, 0.85, 1.1, -0.2, 0.2, IRON)
+	_span(st, -7.15, -6.85, 0.85, 1.1, -0.2, 0.2, IRON)
 
 
 static func _cab(st: SurfaceTool, glow: SurfaceTool, modules: Array) -> void:
@@ -297,20 +297,20 @@ static func _cabin(st: SurfaceTool, modules: Array) -> void:
 			holes.append([u - WIN_HALF, u + WIN_HALF, WIN_V0, WIN_V1])
 		if s < 0.0:
 			holes.append([-0.15, 0.4, 2.8, 3.3])
-		_wall(st, _side(s * (hw - t * 0.5)), -4.8, 2.45, 1.32, top, holes, t, CREAM)
+		_wall(st, _side(s * (hw - t * 0.5)), -6.8, 2.45, 1.32, top, holes, t, CREAM)
 	_wall(st, _face(2.45 - t * 0.5), -hw, hw, 1.32, top, [[-PASS_HALF, PASS_HALF, FLOOR_V, 3.25]], t, CREAM)
-	_wall(st, _face(-4.8 + t * 0.5), -hw, hw, 1.32, top, [REAR_WIN], t, CREAM)
-	_wall(st, _flat(ROOF_V - 0.02), -hw - 0.05, hw + 0.05, -4.85, 2.5, [[HATCH[2], HATCH[3], HATCH[0], HATCH[1]]], 0.08, IRON)
-	_span(st, -4.8 + t, 2.45 - t, 1.3, FLOOR_V, -hw + t, hw - t, FLOOR_COL)
+	_wall(st, _face(-6.8 + t * 0.5), -hw, hw, 1.32, top, [REAR_WIN], t, CREAM)
+	_wall(st, _flat(ROOF_V - 0.02), -hw - 0.05, hw + 0.05, -6.85, 2.5, [[HATCH[2], HATCH[3], HATCH[0], HATCH[1]]], 0.08, IRON)
+	_span(st, -6.8 + t, 2.45 - t, 1.3, FLOOR_V, -hw + t, hw - t, FLOOR_COL)
 	# Outside: orange lower band with ribs, chrome strip.
 	for s in [-1.0, 1.0]:
-		_span(st, -4.82, 2.47, 1.35, 2.25, s * hw, s * (hw + 0.02), ORANGE)
-		var u := -4.5
+		_span(st, -6.82, 2.47, 1.35, 2.25, s * hw, s * (hw + 0.02), ORANGE)
+		var u := -6.5
 		while u < 2.3:
 			_span(st, u - 0.03, u + 0.03, 1.4, 2.2, s * (hw + 0.02), s * (hw + 0.045), ORANGE_DARK)
 			u += 0.55
-		_span(st, -4.82, 2.47, 2.22, 2.3, s * hw, s * (hw + 0.04), CHROME)
-	_span(st, -4.84, -4.8, 1.35, 2.25, -hw - 0.02, hw + 0.02, ORANGE)
+		_span(st, -6.82, 2.47, 2.22, 2.3, s * hw, s * (hw + 0.04), CHROME)
+	_span(st, -6.84, -6.8, 1.35, 2.25, -hw - 0.02, hw + 0.02, ORANGE)
 	# Mismatched patch panels.
 	_span(st, -2.66, -1.99, 2.35, 3.75, -hw - 0.03, -hw - 0.01, TEAL)
 	_span(st, -0.72, 0.66, 2.4, 3.8, hw + 0.01, hw + 0.03, MUSTARD)
@@ -334,15 +334,15 @@ static func _cabin(st: SurfaceTool, modules: Array) -> void:
 	# Rolled awning.
 	MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), _p(2.2, 3.9, -hw - 0.15)), 0.13, 0.13, 6.6, 8, MUSTARD)
 	# Rear wall: door, ladder, spare tyres.
-	_wall(st, _face(-4.83), -0.56, 0.42, 1.45, 3.55, [REAR_WIN], 0.02, TEAL)
+	_wall(st, _face(-6.83), -0.56, 0.42, 1.45, 3.55, [REAR_WIN], 0.02, TEAL)
 	for s in [0.75, 1.15]:
-		MeshKit.beam(st, _p(-4.95, 1.2, s), _p(-4.95, ROOF_V + 0.9, s), 0.06, IRON)
+		MeshKit.beam(st, _p(-6.95, 1.2, s), _p(-6.95, ROOF_V + 0.9, s), 0.06, IRON)
 	for k in 8:
 		var v := 1.45 + k * 0.42
-		MeshKit.beam(st, _p(-4.95, v, 0.75), _p(-4.95, v, 1.15), 0.05, IRON)
+		MeshKit.beam(st, _p(-6.95, v, 0.75), _p(-6.95, v, 1.15), 0.05, IRON)
 	var tyre_xf := Basis(Vector3.RIGHT, PI * 0.5)
-	MeshKit.cylinder(st, Transform3D(tyre_xf, _p(-4.85, 2.0, -0.95)), 0.55, 0.55, 0.3, 12, TYRE)
-	MeshKit.cylinder(st, Transform3D(tyre_xf, _p(-4.84, 2.0, -0.95)), 0.24, 0.24, 0.32, 8, CHROME)
+	MeshKit.cylinder(st, Transform3D(tyre_xf, _p(-6.85, 2.0, -0.95)), 0.55, 0.55, 0.3, 12, TYRE)
+	MeshKit.cylinder(st, Transform3D(tyre_xf, _p(-6.84, 2.0, -0.95)), 0.24, 0.24, 0.32, 8, CHROME)
 
 
 static func _ram(st: SurfaceTool) -> void:
@@ -357,13 +357,13 @@ static func _ram(st: SurfaceTool) -> void:
 
 static func _deck(st: SurfaceTool, rear_gun: bool) -> void:
 	var hw := BOX_W * 0.5
-	_wall(st, _flat(ROOF_V + 0.04), -hw + 0.05, hw - 0.05, -4.7, 2.35, [[HATCH[2], HATCH[3], HATCH[0], HATCH[1]]], 0.08, WOOD)
+	_wall(st, _flat(ROOF_V + 0.04), -hw + 0.05, hw - 0.05, -6.7, 2.35, [[HATCH[2], HATCH[3], HATCH[0], HATCH[1]]], 0.08, WOOD)
 	MeshKit.box(st, _at(HATCH[1] + 0.02, ROOF_V + 0.38, (HATCH[2] + HATCH[3]) * 0.5, Basis(Vector3.RIGHT, -0.25)), Vector3(0.62, 0.62, 0.05), IRON)
-	for k in 12:
-		var u := -4.5 + k * 0.58
+	for k in 16:
+		var u := -6.5 + k * 0.56
 		_span(st, u - 0.015, u + 0.015, ROOF_V + 0.08, ROOF_V + 0.09, -hw + 0.06, hw - 0.06, Color("6b4b2f"))
 	# Railing.
-	var corners := [_p(2.35, ROOF_V, -hw), _p(2.35, ROOF_V, hw), _p(-4.75, ROOF_V, hw), _p(-4.75, ROOF_V, -hw)]
+	var corners := [_p(2.35, ROOF_V, -hw), _p(2.35, ROOF_V, hw), _p(-6.75, ROOF_V, hw), _p(-6.75, ROOF_V, -hw)]
 	for i in 4:
 		var a: Vector3 = corners[i]
 		var b: Vector3 = corners[(i + 1) % 4]
@@ -611,11 +611,11 @@ static func _interior(st: SurfaceTool, glow: SurfaceTool) -> void:
 	var hw := BOX_W * 0.5 - WALL_T
 	var top := ROOF_V - 0.08
 	# Ceiling panels with wooden ribs, wood wainscot below the windows.
-	_wall(st, _flat(top - 0.02), -hw, hw, -4.75, 2.4, [[HATCH[2], HATCH[3], HATCH[0], HATCH[1]]], 0.04, WALL_IN)
-	for u in [-4.2, -3.0, -1.7, 0.1, 1.3]:
+	_wall(st, _flat(top - 0.02), -hw, hw, -6.75, 2.4, [[HATCH[2], HATCH[3], HATCH[0], HATCH[1]]], 0.04, WALL_IN)
+	for u in [-6.55, -4.85, -4.2, -3.0, -1.7, 0.1, 1.3]:
 		_span(st, u - 0.04, u + 0.04, top - 0.1, top - 0.04, -hw, hw, WOOD)
 	for s in [-1.0, 1.0]:
-		_span(st, -4.74, 2.39, FLOOR_V, 2.35, s * (hw - 0.02), s * hw, WOOD.darkened(0.1))
+		_span(st, -6.74, 2.39, FLOOR_V, 2.35, s * (hw - 0.02), s * hw, WOOD.darkened(0.1))
 	_span(st, 2.37, 2.39, FLOOR_V, 2.35, -hw, -PASS_HALF, WOOD.darkened(0.1))
 	_span(st, 2.37, 2.39, FLOOR_V, 2.35, PASS_HALF, hw, WOOD.darkened(0.1))
 	# Floor rug down the middle.

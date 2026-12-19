@@ -699,3 +699,67 @@ group([1.72,1.25,1.63],[0,0,-.38],()=>{
  for(let i=0;i<3;i++)rod(chalk,[2.22,.082-i*.075,0],[2.47+.16*S(i*4),.1-i*.092,0],.051,.002,4)
 })
 await save('gatehouse')
+
+// Aft crew compartment, built around two equipment rails on standard centres.
+for(const s of sides){
+ plate(oil,[s*.942,1.61,5.77],[.563,.41,1.72],.036)
+ for(const z of [5.34,6.2]){
+  plate(0x824133,[s*.95,1.875,z],[.596,.157,.834],.058)
+  repeat(5,i=>plate(i===0?0x7c3626:0x934935,[s*1.141,2.14,z-.32+.16*i],[.154,.57,.163],.047,[0,0,s*-.124]))
+  plate(steel,[s*.65,1.61,z],[.031,.32,.792],.012)
+  plate(black,[s*.63,1.635,z],[.02,.09,.22])
+  rod(brass,[s*.606,1.65,z-.084],[s*.606,1.65,z+.084],.017)
+  for(const q of sides)rod(oil,[s*.71,1.94,z+.37*q],[s*1.14,2.38,z+.37*q],.022)
+ }
+ for(const y of [2.39,3.66]){
+  plate(steel,[s*1.173,y,5.76],[.082,.084,1.83],.018)
+  repeat(12,i=>rod(black,[s*1.124,y,4.994+i*.139],[s*1.135,y,4.994+i*.139],.019,.019,8))
+ }
+ for(const z of [4.92,6.61]){
+  rod(oil,[s*1.177,2.4,z],[s*1.177,3.92,z],.043)
+  rod(brass,[s*1.177,2.63,z],[s*1.177,2.94,z],.05)
+ }
+ plate(0x6d452c,[s*.889,3.67,5.76],[.64,.087,1.84])
+ for(const z of [5.31,6.19]){
+  plate(z<6?0x827451:0x466052,[s*.92,3.827,z],[.534,.224,.76],.077)
+  for(const t of sides)plate(soot,[s*.92,3.836,z+t*.235],[.54,.224,.057],.017)
+ }
+ plate(blue,[s*1.337,1.83,5.77],[.118,.65,1.85],.039)
+ repeat(8,i=>plate(soot,[s*1.4,1.79,5.13+i*.181],[.035,.42,.045],0,[.24,0,0]))
+}
+plate(0x763c2a,[0,1.415,5.753],[1.12,.025,1.913])
+for(const z of [4.91,5.,6.51,6.6])plate(salt,[0,1.43,z],[1.11,.01,.032])
+for(const z of [5.17,6.22]){
+ plate(oil,[0,3.934,z],[.43,.096,.24],.033)
+ plate(bone,[0,3.879,z],[.316,.046,.166],.022)
+}
+await save('crew_bay')
+// The supply stop. An orange tarp, field set, enamel mugs and two fuel drums.
+for(const s of sides)for(const t of sides){
+ rod(steel,[s*2.38,-.67,t*1.68],[s*2.38,2.77,t*1.68],.059)
+ rod(brass,[s*2.38,1.47,t*1.68],[s*2.38,1.81,t*1.68],.062)
+}
+for(const s of sides){
+ plate(oxide,[s*1.26,3.08,0],[2.65,.084,3.78],0,[0,0,-s*.297])
+ repeat(5,i=>plate(i%2?red:rust,[s*2.5,2.57,-1.5+i*.75],[.078,.33,.751],0,[0,0,.07*s]))
+ rod(soot,[0,3.47,1.77],[s*2.48,2.73,1.77],.06)
+ for(const t of sides)rod(steel,[s*1.51,-.35,t*.35],[s*1.51,1.,t*.35],.066)
+}
+plate(0x76412c,[0,1.,0],[3.68,.15,1.08],.045)
+plate(blue,[0,.46,.08],[2.93,.92,.15])
+plate(oil,[0,1.399,0],[1.23,.66,.57],.062)
+plate(steel,[0,1.4,.29],[1.135,.55,.048])
+disc(black,-.29,1.4,.33,.224,.024)
+repeat(6,i=>plate(steel,[-.29,1.257+i*.056,.36],[.34,.017,.025]))
+plate(black,[.242,1.51,.333],[.524,.157,.04])
+plate(brass,[.234,1.51,.358],[.438,.049,.022])
+repeat(3,i=>disc(i===0?red:oil,.087+i*.153,1.275,.33,.054,.073))
+rod(steel,[.45,1.7,0],[.72,2.581,0],.017)
+for(const s of sides){
+ rod(s>0?rust:blue,[s*1.92,-.13,-.73],[s*1.92,1.15,-.73],.413)
+ for(const y of [.15,.59,1.1])rim(steel,[s*1.92,y,-.73],.41,.027,[H,0,0])
+ plate(blue,[s*1.119,1.24,0],[.61,.33,.51],.028)
+ for(const q of sides)plate(black,[s*1.119+.2*q,1.24,0],[.046,.35,.548])
+}
+plate(blue,[0,2.75,1.82],[3.94,.584,.112],.055)
+await save('relay_camp')

@@ -28,7 +28,7 @@ uniform vec3 paper_b : source_color = vec3(0.86, 0.89, 0.95);
 // keeps her own warm ink whatever Patch is outside the windows.
 uniform mat4 home_inv = mat4(1.0);
 uniform vec3 home_min = vec3(-1.305, 1.33, -4.77);
-uniform vec3 home_max = vec3(1.305, 4.11, 4.815);
+uniform vec3 home_max = vec3(1.305, 4.11, 6.815);
 uniform float home_on = 0.0;
 
 // Pixel size of the ink, halftone and hatching. 1 at 1080p; the capsule

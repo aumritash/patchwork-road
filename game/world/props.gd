@@ -86,7 +86,7 @@ static func _poles_and_wires(st: SurfaceTool) -> void:
 	var tops: Array = []
 	var z := Route.START_Z - 20.0
 	while z > Route.END_Z + 20.0:
-		var base := Route.point(z) + Route.right(z) * 8.5
+		var base := Route.point(z) + Route.right(z) * (26. if z>=530. else 8.5)
 		base.y = _ground(base.x, base.z) - 0.3
 		Solids.add(base.x, base.z, 0.3)
 		var basis := Basis.looking_at(Route.forward(z), Vector3.UP)
@@ -124,6 +124,7 @@ static func _rocks_and_mesas(st: SurfaceTool) -> void:
 		var s := rng.randf_range(0.6, 3.2)
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25))
 		b = b * Basis.from_scale(Vector3(s * 1.4, s, s * 1.1))
+		if Route.on_spur(x,z,8.) or Vector2(x-Route.spur_x(610.)-7.8,z-610.).length()<6.: continue
 		var col: Color = ROCK if rng.randf() < 0.6 else ROCK_DARK
 		MeshKit.cylinder(st, Transform3D(b, Vector3(x, _ground(x, z) - s * 0.35, z)), 1.0, 0.55, 1.5, 5, col)
 		Solids.add(x, z, s * 1.2)

@@ -18,23 +18,26 @@ const ROOF := RigBuilder.ROOF_V + 0.08
 ## x right; see rig_builder.gd). The cab is reached only by taking the wheel.
 const BOXES := [
 	# Floor, rear wall, side walls, the wall between cab and cabin, the cab.
-	[-4.95, 4.7, 1.0, 1.4, -1.4, 1.4],
-	[-4.95, -4.8, 1.4, 4.0, -1.4, 1.4],
-	[-4.95, 2.5, 1.4, 4.0, -1.4, -1.24],
-	[-4.95, 2.5, 1.4, 4.0, 1.24, 1.4],
+	[-6.95, 4.7, 1.0, 1.4, -1.4, 1.4],
+	[-6.95, -6.8, 1.4, 4.0, -1.4, 1.4],
+	[-6.95, 2.5, 1.4, 4.0, -1.4, -1.24],
+	[-6.95, 2.5, 1.4, 4.0, 1.24, 1.4],
 	[2.42, 4.7, 1.4, 3.6, -1.4, 1.4],
 	# Ceiling, with the roof hatch left open, so it's also the roof deck.
-	[-4.95, -1.0, 3.98, ROOF, -1.4, 1.4],
+	[-6.95, -1.0, 3.98, ROOF, -1.4, 1.4],
 	[-0.4, 2.5, 3.98, ROOF, -1.4, 1.4],
 	[-1.0, -0.4, 3.98, ROOF, -1.4, -1.05],
 	[-1.0, -0.4, 3.98, ROOF, -0.45, 1.4],
 	# Roof railing, high enough that nobody falls off at speed.
-	[-4.95, 2.5, ROOF, ROOF + 1.25, -1.6, -1.3],
-	[-4.95, 2.5, ROOF, ROOF + 1.25, 1.3, 1.6],
+	[-6.95, 2.5, ROOF, ROOF + 1.25, -1.6, -1.3],
+	[-6.95, 2.5, ROOF, ROOF + 1.25, 1.3, 1.6],
 	[2.35, 2.6, ROOF, ROOF + 1.25, -1.6, 1.6],
-	[-5.0, -4.75, ROOF, ROOF + 1.25, -1.6, 1.6],
+	[-7.0, -6.75, ROOF, ROOF + 1.25, -1.6, 1.6],
 	# Turret base.
 	[-3.8, -2.7, ROOF, ROOF + 1.22, -0.55, 0.55],
+	# Rear lounge benches and reserved equipment rails, with a clear central aisle.
+	[-6.67,-4.87,1.4,2.36,-1.24,-.64],
+	[-6.67,-4.87,1.4,2.36,.64,1.24],
 	# Furniture: radio desk, workbench, map table, galley, bunks, crates, cans, ladder.
 	[1.95, 2.42, 1.4, 3.05, -1.24, -0.42],
 	[1.7, 2.42, 1.4, 2.34, 0.42, 1.24],
