@@ -18,7 +18,7 @@
 >
 > **What changed in v0.8:** Old Marge is no longer a camper van. She is a big cab-over expedition truck the crew lives on, and she grows: modules, decks and trailers make her bigger at every tier, up to a road-train Landship (§3.2). Threat is now a core pillar: Picker raiders, Patch creatures such as the Stilts, Seamstorms and the Authority, fought mostly from the rig (§3.5). Every marketing frame should carry a sign of danger (§3.7).
 >
-> **What changed in v0.9:** the game is **first person**, so you can do things inside the truck. You live inside Old Marge: walk the cabin while a crewmate or a co-op friend drives, work the stations (radio, map table, workbench, galley, bunks, turret), and fight off raiders who board her. The only outside camera is photo mode (§3.2.1). Phase 0 gains a first-person controller that walks the moving rig (§8.2, §11), comfort options are planned from day one (§3.2.1), and Pacific Drive becomes our closest comparable (§2.3).
+> **What changed in v0.9:** the game is **first person**, so you can do things inside the truck. You live inside Old Marge: walk the cabin while a crewmate or a co-op friend drives, work the stations (radio, map table, workbench, galley, bunks, turret), and fight off raiders who board her. The only outside camera is photo mode (§3.2.1). Phase 0 gains a first-person controller that walks the moving rig (§8.2, §11), comfort options are planned from day one (§3.2.1), and Pacific Drive becomes our closest comparable (§2.3). It also sets out how our AI use will show, and how to talk about it (§8.7).
 
 ---
 
@@ -430,7 +430,7 @@ With Claude as main developer, the engine has to be one I can work in fully from
 
 ### 8.7 How we build with Claude as main developer
 
-**What I do:** architecture and all gameplay code (vehicle, survival, rig modules, streaming, story system, netcode, UI); shaders, including the ink styles; procedural generation and tools; automated tests; the build pipeline; first drafts of dialogue and quests; Steam page copy and devlog drafts.
+**What I do:** architecture and all gameplay code (vehicle, survival, rig modules, streaming, story system, netcode, UI); shaders, including the ink styles; procedural generation and tools; automated tests; the build pipeline; dialogue and quest tooling, story-order tests and consistency checks. Whether I also draft player-facing words (dialogue, store text, devlogs) depends on the AI stance below.
 
 **What only you can do:**
 - **Play it.** Driving feel, fun and difficulty are judged by hands on a controller. Every build needs one of you playing it and telling me what's off. This is the main constraint on our speed.
@@ -448,7 +448,22 @@ With Claude as main developer, the engine has to be one I can work in fully from
 
 **Setup for the first build session:** a GitHub repository, plus a cloud environment whose setup script installs the pinned Godot version so every session can build and test. Godot 4.8 downloads and runs in this workspace, so the setup script only has to install it.
 
-**Steam AI disclosure:** Steam asks developers to disclose AI-generated content on the store page. Check the current rules for how AI-written code and AI-drafted dialogue are treated, and decide our stance early. Keep AI-generated images and voices out of the game and its marketing entirely; that is where players react most strongly.
+**AI use, and how it will show (updated v0.9).**
+
+- **Assume everyone will know.** The repo is public: every commit names Claude as co-author, and this plan says Claude is the main developer. Anyone who looks will find it in minutes, so the plan is to say it ourselves, first and plainly. The story that hurts games is "they hid it", not "they used a coding tool".
+- **What Steam asks (rules as of January 2026; recheck before submitting):** the disclosure covers AI-generated content that players see or hear, in the game or on the store page, plus anything generated live during play. AI tools used behind the scenes, such as code assistants, are outside its focus. Valve compares the answers with the build and the store page.
+- **How that applies to us:**
+  - Claude writing the code is a development tool.
+  - Our visuals are geometry and shaders built by that code, not output from an image generator. That's a grey area, so describe it plainly rather than relying on the exemption.
+  - AI-drafted dialogue, quest text, store copy or marketing text would need disclosing.
+  - AI images, voices and music are out entirely; that's where players react most strongly.
+- **Recommendation:**
+  1. **You two write the words players read:** dialogue, item text, the store page and devlogs. I build the dialogue tools, test the story in every order and check consistency, but I don't draft the prose. It costs you writing time, and it makes "every line is written by us" true. The story concepts and names in this plan started as my drafts, so rewrite them in your own words as you make them yours.
+  2. **Fill in Steam's survey exactly to match what ships.**
+  3. **Have a short, factual answer ready everywhere** (landing page FAQ, Discord, Steam page FAQ), for example: *"Two of us make Patchwork Road, with Claude, an AI coding assistant, writing most of the code. Everything you see is built from that code and our shaders. No AI-generated images, voices or music, and every line of dialogue is written by us."*
+  4. **Lead marketing with the game, not the tools.** Tell the how-it's-made story in one devlog, on our terms.
+  5. **Check each community's rules before posting.** Some subreddits and Discords restrict posts involving AI.
+- **What the visuals invite:** hard-edged, flat-coloured geometry doesn't have the tells people associate with AI images (smeared detail, garbled text, odd hands). Expect "programmer art" and "asset flip" more than "AI art", which the Phase 0 art gate already tests.
 
 ---
 
@@ -631,7 +646,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 | Seen as "Pacific Drive in Borderlands style" | High (both first-person) | High | Lead marketing with the art-shift hook, the crew living aboard, the walkable rig and the open continent |
 | Motion sickness in a moving first-person interior | Medium | High | Comfort options from day one (§3.2.1); outside playtests that check for it in Phase 0; smooth the cabin's motion relative to the road |
 | Too few wishlists | Medium | High | Hook tests before production; gates that delay rather than launch weak |
-| Backlash over AI use | Medium | Medium | Honest Steam disclosure; no AI images or voices; human-owned writing; decide early how openly to talk about it |
+| Backlash over AI use | High (the public repo shows Claude's role) | High | Say it first and plainly (§8.7); no AI images, voices or music; human-written player-facing words; an honest Steam survey; check each community's AI rules before posting |
 | Weak NPC writing | Medium | High | Character bibles; you edit every line; table reads; feedback on key scenes from playtesters and writer friends |
 | Steam Deck performance | Medium | Medium | Native Linux build; no heavy GI; Deck test builds from the demo phase on |
 | Trademark or similarity issues | Low | High | Original characters, UI and logo; no Borderlands naming in store copy; title clearance |
@@ -651,7 +666,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 7. **Tone:** warm humour with sincere stakes (recommended), or Borderlands-level irreverence?
 8. **Title:** *Patchwork Road*, or another?
 9. **Publishing:** self-publish, or pitch publishers with the vertical slice? With no art budget, a publisher or fund is the most likely way to pay for art. You keep more control and revenue by self-publishing.
-10. **AI stance (urgent, because the Steam page asks):** how openly to talk about Claude's role in devlogs and on the store page.
+10. **AI stance (urgent, because the Steam page asks):** do you two write the words players read, with Claude limited to code, tools and checks (recommended), or does Claude draft them and the store page discloses AI-assisted writing? Either way, say it first and plainly (§8.7).
 11. **Studio name (urgent):** the developer and publisher name shown on Steam.
 
 ---

@@ -30,7 +30,6 @@ const SHOTS := [
 	{"name": "05_aerial_seam", "z": -166.0, "cam": Vector3(32.0, 40.0, 38.0), "look": Vector3(0.0, 0.0, 4.0), "fov": 48.0},
 	{"name": "06_port_nowhere", "z": 120.0, "cam": Vector3(60.0, 20.0, -40.0), "look": Vector3(-110.0, 22.0, 95.0), "fov": 40.0, "pickers": false},
 	{"name": "07_rig_portrait", "z": 12.0, "cam": Vector3(-9.5, 3.0, -13.0), "look": Vector3(0.0, 3.4, 0.5), "fov": 40.0, "pickers": false},
-	# Before and after: the starting truck parked beside the grown rig.
 	# First person: you live in this truck. "frame": "body" puts the camera in the
 	# cabin's frame so it rides the suspension with you.
 	{"name": "09_fp_driver_seam", "z": -150.0, "frame": "body", "cam": Vector3(-0.55, 2.86, -3.22), "look": Vector3(-0.35, 1.5, -13.2), "fov": 72.0,
@@ -41,6 +40,7 @@ const SHOTS := [
 			"driver": "dot", "crew": "inside"},
 	{"name": "12_fp_rear_pickers", "z": -96.0, "frame": "body", "cam": Vector3(-0.05, 3.0, 2.3), "look": Vector3(0.0, 2.8, 6.0), "fov": 62.0,
 			"driver": "dot", "crew": "inside"},
+	# Before and after: the starting truck parked beside the grown rig.
 	{"name": "08_rig_growth", "z": 70.0, "cam": Vector3(-36.0, 1.6, -5.0), "look": Vector3(0.0, 4.4, -5.0), "fov": 36.0, "pickers": false,
 			"extra_rigs": [{"modules": RigBuilder.MODULES_START, "offset": Vector3(0.0, 0.0, -19.0)}]},
 ]
