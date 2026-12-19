@@ -20,9 +20,10 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 | Camera | **First person**, so the player can do things inside the truck. The only outside camera is photo mode |
 | The rig | Old Marge is a big cab-over expedition truck the crew lives on. Modules, decks and trailers make her bigger at each tier |
 | Tone of the world | Dangerous: raiders, creatures, storms. Every marketing frame shows a sign of threat |
+| AI use | Claude drafts the words players read (dialogue, store text, devlogs); the owners edit and approve every line; the Steam page discloses it (plan §8.7) |
 | Repo | **Public**, and stays public. Pushes go straight to `main`, no pull requests |
 
-**Still open** (the list is in plan §15): hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher; the AI stance (plan §8.7).
+**Still open** (the list is in plan §15): hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
 
 **What exists:** one in-engine marketing scene, plus tools that render its stills and clips without a screen. There is no playable game yet: driving and first-person walking are scripted camera paths, not controllers.
 
@@ -170,7 +171,7 @@ To inspect values such as positions or sizes, write a throwaway script that `ext
 - They are two part-time people and neither makes art. They judge feel and looks, run the Steam account and the business, and post the marketing. Claude writes the code, shaders and tools, and renders the captures.
 - Use plain language and show pictures. They review on the Claude app, often on a phone.
 - Don't re-ask a settled decision (see "Where things stand").
-- **AI use:** no AI-generated images, voices or music, in the game or in marketing. Whether Claude drafts player-facing words (dialogue, store text, devlogs) depends on the AI stance in plan §8.7. Until the owners decide, give them structure, data and checks, and leave the wording to them.
+- **AI use:** Claude drafts the words players read (dialogue, store text, devlogs). Every line goes to the owners to edit and approve before it ships, and Steam's AI survey must match what ships (plan §8.7). No AI-generated images, voices or music, in the game or in marketing.
 
 ### Next up
 
@@ -178,7 +179,7 @@ From the sprint, in order (details in [MARKETING_SPRINT.md](docs/MARKETING_SPRIN
 
 1. The logo and capsule art, composed in-engine.
 2. The 20–30 s teaser and the GIFs.
-3. A draft structure for the Steam page and the Early Access answers.
+3. Drafts of the Steam page text and the Early Access answers.
 4. The landing page and press kit, on GitHub Pages.
 5. The Discord layout, the January posting calendar and devlog #1.
 

@@ -20,7 +20,7 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 | 2 | 3–5 GIFs and clips (5–10 s) and one 20–30 s teaser | Claude captures; you pick and edit | Scripted camera shots. First-person gameplay views lead; exterior shots count as photo mode |
 | 3 | 6–8 screenshots (1920×1080) | Claude renders; you choose | |
 | 4 | Logo, plus capsule art in every Steam size | Claude composes in-engine; the art director directs | Open-licence (OFL) font |
-| 5 | **Steam page:** short and long description, tags, Early Access answers, AI disclosure, capsules, screenshots | Claude drafts the structure, tags and facts; the wording is yours if you take the recommended AI stance (GAME_PLAN §8.7); you enter and submit | Needs your Steamworks account |
+| 5 | **Steam page:** short and long description, tags, Early Access answers, AI disclosure, capsules, screenshots | Claude drafts (disclosed as AI-assisted, GAME_PLAN §8.7); you edit, enter and submit | Needs your Steamworks account |
 | 6 | Landing page with press kit | Claude | Links to Steam, Discord and socials. Free hosting through GitHub Pages from this public repo |
 | 7 | Discord server and social handles | You | I draft the channel layout, rules, welcome text and bios |
 | 8 | January posting calendar, devlog #1 and the first hook-test posts | Claude drafts; you post | |
@@ -44,7 +44,7 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 | 5–6 | Tue 22 – Wed 23 Dec | Frostwood ink style; the Seam transition; upward snow; cruise ship and billboards | Feedback; confirm the title and studio name; decide the AI-disclosure stance |
 | 7–9 | Thu 24 – Sat 26 Dec | Light holiday days: capture tooling, scripted camera shots, polish | Optional: react to the clips |
 | 10–11 | Sun 27 – Mon 28 Dec | Key-art scene; logo; capsule sizes; screenshots | **Longer session:** pick shots, approve the capsule |
-| 12 | Tue 29 Dec | Teaser and GIFs cut; Steam page structure, tags and Early Access facts, with the wording set by the AI stance | **Longer session:** choose the final clips; enter the Steam page |
+| 12 | Tue 29 Dec | Teaser and GIFs cut; Steam page copy and Early Access answers drafted | **Longer session:** choose the final clips; enter the Steam page |
 | 13 | Wed 30 Dec | Landing page and press kit live | **Submit the Steam page for Valve's review** |
 | 14 | Thu 31 Dec | January calendar; devlog #1; first posts drafted; Discord welcome text | Review and schedule |
 | 15 | Fri 1 – Sat 2 Jan | Fixes | **Go:** the Screenshot Saturday post; open the Discord and the landing page. The Steam page goes live as soon as Valve approves it |
@@ -57,11 +57,11 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 | The first visuals don't land | That's the Phase 0 art gate giving an early answer, which is the point of testing hooks. Compare against baseline posts and adjust the style |
 | Holiday engagement is uneven | 2 Jan starts the rhythm; a second, stronger push in mid-January |
 | Sprint scope creep | Only the hook scene gets built. No survival systems, crew or story in these 15 days |
-| Your time over the holidays | Most building is mine. Your essential steps: the Steamworks sign-up, title and studio name, the AI stance, and the two longer sessions |
+| Your time over the holidays | Most building is mine. Your essential steps: the Steamworks sign-up, title and studio name, and the two longer sessions |
 
 ## Decisions needed in the first days
 
 1. **Title:** is "Patchwork Road" free on Steam, in trademarks and as a domain and handles?
 2. **Studio name:** the developer and publisher name on the Steam page.
-3. **AI stance:** who writes the words players read (dialogue, store page, devlogs), and the short answer we give when asked. The repo is public, so assume people will know. Steam's survey covers AI content players see, not coding tools (see GAME_PLAN §8.7).
+3. ~~**AI stance**~~ **Decided:** Claude drafts the words players read, you edit and approve them, and the Steam page discloses it (GAME_PLAN §8.7).
 4. **Art director:** which of you directs the look and approves the capsule.

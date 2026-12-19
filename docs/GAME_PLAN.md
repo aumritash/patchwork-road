@@ -1,6 +1,6 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.9 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.10 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
 > **How to read this:** everything here is a proposal. Items marked **[Decision]** need your call before production starts; they are collected in §15. Story names, characters and places are placeholders you can rewrite.
 >
@@ -19,6 +19,8 @@
 > **What changed in v0.8:** Old Marge is no longer a camper van. She is a big cab-over expedition truck the crew lives on, and she grows: modules, decks and trailers make her bigger at every tier, up to a road-train Landship (§3.2). Threat is now a core pillar: Picker raiders, Patch creatures such as the Stilts, Seamstorms and the Authority, fought mostly from the rig (§3.5). Every marketing frame should carry a sign of danger (§3.7).
 >
 > **What changed in v0.9:** the game is **first person**, so you can do things inside the truck. You live inside Old Marge: walk the cabin while a crewmate or a co-op friend drives, work the stations (radio, map table, workbench, galley, bunks, turret), and fight off raiders who board her. The only outside camera is photo mode (§3.2.1). Phase 0 gains a first-person controller that walks the moving rig (§8.2, §11), comfort options are planned from day one (§3.2.1), and Pacific Drive becomes our closest comparable (§2.3). It also sets out how our AI use will show, and how to talk about it (§8.7).
+>
+> **What changed in v0.10:** you chose to have Claude draft the words players read (dialogue, quest text, the store page, devlogs), with you two editing and approving every line. The Steam page discloses this. There are still no AI-generated images, voices or music. §8.7 has draft wording for Steam's disclosure and a short public answer.
 
 ---
 
@@ -430,7 +432,7 @@ With Claude as main developer, the engine has to be one I can work in fully from
 
 ### 8.7 How we build with Claude as main developer
 
-**What I do:** architecture and all gameplay code (vehicle, survival, rig modules, streaming, story system, netcode, UI); shaders, including the ink styles; procedural generation and tools; automated tests; the build pipeline; dialogue and quest tooling, story-order tests and consistency checks. Whether I also draft player-facing words (dialogue, store text, devlogs) depends on the AI stance below.
+**What I do:** architecture and all gameplay code (vehicle, survival, rig modules, streaming, story system, netcode, UI); shaders, including the ink styles; procedural generation and tools; automated tests; the build pipeline; first drafts of dialogue, quests, store text and devlogs, which you edit and approve (disclosed on Steam, see below); dialogue and quest tooling, story-order tests and consistency checks.
 
 **What only you can do:**
 - **Play it.** Driving feel, fun and difficulty are judged by hands on a controller. Every build needs one of you playing it and telling me what's off. This is the main constraint on our speed.
@@ -448,21 +450,24 @@ With Claude as main developer, the engine has to be one I can work in fully from
 
 **Setup for the first build session:** a GitHub repository, plus a cloud environment whose setup script installs the pinned Godot version so every session can build and test. Godot 4.8 downloads and runs in this workspace, so the setup script only has to install it.
 
-**AI use, and how it will show (updated v0.9).**
+**AI use, and how it will show (decided in v0.10).**
 
-- **Assume everyone will know.** The repo is public: every commit names Claude as co-author, and this plan says Claude is the main developer. Anyone who looks will find it in minutes, so the plan is to say it ourselves, first and plainly. The story that hurts games is "they hid it", not "they used a coding tool".
+- **Your decision:** Claude drafts the words players read: dialogue, quest and item text, the store page and devlogs. You two edit and approve every line before it ships, and the Steam page discloses it.
+- **Assume everyone will know.** The repo is public: every commit names Claude as co-author, and this plan says Claude is the main developer. Anyone who looks will find it in minutes, so we say it ourselves, first and plainly. The story that hurts games is "they hid it", not "they used AI tools".
 - **What Steam asks (rules as of January 2026; recheck before submitting):** the disclosure covers AI-generated content that players see or hear, in the game or on the store page, plus anything generated live during play. AI tools used behind the scenes, such as code assistants, are outside its focus. Valve compares the answers with the build and the store page.
 - **How that applies to us:**
-  - Claude writing the code is a development tool.
-  - Our visuals are geometry and shaders built by that code, not output from an image generator. That's a grey area, so describe it plainly rather than relying on the exemption.
-  - AI-drafted dialogue, quest text, store copy or marketing text would need disclosing.
-  - AI images, voices and music are out entirely; that's where players react most strongly.
-- **Recommendation:**
-  1. **You two write the words players read:** dialogue, item text, the store page and devlogs. I build the dialogue tools, test the story in every order and check consistency, but I don't draft the prose. It costs you writing time, and it makes "every line is written by us" true. The story concepts and names in this plan started as my drafts, so rewrite them in your own words as you make them yours.
-  2. **Fill in Steam's survey exactly to match what ships.**
-  3. **Have a short, factual answer ready everywhere** (landing page FAQ, Discord, Steam page FAQ), for example: *"Two of us make Patchwork Road, with Claude, an AI coding assistant, writing most of the code. Everything you see is built from that code and our shaders. No AI-generated images, voices or music, and every line of dialogue is written by us."*
-  4. **Lead marketing with the game, not the tools.** Tell the how-it's-made story in one devlog, on our terms.
-  5. **Check each community's rules before posting.** Some subreddits and Discords restrict posts involving AI.
+  - The AI-drafted dialogue, quest text, store text and devlogs need disclosing, and we disclose them.
+  - Claude writing the code is a development tool, but we mention it anyway.
+  - Our visuals are geometry and shaders built by that code, not output from an image generator. That's a grey area, so we describe it plainly rather than relying on the exemption.
+- **The rules we keep:**
+  1. **No AI-generated images, voices or music,** in the game or in marketing.
+  2. **One of you edits and approves every line** before it ships. You own each character's voice; I keep a voice sheet per character so drafts stay consistent.
+  3. **Steam's survey matches what ships,** and we update it whenever that changes.
+  4. **One short answer, ready everywhere:** the landing page FAQ, Discord and the Steam page FAQ.
+  5. **Lead marketing with the game, not the tools.** Tell the how-it's-made story in one devlog, on our terms.
+  6. **Check each community's rules before posting.** Some subreddits and Discords restrict posts involving AI.
+- **Draft wording for Steam's disclosure (content made during development):** *"Dialogue, quest text and store text are drafted with Claude, an AI model made by Anthropic, then edited and approved by our two-person team. Claude also writes most of the game's code, and the game's visuals are geometry and shaders built by that code. The game contains no AI-generated images, voices or music, and it generates no AI content while you play."*
+- **Our short public answer:** *"Two of us make Patchwork Road with Claude, an AI model. Claude writes most of the code and drafts the dialogue and store text, which we edit and approve. Everything you see is built from that code and our shaders. No AI-generated images, voices or music."*
 - **What the visuals invite:** hard-edged, flat-coloured geometry doesn't have the tells people associate with AI images (smeared detail, garbled text, odd hands). Expect "programmer art" and "asset flip" more than "AI art", which the Phase 0 art gate already tests.
 
 ---
@@ -646,7 +651,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 | Seen as "Pacific Drive in Borderlands style" | High (both first-person) | High | Lead marketing with the art-shift hook, the crew living aboard, the walkable rig and the open continent |
 | Motion sickness in a moving first-person interior | Medium | High | Comfort options from day one (§3.2.1); outside playtests that check for it in Phase 0; smooth the cabin's motion relative to the road |
 | Too few wishlists | Medium | High | Hook tests before production; gates that delay rather than launch weak |
-| Backlash over AI use | High (the public repo shows Claude's role) | High | Say it first and plainly (§8.7); no AI images, voices or music; human-written player-facing words; an honest Steam survey; check each community's AI rules before posting |
+| Backlash over AI use | High (the public repo shows Claude's role) | High | Say it first and plainly (§8.7); disclose the AI-drafted writing on Steam; one of you edits every line; no AI images, voices or music; check each community's AI rules before posting |
 | Weak NPC writing | Medium | High | Character bibles; you edit every line; table reads; feedback on key scenes from playtesters and writer friends |
 | Steam Deck performance | Medium | Medium | Native Linux build; no heavy GI; Deck test builds from the demo phase on |
 | Trademark or similarity issues | Low | High | Original characters, UI and logo; no Borderlands naming in store copy; title clearance |
@@ -655,7 +660,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 
 ## 15. Open decisions for you
 
-**Answered so far:** two people plus Claude as main developer → Godot 4 · neither of you makes art → shader-driven, code-built, free assets · no art budget → zero-cash plan · part-time → Early Access with a roadmap sized for part-time hours (your call over a smaller standalone game) · first person, so you can do things inside the truck (v0.9).
+**Answered so far:** two people plus Claude as main developer → Godot 4 · neither of you makes art → shader-driven, code-built, free assets · no art budget → zero-cash plan · part-time → Early Access with a roadmap sized for part-time hours (your call over a smaller standalone game) · first person, so you can do things inside the truck (v0.9) · Claude drafts the words players read, you edit them, and the Steam page discloses it (v0.10).
 
 1. ~~**Release model**~~ **Answered:** Early Access.
 2. **Hours:** roughly how many hours a week can each of you give? The dates assume 15–20 each.
@@ -666,7 +671,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 7. **Tone:** warm humour with sincere stakes (recommended), or Borderlands-level irreverence?
 8. **Title:** *Patchwork Road*, or another?
 9. **Publishing:** self-publish, or pitch publishers with the vertical slice? With no art budget, a publisher or fund is the most likely way to pay for art. You keep more control and revenue by self-publishing.
-10. **AI stance (urgent, because the Steam page asks):** do you two write the words players read, with Claude limited to code, tools and checks (recommended), or does Claude draft them and the store page discloses AI-assisted writing? Either way, say it first and plainly (§8.7).
+10. ~~**AI stance**~~ **Answered:** Claude drafts the words players read; you edit and approve every line; the Steam page discloses it; no AI images, voices or music (§8.7).
 11. **Studio name (urgent):** the developer and publisher name shown on Steam.
 
 ---
