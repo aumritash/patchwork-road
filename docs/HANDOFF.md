@@ -148,7 +148,7 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 
 ## 6. Log
 
-19 Dec 2026, merged by Claude. Codex's 0.5 branch (`kettle-run-v05`, b05e23c) merged into `main` with Claude's night-test change (the `night` plan now watches the Stilts from the roof). Checked in a Linux cloud container: both smoke tests, all 11 bot routes with 0 failures, and the exported Linux build plays the whole `story` route (95 MB, up from 31 MB with the audio). Pushes to `main` resume.
+19 Dec 2026, merged by Claude. Codex's 0.5 branch (`kettle-run-v05`, b05e23c) merged into `main` with Claude's night-test change (the `night` plan now watches the Stilts from the roof). Checked in a Linux cloud container: both smoke tests, all 11 bot routes with 0 failures, and the exported Linux build plays the whole `story` route (95 MB, up from 31 MB with the audio). Pushes to `main` resume. The owners confirmed in chat the same day that the AI voices are temporary; they replace them with human recordings before anything goes public. The repo is public, so the voices are visible to anyone, and the CI builds on `main` include them.
 
 19 Dec 2026, candidate 0.5. Integrated the playtest work with upstream 8a85071. Rebuilt three close-up actors, rewrote the two encounters and the Stilt warning, synchronized voice completion, added 46 destructible props and retained the upstream export workflow. See [V05.md](V05.md) for what changed and what remains unverified.
 
