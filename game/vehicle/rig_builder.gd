@@ -117,6 +117,9 @@ static func build(modules: Array = MODULES_HERO) -> Node3D:
 		pointer.position = Vector3((i-1)*.195,0,.081)
 		dials.add_child(pointer)
 	body.add_child(preload("res://assets/models/marge_armour.glb").instantiate())
+	var guard := preload("res://assets/models/front_guard.glb").instantiate()
+	guard.name = "FrontGuard"
+	body.add_child(guard)
 	body.add_child(_node("Glow", MeshKit.finish(glow, MeshKit.glow())))
 	var n := 0
 	for u in AXLES:

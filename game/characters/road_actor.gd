@@ -60,9 +60,10 @@ func _init(who: String, stance: String) -> void:
 		var h := hip+Vector3(.122*side,0,0)
 		var k := h+Vector3(side*.022,.01,-.4) if seated else h+Vector3(.04*side,-.41,-.05)
 		var foot := k+Vector3(.01*side,-.35,-.14 if seated else .05*side)
-		Kit.limb(st,h,k,.122,.092,9,pants)
-		Kit.limb(st,k,foot,.097,.068,9,pants)
-		oval(st,k,Vector3(.094,.1,.094),pants)
+		fabric(st,h,k,[[0,.122,0,.1],[.25,.127,.02,0],[.68,.103,.03,0],[.79,.109,.035,.03],[.85,.096,.04,.22],[1,.096,0,.06]],pants,side)
+		fabric(st,k,foot,[[0,.096,0,0],[.14,.1,.03,.08],[.2,.09,.03,.2],[.39,.093,.02,0],[.58,.077,.02,.1],[.67,.089,.02,0],[.78,.067,0,.18],[1,.058,0,.1]],pants,side)
+		oval(st,k,Vector3(.096,.102,.097),pants)
+		oval(st,k+Vector3(0,.003,-.072),Vector3(.075,.087,.037),pants.lightened(.12))
 		Kit.limb(st,foot,foot+Vector3.UP*.16,.083,.089,9,INK)
 		oval(st,foot+Vector3(0,-.035,-.05),Vector3(.093,.079,.166),INK)
 		Kit.limb(st,foot+Vector3.UP*.13,foot+Vector3.UP*.155,.091,.091,9,trim)
@@ -76,11 +77,19 @@ func _init(who: String, stance: String) -> void:
 	if w:
 		# Faded striped apron with a little enamel name badge.
 		loft(st,[[-.172,.244,.204,0],[.045,.251,.187,0],[.2,.282,.222,-.018],[.32,.273,.194,-.01]],Color("924539"))
-		oval(st,Vector3(.129,.395,-.144),Vector3(.068,.032,.014),trim)
+		loft(st,[[.282,.273,.198,-.022],[.302,.281,.212,-.014],[.316,.277,.203,-.015]],trim.darkened(.22))
+		for s in [-1,1]:
+			Kit.limb(st,Vector3(.018*s,.325,-.205),Vector3(.156*s,.365,-.15),.005,.013,6,coat.darkened(.18))
+		oval(st,Vector3(.104,.394,-.163),Vector3(.062,.03,.014),trim)
+		oval(st,Vector3(.104,.394,-.17),Vector3(.05,.019,.01),LINEN)
 	else:
 		Kit.beam(st,Vector3(0,.06,-.181),Vector3(0,.451,-.161),.015,INK)
 		Kit.beam(st,Vector3(.18,.475,-.127),Vector3(-.16,.02,-.165),.046,Color("63383a"))
 		oval(st,Vector3(-.126,.095,-.171),Vector3(.092,.079,.04),INK)
+		for s in [-1,1]:
+			for i in 3:
+				var hem := Vector3(.035*s,.22+i*.047,-.167)
+				Kit.limb(st,hem,hem+Vector3(.145*s,.038,.044),.004,.014,6,coat.darkened(.16))
 		if kid:
 			oval(st,Vector3(0,.465,.127),Vector3(.227,.122,.138),coat)
 	mount(spine,st)
@@ -128,24 +137,68 @@ func _init(who: String, stance: String) -> void:
 			wrist = Vector3(-.051*side,-.24 if pose=="sit" else .009,-.35)
 		oval_arm(arm,elbow,wrist,coat,trim,skin)
 
+# Rings run along the bone. Offset each compressed seam around the joint
+# so cloth gathers diagonally on the inside of the bend.
+func fabric(st: SurfaceTool, start: Vector3, end: Vector3, rings: Array, dye: Color, side: float) -> void:
+	var axis := (end-start).normalized()
+	var u := axis.cross(Vector3.RIGHT).normalized()
+	var v := u.cross(axis)
+	var prev := PackedVector3Array()
+	for row: Array in rings:
+		var ring := PackedVector3Array()
+		for i in 16:
+			var a := TAU*i/16.
+			var radial := u*cos(a)+v*sin(a)*.93
+			var pleat := sin(5*a+row[0]*4.)*.003 + sin(3*a)*.002
+			var along: float = row[0]+row[2]*sin(a+row[0]*5.)*side
+			ring.append(start.lerp(end,along)+radial*(row[1]+pleat))
+		if not prev.is_empty():
+			for i in 16:
+				var j := (i+1)%16
+				var normal := (ring[i]+ring[j])*.5-start
+				normal -= axis*normal.dot(axis)
+				Kit.quad(st,prev[i],prev[j],ring[j],ring[i],dye.darkened(row[3]),normal.normalized())
+		prev = ring
+
+
 func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Color, skin: Color) -> void:
 	var st := Kit.begin()
-	oval(st,Vector3.ZERO,Vector3(.092,.093,.093),coat)
-	Kit.limb(st,Vector3.ZERO,elbow,.094,.071,9,coat)
-	oval(st,elbow,Vector3(.072,.072,.072),coat)
-	Kit.limb(st,elbow,wrist,.074,.056,9,coat)
-	Kit.limb(st,wrist.lerp(elbow,.18),wrist,.064,.06,9,trim)
+	var side := signf(arm.position.x)
+	oval(st,Vector3.ZERO,Vector3(.091,.088,.099),coat)
+	fabric(st,Vector3.ZERO,elbow,[
+		[0,.091,0,0],[.16,.098,.01,.04],[.23,.087,.024,.14],[.33,.091,.02,0],
+		[.62,.079,.054,.04],[.71,.085,.055,0],[.77,.073,.04,.22],[.88,.082,.043,.04],[1,.073,0,.14]
+	],coat,side)
+	oval(st,elbow,Vector3(.078,.077,.078),coat.darkened(.12))
+	oval(st,elbow+Vector3(.058*side,0,.019),Vector3(.024,.064,.055),trim.darkened(.23))
+	fabric(st,elbow,wrist,[
+		[0,.074,0,.1],[.07,.083,.04,.03],[.13,.071,.04,.24],[.22,.082,.05,.02],
+		[.41,.076,.03,.06],[.57,.067,.04,.13],[.66,.073,.035,0],[.75,.061,.04,.23],[.84,.066,0,.04]
+	],coat,side)
+	Kit.limb(st,wrist.lerp(elbow,.21),wrist,.069,.055,14,trim)
+	Kit.limb(st,wrist.lerp(elbow,.19),wrist.lerp(elbow,.15),.07,.069,14,trim.lightened(.23))
 	var axis := (wrist-elbow).normalized()
 	var across := Vector3.RIGHT.cross(axis).normalized()
-	var palm := wrist+axis*.04
-	oval(st,palm,Vector3(.039,.05,.045),skin)
+	var inward := axis.cross(across)*-side
+	oval(st,wrist.lerp(elbow,.11)-inward*.062,Vector3.ONE*.011,GOLD)
+	var palm := wrist+axis*.052
+	Kit.limb(st,wrist,palm,.032,.04,12,skin)
+	var basis := Basis(across,axis.cross(across),axis)
+	Kit.box(st,Transform3D(basis,palm),Vector3(.076,.042,.063),skin)
 	for i in 4:
-		var base := palm+across*(i-1.5)*.019+axis*.022
-		var tip := base+axis*(.058-.009*absf(i-1.4))
-		Kit.limb(st,base,tip,.013,.009,7,skin)
-		Kit.limb(st,tip,tip-Vector3.RIGHT*signf(arm.position.x)*.019+axis*.017,.009,.007,7,skin)
-	Kit.limb(st,palm-across*.026,palm-across*.055+axis*.035,.019,.012,8,skin)
+		var root := palm+across*(i-1.5)*.019+axis*.026
+		var length: float = [.069,.078,.073,.056][i]
+		var knuckle := root+axis*length*.49+inward*(.005+i*.002)
+		var tip := knuckle+axis*length*.32+inward*length*.30
+		oval(st,root,Vector3.ONE*.013,skin)
+		Kit.limb(st,root,knuckle,.011,.01,8,skin)
+		Kit.limb(st,knuckle,tip,.01,.009,8,skin)
+		Kit.limb(st,tip,tip+inward*.017+axis*.005,.009,.006,8,skin.darkened(.09))
+	var thumb := palm-across*.048+inward*.012
+	Kit.limb(st,wrist+axis*.025,thumb,.024,.015,9,skin)
+	Kit.limb(st,thumb,thumb+axis*.036+inward*.018,.016,.011,9,skin)
 	mount(arm,st)
+
 
 func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
 	clock += dt

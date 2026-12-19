@@ -72,11 +72,40 @@ var _spin := 0.0
 var _clock := 0.0
 
 
+var guard: Node3D
+var bent_guard: Node3D
+var cracked_glass: Node3D
+var exhaust_leak: CPUParticles3D
+
+
+func _show_damage(remaining: float) -> void:
+	cracked_glass.visible = remaining <= 85.0
+	bent_guard.visible = remaining <= 60.0
+	guard.visible = not bent_guard.visible
+	exhaust_leak.emitting = remaining <= 30.0
+	exhaust_leak.visible = exhaust_leak.emitting
+
+
+func _fit_damage() -> void:
+	guard = body.get_node("FrontGuard")
+	bent_guard = preload("res://assets/models/bent_guard.glb").instantiate()
+	cracked_glass = preload("res://assets/models/star_crack.glb").instantiate()
+	exhaust_leak = preload("res://game/world/threats.gd").make_puffs(Color("554a40"),.41,2.3,1.28,18)
+	exhaust_leak.position = Vector3(1.22,2.2,-4.12)
+	exhaust_leak.local_coords = true
+	exhaust_leak.gravity = Vector3(.72,.58,1.3)
+	for piece in [bent_guard,cracked_glass,exhaust_leak]:
+		body.add_child(piece)
+	hull_changed.connect(_show_damage)
+	_show_damage(hull)
+
+
 func _ready() -> void:
 	model = RigBuilder.build(MODULES)
 	model.name = "Model"
 	add_child(model)
 	body = model.get_node("Body")
+	_fit_damage()
 	steering = body.get_node("Steering")
 	hands = body.get_node("FPArms")
 	for pointer in body.get_node("Dials").get_children():

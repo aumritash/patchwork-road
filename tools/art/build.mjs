@@ -146,9 +146,6 @@ for(const s of sides){
   for(const q of sides)plate(black,[s*1.33,3.76,z+q*.48],[.146,.255,.075],.012)
  }
 }
-plate(oil,[0,1.065,-4.83],[2.65,.357,.32],.06)
-repeat(11,i=>plate(i%2?black:brass,[-1.1+i*.22,1.07,-4.996],[.173,.255,.02],0,[0,0,-.29]))
-rod(steel,[-1.32,1.39,-4.89],[1.32,1.39,-4.89],.054)
 // Canvas baggage with broad cinch straps. Keep the playable deck open.
 for(const s of sides){
  for(let j=0;j<3;j++){
@@ -510,3 +507,119 @@ for(let j=0;j<3;j++)repeat(8-j*2,i=>{
  rod(j===1?salt:red,point(i),point(i+1),.128-i*.013,.115-i*.013,4)
 })
 await save('water_tower')
+
+plate(oil,[0,1.065,-4.83],[2.65,.357,.32],.06)
+repeat(11,i=>plate(i%2?black:brass,[-1.1+i*.22,1.07,-4.996],[.173,.255,.02],0,[0,0,-.29]))
+rod(steel,[-1.32,1.39,-4.89],[1.32,1.39,-4.89],.054)
+await save('front_guard')
+// Crumpled bumper. The broken end folds down around the passenger tow point.
+plate(oil,[-.39,1.065,-4.83],[1.87,.357,.32],.058)
+group([.53,1.065,-4.83],[0,-.24,-.39],()=>{
+ plate(steel,[.41,0,0],[.83,.35,.3],.044)
+ for(let i=0;i<3;i++)plate(i%2?black:rust,[.145+.215*i,0,-.158],[.171,.25,.03],0,[0,0,-.31])
+})
+repeat(8,i=>plate(i%2?black:brass,[-1.1+i*.22,1.07,-4.996],[.173,.255,.02],0,[0,0,-.29]))
+pipe(steel,[[-1.32,1.39,-4.89],[.32,1.39,-4.89],[.65,1.33,-4.84],[1.3,1.12,-4.68]],.052)
+pipe(black,[[.51,1.01,-4.79],[.71,.51,-4.89],[.87,.65,-4.76],[1.07,.94,-4.62]],.024)
+for(const s of sides)repeat(5,i=>{
+ const z=-4.04+i*.155
+ rod(i%2?rust:edge,[1.306*s,1.52+i*.055,z],[1.306*s,1.6+i*.055,z+.35],.021,.002,5)
+})
+repeat(7,i=>rod(i%2?steel:rust,[.34+i*.037,.94,-5.01],[.45+i*.025,1.2,-5.015],.016,.002,4))
+await save('bent_guard')
+// Impact in the top corner of the driver's pane. Keep the sightline open.
+function glass(x,y){return [x,2.25+y,-4.6+y*.18/1.05]}
+repeat(11,(i,a)=>{
+ const pt=(r,t)=>glass(-.935+r*C(t),.827+r*S(t))
+ const a1=a+.17*S(i*12),length=i===7?.25:i===10?.225:.077+.027*C(i*5)
+ const tint=i%3?0xa9ac9c:0x514744
+ rod(tint,pt(.003,a),pt(.043,a1),.0028,.0018,5)
+ rod(tint,pt(.043,a1),pt(length,a),.0019,.0006,5)
+ if(i%3)rod(edge,pt(.043,a1),pt(.042,a+P*2/11),.0011,.0007,4)
+})
+await save('star_crack')
+// A roadside court built from former ferry cabins. +Z is the porch.
+const chalk=0xc4a475,blue=0x326260,tar=0x30292a
+for(let i=0;i<3;i++)group([(i-1)*4.2,0,0],[0,0,0],()=>{
+ plate(i===1?0xa78059:chalk,[0,.86,0],[4.19,4.62,4.25])
+ plate(blue,[0,.23,2.14],[4.19,1.12,.07])
+ plate(tar,[-1.22,1.44,2.16],[1.16,2.39,.13])
+ if(i!==1){
+  plate(i?oxide:blue,[-1.22,1.39,2.235],[.996,2.27,.047])
+  disc(brass,-.88,1.41,2.26,.055,.066)
+ }
+ plate(steel,[.69,1.78,2.16],[2.04,1.51,.13])
+ plate(black,[.69,1.78,2.24],[1.91,1.38,.04])
+ repeat(3,k=>plate(0x43504d,[.06+k*.63,1.8,2.269],[.57,1.31,.02]))
+ for(const s of sides){
+  plate(s>0?0x68432d:0x885334,[.69,1.74+s*.18,2.32+s*.028],[2.31,.19,.052],0,[0,0,s*(.24+i*.11)])
+  for(const j of sides)disc(steel,.69+j*.96,1.74+s*.18+j*s*(.24+i*.11),2.38,.026,.018,6)
+ }
+ // A rusted window unit, cracked door numbers and old enamel conduit.
+ plate(oxide,[.87,.94,2.4],[1.09,.42,.51],.04)
+ plate(edge,[.87,.94,2.667],[.96,.34,.04])
+ repeat(5,k=>plate(black,[.87,.817+.059*k,2.695],[.83,.032,.04],0,[.43,0,0]))
+ pipe(steel,[[1.39,1,2.45],[1.72,.88,2.24],[1.72,2.84,2.24],[1.3,2.88,2.24]],.027)
+ disc(blue,-1.22,2.76,2.14,.161,.04)
+ repeat(i+1,k=>plate(chalk,[-1.22-.043*i+.086*k,2.76,2.185],[.034,.15,.023]))
+ for(const x of [-1.93,1.96]){
+  rod(oxide,[x,.1,2.14],[x,3.02,2.14],.059)
+  repeat(3,k=>plate(rust,[x+.08*k,2.99-.067*k,2.146],[.05,.5-.11*k,.015]))
+ }
+ if(i===1){
+  for(const s of sides)plate(0x775039,[-1.22,1.5,2.277+.035*s],[1.63,.176,.048],0,[0,0,.65*s])
+  group([.69,.52,2.99],[0,-.21,.11],()=>{
+   plate(0x673723,[0,0,0],[1.28,.76,.39],.093)
+   for(const x of [-.43,.43])plate(steel,[x,0,0],[.086,.78,.404],.025)
+   pipe(tar,[[-.175,.37,0],[-.14,.49,0],[.14,.49,0],[.175,.37,0]],.029)
+  })
+ }
+ plate(oxide,[0,3.18,.47],[4.2,.17,5.84])
+ repeat(14,k=>{
+  if(i===2&&k>5&&k<12)return
+  plate(k%4?steel:rust,[-1.95+.3*k,3.29,.43],[.295,.075,5.88],0,[0,0,.13])
+ })
+ rod(oxide,[-1.93,-.4,3.17],[-1.93,3.18,3.17],.083)
+ plate(blue,[0,3.04,3.37],[4.2,.32,.11])
+ plate(chalk,[0,2.95,3.44],[4.2,.054,.028])
+ repeat(3,k=>plate(steel,[-1.22,.21+k*.12,2.86],[1.5,.16,1.18-k*.34]))
+})
+rod(oxide,[6.12,-.5,3.17],[6.12,3.18,3.17],.083)
+for(const x of [-5.95,5.95])rod(steel,[x,3.1,0],[x,4.12,0],.105)
+pipe(tar,[[-5.95,4.12,0],[-1,3.47,.3],[5.95,4.12,0]],.023)
+for(let i=0;i<3;i++)plate(0x79523a,[5.01,2.99-i*.33,2.83],[.31,.14,3.1],0,[-.53,.17*i,0])
+await save('motor_court')
+// Enamel marquee on a skewed steel mast with dead bulb sockets.
+rod(blue,[0,-1.7,-.18],[.47,8.2,-.18],.22,.16)
+for(const y of [1,1.3,2.7,2.85])rod(oxide,[.056*y,y,-.18],[.056*y,y+.1,-.18],.236)
+group([.33,5.42,0],[0,0,-.085],()=>{
+ plate(chalk,[0,0,0],[5.67,1.98,.37],.16)
+ plate(oxide,[0,0,.2],[5.38,1.73,.14],.064)
+ for(const s of sides)repeat(16,i=>disc(i%5===2?black:brass,-2.44+i*.326,.748*s,.27,.047,.052,7))
+ plate(tar,[0,-1.61,0],[3.9,.87,.28],.06)
+ for(const x of [-1.55,1.55])rod(steel,[x,-.9,0],[x,-1.4,0],.042)
+})
+disc(blue,.4,7.23,0,.94,.24)
+rim(chalk,[.4,7.23,.25],.822,.049)
+repeat(8,(i,a)=>rod(brass,[.4,7.23,.28],[.4+C(a)*(i%2?.4:.72),7.23+S(a)*(i%2?.4:.72),.28],.104,.012,6))
+await save('motel_sign')
+// Last ferry departure booth, still sealed behind a rolling steel shutter.
+plate(blue,[0,1.,0],[3.91,4.4,2.38])
+plate(oxide,[0,3.32,0],[4.85,.27,3.44])
+plate(chalk,[0,3.46,0],[4.96,.057,3.52])
+plate(black,[0,1.93,1.21],[2.91,1.63,.18])
+repeat(14,i=>plate(i%4?steel:0x6e5741,[0,1.26+i*.11,1.33],[2.81,.097,.07],0,[.23,0,0]))
+plate(edge,[0,1.07,1.57],[3.43,.13,.81])
+plate(oxide,[0,2.98,1.28],[3.52,.52,.175])
+for(const s of sides){
+ rod(steel,[s*1.85,-1,1.68],[s*1.85,3.26,1.68],.073)
+ plate(black,[s*1.96,1.94,.05],[.052,1.34,1.36])
+ repeat(6,k=>rod(steel,[s*2.,1.23,.62-.232*k],[s*2.,2.65,.62-.232*k],.025))
+}
+for(let i=0;i<2;i++){
+ const x=.61+i*.33
+ rod(steel,[x,3.4,0],[x,5.7-i*.37,0],.042)
+ repeat(4,k=>rod(black,[x-.46,5.71-i*.37-.22*k,0],[x+.46,5.71-i*.37-.22*k,0],.018))
+}
+plate(tar,[0,1.97,1.39],[2.13,.62,.089],.04,[0,0,.096])
+await save('ticket_office')

@@ -75,4 +75,64 @@ static func build() -> MeshInstance3D:
 		for z in [-2.0,0.0,2.0]:
 			var pos := tower.transform*Vector3(x,0,z)
 			Solids.add(pos.x,pos.z,1.15)
+	# Two evacuated stops on Route Nine. Keep buildings outside the driving lane.
+	for site in [[551.0,-1.0,"SUNSET","NO VACANCY"],[374.0,1.0,"FERRY","CLOSED"]]:
+		var z: float = site[0]
+		var side: float = site[1]
+		for i in 2:
+			var rooms := preload("res://assets/models/motor_court.glb").instantiate() as Node3D
+			var station := z - i*14.8
+			var p := Route.point(station)+Route.right(station)*side*(16.3+i*1.4)
+			p.y = Ground.height(p.x,p.z)-.16
+			rooms.position = p
+			rooms.rotation.y = -side*(1.38+i*.15)
+			node.add_child(rooms)
+			for x in [-5.0,-2.5,0.0,2.5,5.0]:
+				for depth in [-1.0,1.45]:
+					var spot := rooms.transform*Vector3(x,0,depth)
+					Solids.add(spot.x,spot.z,1.55)
+			for x in [-6.1,-1.93,2.27,6.12]:
+				var post := rooms.transform*Vector3(x,0,3.17)
+				Solids.add(post.x,post.z,.14)
+		if side > 0:
+			var office := preload("res://assets/models/ticket_office.glb").instantiate() as Node3D
+			var stop := Route.point(z+7.)+Route.right(z+7.)*12.
+			stop.y = Ground.height(stop.x,stop.z)
+			office.position = stop
+			office.rotation.y = -.82
+			node.add_child(office)
+			for x in [-1.,1.]:
+				var corner := office.transform*Vector3(x,0,.3)
+				Solids.add(corner.x,corner.z,1.46)
+			for j in 2:
+				var sign_text := Label3D.new()
+				sign_text.text = "TICKETS" if j==0 else "NO SAILINGS"
+				sign_text.position = Vector3(0,2.98,1.38) if j==0 else Vector3(0,1.97,1.45)
+				sign_text.rotation.z = 0. if j==0 else .096
+				sign_text.font_size = 80
+				sign_text.pixel_size = .0048 if j==0 else .00315
+				sign_text.modulate = Color("f5dca7")
+				sign_text.outline_size = 0
+				sign_text.double_sided = false
+				sign_text.render_priority = 12
+				office.add_child(sign_text)
+		var signpost := preload("res://assets/models/motel_sign.glb").instantiate() as Node3D
+		var anchor := Route.point(z+12.)+Route.right(z+12.)*side*11.6
+		anchor.y = Ground.height(anchor.x,anchor.z)
+		signpost.position = anchor
+		signpost.rotation.y = -.31*side
+		node.add_child(signpost)
+		Solids.add(anchor.x,anchor.z,.38)
+		for j in 2:
+			var lettering := Label3D.new()
+			lettering.text = site[2+j]
+			lettering.render_priority = 12
+			lettering.font_size = 96
+			lettering.pixel_size = .011 if j==0 else .0049
+			lettering.outline_size = 0
+			lettering.modulate = Color("f7d589")
+			lettering.rotation.z = -.085
+			lettering.position = Vector3(.33,5.42,.29) if j==0 else Vector3(.193,3.816,.16)
+			lettering.double_sided = false
+			signpost.add_child(lettering)
 	return node

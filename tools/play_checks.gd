@@ -57,11 +57,18 @@ func run() -> void:
 	check(p.mode == p.Mode.RIG and truck.autopilot_speed==0., "Door requests a stop before disembarking")
 	p.interacted.emit("ladder")
 	p.interacted.emit("turret")
+	truck.damage(17.)
+	check(truck.cracked_glass.visible and truck.guard.visible, "Minor damage cracks the windshield")
+	truck.damage(30.)
+	check(truck.bent_guard.visible and not truck.guard.visible and not truck.exhaust_leak.emitting, "Guard buckles before the engine smokes")
+	truck.damage(30.)
+	check(truck.exhaust_leak.emitting, "Critical damage vents smoke")
 	truck.damage(110.)
 	await create_timer(4.6).timeout
 	check(p.mode==p.Mode.SEAT and truck.driver=="player" and not p.frozen, "Checkpoint restores player control")
 	check(truck.hands.visible and game.dot_node.position.x>0, "Dot returns to the passenger seat after a wreck")
 	check(absf(truck.body.rotation.x)<.1 and absf(truck.body.rotation.z)<.1 and truck.hull==70., "Checkpoint resets suspension and hull")
+	check(truck.guard.visible and not truck.bent_guard.visible and not truck.exhaust_leak.visible and truck.cracked_glass.visible, "Recovery leaves only glass damage at 70 hull")
 	hud.hint("Turn on headlights",5.,"lights")
 	truck.set_lights(true)
 	await process_frame
