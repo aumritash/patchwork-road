@@ -43,7 +43,7 @@ Legend: **written** = code exists · **checked** = passes the Godot type check �
 | Milestone | State |
 |---|---|
 | **M1. Drivable Old Marge** | Tested. The bot drove 100 m in 10 s, reached about 65 km/h on the road, steered along it and braked. The first-person cab view, speedometer and looking around all look right |
-| **M2. Walking inside the moving truck** | Partly tested. Getting up from the seat works; Dot takes the wheel when she's moving; the cabin looks right while she drives (captures in `out/demo/`, not committed). **Not yet tested:** the back door out and in, the ladder, the roof, the turret seat. In the first test the bot walked straight into the map table and stuck, so the stand-up spot moved into the aisle (x = −0.2) and the table got narrower. That fix is in but not re-run |
+| **M2. Walking inside the moving truck** | Tested. The `walk` bot plan passes with no failures: get up, walk the aisle to the back door, step out, climb back in, ladder to the roof, man the harpoon gun, leave it, climb down the hatch. Dot takes the wheel when you get up while she's moving. Fixes on the way: the aisle at x = −0.2, a narrower map table, longer reach for the turret (2.8) and the hatch (2.3), the gun-seat eye raised so the shield doesn't fill the view |
 | **M3. Threats** | Written and checked, **not wired into `demo.gd` and never run**: `pickers.gd`, `harpoon_gun.gd`, `night.gd` |
 | **M4. Story, menus, sound** | `director.gd` and `demo_props.gd` written and checked, **not wired and never run**. The menu is only a "PAUSED" card (Esc). No settings menu. No sound |
 | **M5. Builds, CI, docs** | Not started. The demo is not the main scene yet: pressing Play in Godot still opens the marketing scene |
@@ -71,7 +71,7 @@ All demo code is in `game/demo/`. It reuses the world builders in `game/world/` 
 | `night.gd` | Darkness by distance past the Seam (sun, ambient, the ink shader's Frostwood sky and paper colours), Marge's roof light, and the six Stilts that walk in when her lights are off and strike when they reach her |
 | `director.gd` | The story beats in section 1, the conversations with Wally and Wren, Dot's barks, checkpoints and the "MARGE IS DOWN" restart, the end card with your choices |
 | `demo_props.gd` | Wally's van and Wally, Wren standing and Wren at the radio, the Frostwood sign |
-| `bot.gd` | Plays the demo by itself from a scripted plan and saves screenshots to `out/demo/`. Plans: `tour` (drive, get up, walk out, back in, ladder, roof, turret) and `drive` |
+| `bot.gd` | Plays the demo by itself from a scripted plan and saves screenshots to `out/demo/`. Plans: `walk` (parked: get up, walk out, back in, ladder, roof, turret, hatch), `tour` (the same after a drive) and `drive` |
 
 Shared code changed for the demo:
 
@@ -124,7 +124,7 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
-1. **Re-run the `tour` bot** and fix whatever fails, until the back door, the ladder, the roof and the turret all work. Look at the captures.
+1. ~~Walking aboard~~ done (19 Dec). Use the `walk` bot plan (about 2 minutes at 960×540) to re-check after changes; `tour` does the same after a drive (about 15 minutes).
 2. **Wire M3 and M4 into `demo.gd`:**
    - Create `PickerScript`, `HarpoonGun`, `NightScript` and `Director` nodes in `_ready`. Set their references: pickers and gun get `marge`, `solids` and `pickers`; night gets `sun`, the environment (`$WorldEnvironment.environment`), the ink pass material and then `setup(marge)`; the director gets `marge`, `player`, `hud`, `pickers`, `night`, then `setup(self)`.
    - Fire the gun: in TURRET mode, while `fire` is held and the gun is ready, `gun.fire(player.view_transform())` and a small shake.
@@ -145,3 +145,4 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 | 19 Dec | Owners: Steamworks later, base game demo now. Demo scoped as above |
 | 19 Dec | Shared `stage.gd` and `solids.gd`; demo scene, Marge's driving, the cabin proxy, the player, HUD, controls, bot. Drive tested; walking partly tested |
 | 19 Dec | Pickers, harpoon gun, night and Stilts, director and demo props written and type-checked, not wired in. This handoff file added at the owners' request |
+| 19 Dec | Walking aboard tested end to end with the new `walk` bot plan: 0 failures. Next: wiring M3 and M4 |

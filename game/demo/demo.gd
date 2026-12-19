@@ -176,8 +176,8 @@ func _interactables() -> Array[Dictionary]:
 	return [
 		{"id": "seat", "frame": "rig", "pos": Vector3(-0.55, 2.4, -3.2), "prompt": "Take the wheel", "reach": 2.0, "modes": ["RIG"]},
 		{"id": "ladder", "frame": "rig", "pos": Vector3(-0.75, 2.7, 0.38), "prompt": "Climb to the roof", "reach": 1.9, "modes": ["RIG"]},
-		{"id": "hatch", "frame": "rig", "pos": Vector3(-0.75, roof + 0.05, 0.7), "prompt": "Climb down", "reach": 1.8, "modes": ["RIG"]},
-		{"id": "turret", "frame": "rig", "pos": Vector3(0.0, roof + 0.8, -1.55), "prompt": "Man June's harpoon gun", "reach": 2.0, "modes": ["RIG"]},
+		{"id": "hatch", "frame": "rig", "pos": Vector3(-0.75, roof + 0.05, 0.7), "prompt": "Climb down", "reach": 2.3, "modes": ["RIG"]},
+		{"id": "turret", "frame": "rig", "pos": Vector3(0.0, roof + 0.8, -1.55), "prompt": "Man June's harpoon gun", "reach": 2.8, "modes": ["RIG"]},
 		{"id": "door_out", "frame": "rig", "pos": Vector3(-0.07, 2.5, 4.75), "prompt": "Step outside", "reach": 1.8, "modes": ["RIG"]},
 		{"id": "door_in", "frame": "rig", "pos": Vector3(-0.07, 2.2, 4.95), "prompt": "Climb aboard", "reach": 2.6, "modes": ["WORLD"]},
 	]

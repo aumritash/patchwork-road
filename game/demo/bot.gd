@@ -31,12 +31,26 @@ const PLANS := {
 		[24.5, "do", "leave_seat"], [25.0, "shot", "04_cabin_from_cab"],
 		[25.2, "press", "move_forward"], [27.4, "release", "move_forward"], [27.6, "log"],
 		[27.8, "aim", "door_out"], [28.2, "shot", "05_back_door"], [28.4, "use", "door_out"],
-		[28.8, "look", 180.0, 4.0], [29.6, "shot", "06_outside_marge"], [30.0, "log"],
+		[28.8, "look", 0.0, 4.0], [29.6, "shot", "06_outside_marge"], [30.0, "log"],
 		[30.2, "aim", "door_in"], [30.6, "use", "door_in"], [31.0, "look", 0.0, 0.0],
 		[31.2, "press", "move_forward"], [32.9, "release", "move_forward"], [33.0, "log"],
 		[33.2, "aim", "ladder"], [33.6, "use", "ladder"], [34.0, "look", 0.0, -5.0], [34.6, "shot", "07_roof_deck"],
 		[34.8, "aim", "turret"], [35.2, "use", "turret"], [35.6, "look", 160.0, 2.0], [36.4, "shot", "08_turret"],
 		[36.6, "log"], [37.0, "quit"],
+	],
+	# The walking part of the tour without the drive: she's parked at the start.
+	"walk": [
+		[0.3, "log"], [0.5, "do", "leave_seat"], [0.8, "shot", "w01_cabin_from_cab"],
+		[1.0, "press", "move_forward"], [3.2, "release", "move_forward"], [3.4, "log"],
+		[3.6, "aim", "door_out"], [4.0, "shot", "w02_back_door"], [4.2, "use", "door_out"],
+		[4.6, "look", 0.0, 4.0], [5.4, "shot", "w03_outside_marge"], [5.8, "log"],
+		[6.0, "aim", "door_in"], [6.4, "use", "door_in"], [6.8, "look", 0.0, 0.0], [7.0, "log"],
+		[7.2, "press", "move_forward"], [8.9, "release", "move_forward"], [9.0, "log"],
+		[9.2, "aim", "ladder"], [9.6, "use", "ladder"], [10.0, "look", 0.0, -5.0], [10.6, "shot", "w04_roof_deck"],
+		[10.8, "log"], [11.0, "aim", "turret"], [11.4, "use", "turret"], [11.8, "look", 160.0, 2.0],
+		[12.6, "shot", "w05_turret"], [12.8, "log"],
+		[13.0, "do", "leave_turret"], [13.4, "aim", "hatch"], [13.8, "use", "hatch"], [14.2, "log"],
+		[14.4, "shot", "w06_back_inside"], [14.8, "quit"],
 	],
 	# Drive the whole road with nobody touching anything but the wheel.
 	"drive": [

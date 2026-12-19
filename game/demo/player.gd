@@ -30,7 +30,7 @@ const RUN := 5.0
 const GRAVITY := 18.0
 const JUMP := 4.6
 ## Where your eye sits on the harpoon gun, in the turret's frame.
-const TURRET_EYE := Vector3(0.0, 1.32, 0.75)
+const TURRET_EYE := Vector3(0.0, 1.5, 0.75)
 
 var mode := Mode.SEAT
 var marge: MargeScript
