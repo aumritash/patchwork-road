@@ -65,6 +65,7 @@ var inspection := preload("res://game/demo/checkpoint.gd").new()
 var sound := preload("res://game/demo/soundscape.gd").new()
 var keepsakes := preload("res://game/demo/keepsakes.gd").new()
 var run := preload("res://game/demo/journey.gd").new()
+var wake := preload("res://game/demo/road_wake.gd").new()
 var manual_mirror := false
 var mirror := SubViewport.new()
 var rear := Camera3D.new()
@@ -215,6 +216,8 @@ func _ready() -> void:
 	coach.setup(self)
 	add_child(run)
 	run.setup(self)
+	add_child(wake)
+	wake.setup(marge)
 	gun.fired.connect(player.kick)
 	gun.hit.connect(func(): hud.hit_left = 0.23)
 	pickers.side_hit.connect(func(right): hud.hint("Impact   ▸   RIGHT" if right else "LEFT   ◂   Impact", 1.2))
@@ -253,7 +256,7 @@ func _controls_hint() -> void:
 	await get_tree().create_timer(.7 if director.cold_start else 4.0, false).timeout
 	if director.beat not in ["route","intro"] or player.mode != PlayerScript.Mode.SEAT:
 		return
-	hud.hint("RT  Drive     LT  Brake     Left stick  Steer     X  Let Dot drive" if hud.pad else "W  Drive     S  Brake     A / D  Steer     E  Let Dot drive", 9.0)
+	hud.hint("RT  Drive     LT  Brake     Left stick  Steer     X  Let Dot drive     D-pad left  Camera" if hud.pad else "W  Drive     S  Brake     A / D  Steer     E  Let Dot drive     C  Camera", 9.0)
 
 
 func _process(_delta: float) -> void:
@@ -274,7 +277,7 @@ func _process(_delta: float) -> void:
 		marge.position.distance_to(director._van.global_position) < 32.0 and absf(marge.speed) < .6)
 	hud.reload_fraction = maxf(gun._cooldown,0.0) / gun.reload_time()
 	if seated and not player.frozen and Input.is_action_just_pressed("mirror"): manual_mirror = not manual_mirror
-	glass.visible = seated and not player.frozen and (manual_mirror or director.beat in ["chase","crossing"])
+	glass.visible = seated and not player.frozen and (manual_mirror or (not player.exterior and director.beat in ["chase","crossing"]))
 	if glass.visible and Engine.get_process_frames()%[3,2,1][hud.menu.quality]==0:
 		mirror.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if glass.visible:
@@ -312,7 +315,7 @@ func _process(_delta: float) -> void:
 			action = "Replace light fuse" if director.fault else ("Workbench   /   %d scrap" % run.scrap if gun.improved else "Upgrade harpoon   /   Faster reload")
 		hud.prompt("[E]  " + action)
 	else:
-		hud.prompt("[E]  Stand up" if seated and absf(marge.speed)<0.5 else "")
+		hud.prompt("[E]  Stand up" if seated and not player.exterior and absf(marge.speed)<0.5 else "")
 
 
 func _physics_process(_delta: float) -> void:
@@ -327,7 +330,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if director.ignition != "" and event.is_action_pressed("interact"):
 		director.turn_key()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("lights"):
+	elif event.is_action_pressed("lights") and director.beat!="end":
 		marge.set_lights(not marge.lights_on)
 	elif event.is_action_pressed("advance") and hud.talking():
 		hud.skip_line()

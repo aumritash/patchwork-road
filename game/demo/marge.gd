@@ -195,6 +195,10 @@ var floods := false
 var compression := PackedFloat32Array()
 var rest_height := PackedFloat32Array()
 var ice := 0.
+var loose := 0.
+var snow_cover := 0.
+var grip := 1.
+var slush := 0.
 
 
 func powered_floods() -> bool:
@@ -243,6 +247,12 @@ func _drive(delta: float) -> void:
 	if fuel<=5.: top = minf(top,10.)
 	var seam := preload("res://game/world/seam.gd").boundary()
 	ice = smoothstep(32.,137.,seam-position.z) * (.59+.31*sin(position.z*.083)) if road else 0.
+	# Gravel shoulders give way to soft sand, then packed snow beyond the Seam.
+	var verge := absf(position.x-Route.x_at(position.z))-Route.ROAD_HALF_WIDTH
+	loose = 0. if road else lerpf(.38,1.,smoothstep(.6,4.8,verge))
+	snow_cover = smoothstep(1.,48.,seam-position.z)
+	slush = loose*smoothstep(-36.,-6.,seam-position.z)*(1.-smoothstep(4.,54.,seam-position.z))
+	grip = clampf(1.-.16*slush-.26*ice-loose*lerpf(.19,.32,snow_cover),.55,1.)
 	var a := 0.0
 	power = move_toward(power,maxf(0,throttle),delta * (2.3 if throttle>power else 6.5))
 	if throttle > 0.05:
@@ -257,10 +267,11 @@ func _drive(delta: float) -> void:
 			a = ENGINE * 0.6 * throttle * clampf(1.0 + speed / REVERSE_TOP, 0.0, 1.0)
 	if a > 0. and speed > 0. and shift_left > 0.:
 		a *= 1.0-.42*sin(PI*shift_left/.28)
-	if speed*a<0.: a *= 1.-.26*ice
+	if speed*a<0.: a *= grip
+	elif a!=0.: a *= lerpf(1.,grip,.64)
 	speed += a * delta
-	var drag := (ROLL_ROAD if road else ROLL_ROUGH) + 0.0012 * speed * speed
-	drag += cable_drag
+	var drag := (ROLL_ROAD if road else ROLL_ROUGH*(.69+.47*loose+.18*snow_cover)) + 0.0012 * speed * speed
+	drag += cable_drag+.55*slush
 	if handbrake:
 		drag += HANDBRAKE
 	if absf(throttle) < 0.05 or handbrake:
@@ -272,7 +283,7 @@ func _drive(delta: float) -> void:
 	# Smaller initial keyboard corrections at speed, quick return to centre.
 	var response := 1.05
 	if driver == "player" and absf(steer_in) > .01 and steer*steer_in >= 0:
-		response = lerpf(1.01,.56,smoothstep(4.,17.,absf(speed)))
+		response = lerpf(1.01,.56,smoothstep(4.,17.,absf(speed)))*lerpf(1.,grip,.6)
 	steer = move_toward(steer, steer_in * lock, response * delta)
 	# Bicycle model about the rear axles, so she pivots like a long truck.
 	var rear := position + forward() * REAR_U
@@ -333,13 +344,13 @@ func _settle(delta: float) -> void:
 	if delta > 0.0:
 		var acc := (speed - _prev_speed) / delta
 		_prev_speed = speed
-		var rough := 0.0 if Ground.on_road(position.x, position.z) else 1.0
+		var rough := loose*(1.24-.48*snow_cover)+.14*ice
 		_surface_phase = wrapf(_surface_phase+speed*delta,0.,TAU*10.)
 		var bump := (.003+.018*rough)*minf(absf(speed)/9.,1.)*(sin(_surface_phase*1.2)+.45*sin(_surface_phase*2.7))
 		# Small translations of the eye only. Never override the player's look angles.
 		var lag := Vector3(clampf(speed*_yaw_rate*.004,-.036,.036),-bump*.28,clampf(acc*.006,-.058,.036))
 		seat_offset = seat_offset.lerp(lag,1.-exp(-9.*delta))
-		var target := Vector3(clampf(acc * 0.007, -0.061, 0.042), clampf(-speed * _yaw_rate * 0.006, -0.05, 0.05), bump)
+		var target := Vector3(clampf(acc * 0.008, -0.069, 0.047), clampf(-speed * _yaw_rate * 0.007, -0.057, 0.057), bump)
 		_sway_v += ((target - _sway) * 41.0 - _sway_v * 6.8) * delta
 		_sway += _sway_v * delta
 	body.rotation = Vector3(_sway.x, 0.0, _sway.y)

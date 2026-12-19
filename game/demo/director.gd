@@ -707,6 +707,26 @@ func _last_signal() -> void:
 	world.sound.cue("static")
 
 
+func _double() -> void:
+	var other := preload("res://game/demo/double.gd").new()
+	world.add_child(other)
+	marge.set_lights(false)
+	other.setup(world)
+	world.snow.hide()
+	var eye := Vector3(-.39,2.8,-3.56)
+	player.closeup = Transform3D(Basis.looking_at(marge.body.to_local(other.position+Vector3.UP*2.4)-eye),eye)
+	var clear := create_tween()
+	clear.tween_property(self,"whiteout",0.,1.65).set_trans(Tween.TRANS_SINE)
+	await clear.finished
+	await get_tree().create_timer(1.15,false).timeout
+	other.ignite()
+	world.sound.cue("relay")
+	await get_tree().create_timer(.95,false).timeout
+	hud.say("DOT", "That's us.")
+	await hud.lines_done
+	await get_tree().create_timer(.35,false).timeout
+
+
 func _ending() -> void:
 	beat = "end"
 	marge.safe = true
@@ -721,8 +741,12 @@ func _ending() -> void:
 	marge.driver = "none"
 	await player.frame_speaker(marge.body,Vector3(-.39,2.8,-3.56),Vector3(-.12,2.94,-9.))
 	await _last_signal()
-	hud.fade(1.0,.32)
-	await get_tree().create_timer(2.4,false).timeout
+	await _double()
+	hud.fade(1.0,.12)
+	await get_tree().create_timer(.38,false).timeout
+	hud.card("PATCHWORK ROAD","")
+	await get_tree().create_timer(2.1,false).timeout
+	hud.card("","")
 	world.sound.stop_all()
 	var road: Array[String] = []
 	road.append({"blend": "You gave Wally Pruitt a can of blend.", "rosa": "You promised Wally you'd look out for Rosa.", "luck": "You wished Wally luck.", "passed": "You drove past the ice-cream van."}[facts["wally"]])

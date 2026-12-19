@@ -349,6 +349,10 @@ func _run(s: Array) -> void:
 		"verify_story":
 			print("bot: voiced captions ",demo.hud.spoken_count," missing ", demo.hud.voice_misses)
 			if demo.hud.voice_misses != 0: _failures += 1
+			var other = demo.get_node_or_null("OtherMarge")
+			if not other or not other.beams.visible or demo.snow.visible or demo.director.whiteout>.01:
+				printerr("bot: FAIL second truck reveal")
+				_failures += 1
 			# Nine tapes and one earlier broadcast. June's live signal is never a cassette.
 			print("bot: tapes ", demo.hud.tapes.size(), " archive ", demo.hud.archive.size())
 			if demo.hud.tapes.size() != 9 or demo.hud.tapes.has("Forty-first summer.") or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 10:

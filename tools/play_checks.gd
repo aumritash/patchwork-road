@@ -380,5 +380,40 @@ func run() -> void:
 	operator.receiving = false
 	for i in 40: operator.perform(.033,false,game.camera.global_position,Vector2.ZERO)
 	check(operator.listen_weight<.01 and operator.wrists[1].global_position.distance_to(cup)>.17,"Wren returns to tuning the radio")
+	p.sit()
+	p.frozen=false
+	p.conversation_frame=null
+	p.switch_view()
+	var chase_xf = p._outside(.033)
+	check(p.exterior and chase_xf.origin.distance_to(truck.position)>12.,"Exterior camera clears the rear deck")
+	p._look(1.,-.1)
+	check(p.orbit>.9,"Camera orbit responds to horizontal input")
+	truck.speed=12.
+	for i in 110: p._outside(.033)
+	check(absf(p.orbit)<.02,"Moving truck centers the view after looking around")
+	p.stand_from_seat()
+	check(not p.exterior,"Leaving the wheel restores first person")
+	p.frozen=true
+	p.switch_view()
+	check(not p.exterior,"Cutscenes cannot switch to chase view")
+	truck.place_on_road(312.)
+	truck._drive(.016)
+	var paved = truck.grip
+	truck.position.x+=11.
+	truck._drive(.016)
+	check(truck.grip<paved and truck.loose>.5,"Soft sand has lower grip than pavement")
+	truck.place_on_road(-1250.)
+	truck._drive(.016)
+	check(truck.grip<paved and truck.snow_cover>.9,"Frozen road changes grip")
+	var wake = game.wake
+	wake._physics_process(.016)
+	var old_marks = wake.written
+	truck.position.z-=1.
+	wake._physics_process(.016)
+	check(wake.written==old_marks+2,"Both rear tires mark snow")
+	truck.place_on_road(-1080.)
+	wake._physics_process(.016)
+	check(wake.written==old_marks+2,"Checkpoint jumps do not draw long tracks")
+	check(wake.tracks.instance_count==216,"Tire track memory is bounded")
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))

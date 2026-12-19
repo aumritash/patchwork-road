@@ -38,6 +38,12 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
+**Headlights on road-art, 20 Dec.** The cab is the default. C or D-pad left toggles an exterior view while seated, with mouse/stick orbit and automatic recentring. Conversation framing and leaving the wheel return the player to first person. The manual mirror still works. Terrain and nearby obstacle samples raise the camera. Narrow gaps, cables and opaque scenery can still obstruct it. Verify these on a physical controller in a future pass.
+
+Braking, drag, engine pull, steering and suspension depend on road position, ice and soft ground. The HUD shows gear. RoadWake handles the bounded rear tire marks, icicles and three bird flocks. The last pole line has an overturned car and luggage. The flight and snow details are local to this demo.
+
+After either final answer, the signal drops, the snow clears and a mesh-only snapshot of Marge faces the player. Its lamps come on before Dot's dot_92 line. No second driver, physics or AI is spawned. A short title precedes the run journal. Rebuild the take with tools/voices.mjs using the local q8 directory, then regenerate the mouth tracks. The Windows archive is KettleRun-Headlights-Windows.zip. Spoiler captures are separate from the driving previews.
+
 **Hearth on road-art, 20 Dec.** This pass develops the existing Summer 41 route. Use the red kettle near the ladder. The three-second brew runs while the player moves, with a positional whistle suppressed during dialogue. Dot can drink as a passenger once the mugs appear. Galley handles the steam, lamp sway and warm fill. The steam needs render priority 126 to remain visible over the ink pass. Wren reaches her headset on incoming radio and June lines. Wrist joints and pupils are separate from the torso rig.
 
 Stilt steps write up to 48 prints into one circular MultiMesh buffer. Check for a planted foot on either half-stride and no marks during a lit freeze. The late knock is conditional on a quiet cab near the last sentry and the dog turns toward its side of the truck. No new story gates or cutaways. Run tools/play_checks.gd and the crew, night, chase, ending and story bots. Windows playtest build is KettleRun-Hearth-Windows.zip.

@@ -92,5 +92,6 @@ const TAKES := {
 	"Oh, thank God. I hear you.": "june_88",
 	"Kid? Are you still there?": "june_89",
 	"Don't let them cut the road.": "june_90",
-	"That tape deck's empty.": "dot_91"
+	"That tape deck's empty.": "dot_91",
+	"That's us.": "dot_92"
 }

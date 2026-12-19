@@ -220,6 +220,22 @@ static func _wrecks(st: SurfaceTool) -> void:
 		Solids.add(p.x, p.z, 2.2)
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, w[2] + rng.randf_range(-0.15, 0.15)) * Basis(Vector3.RIGHT, rng.randf_range(-0.12, 0.12))
 		_car_hulk(st, Transform3D(b, p), CHAR if rng.randf() < 0.6 else CHAR_RUST)
+	# A family car rolled beside the last pole line. Suitcases lead back to the road.
+	if Seam.extra>0.:
+		var turn := -588.
+		var side := Route.right(turn)
+		var wreck := Route.point(turn)+side*13.
+		wreck.y = _ground(wreck.x,wreck.z)+1.12
+		_car_hulk(st,Transform3D(Basis(Vector3.UP,.57)*Basis(Vector3.BACK,2.87),wreck),CHAR_RUST)
+		Solids.add(wreck.x,wreck.z,2.35)
+		for j in 5:
+			var bag := Route.point(turn+3.6+j*1.8)+side*(7.4+.93*cos(j*2.))
+			bag.y = _ground(bag.x,bag.z)+.156
+			var frame := Transform3D(Basis(Vector3.UP,j*1.77),bag)
+			MeshKit.box(st,frame,Vector3(.84,.32,.54),Color("b17b45") if j%2 else Color("507374"))
+			for x: float in [-.24,.24]:
+				MeshKit.box(st,frame.translated_local(Vector3(x,0,0)),Vector3(.064,.339,.56),Color("462e2a"))
+			MeshKit.beam(st,frame*Vector3(-.11,.18,0),frame*Vector3(.11,.18,0),.05,CHROME)
 	# Tyre piles and a spike barricade on the shoulder.
 	for z in [-55.0, 25.0]:
 		var c := Route.point(z) - Route.right(z) * 9.5

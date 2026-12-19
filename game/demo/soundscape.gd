@@ -97,7 +97,7 @@ func cue(id: String) -> void:
 func _process(delta: float) -> void:
 	var m: Node = game.marge
 	var speed := absf(m.speed)
-	var cab: bool = (game.player.mode == 2 and game.player.global_position.y < -996) or game.player.mode == 0
+	var cab: bool = (game.player.mode == 2 and game.player.global_position.y < -996) or (game.player.mode == 0 and not game.player.exterior)
 	var muffled := 5 if cab else 0
 	cool -= delta
 	hush = maxf(0,hush-delta)
@@ -107,8 +107,10 @@ func _process(delta: float) -> void:
 	_score(delta)
 	shift = m.shift_left
 	if gear != m.gear:
+		var rising: bool = m.gear>gear
 		gear = m.gear
-		_layer("impact_wood_heavy_001",-16,.53)
+		_layer("impact_wood_heavy_001",-18,.51+.045*gear)
+		_layer("impact_metal_light_002",-24,.73 if rising else .5)
 	var pulling := clampf(m.power,0,1)
 	var dropout: float = game.director.interference * maxf(0.,sin(m.position.z*1.6))
 	duck += dropout*12.
@@ -125,7 +127,8 @@ func _process(delta: float) -> void:
 	var squall := 1.0-smoothstep(12.,75.,absf(game.camera.global_position.z-323.))
 	loops.patrol.volume_db = -11.-duck
 	loops.van.volume_db = -14.-breath*10.
-	loops.tyres.volume_db = -43.0 + minf(19,speed*1.55) + absf(m._side_speed)*5.0 - duck
+	loops.tyres.pitch_scale = .97+.012*speed-.23*m.snow_cover+.13*m.loose
+	loops.tyres.volume_db = -43.0 + (5.*m.loose-3.*m.snow_cover)*smoothstep(.5,5.,speed) + minf(19,speed*1.55) + absf(m._side_speed)*5.0 - duck
 	loops.pines.volume_db = -35 + 15*game.night.night + 11.*squall - muffled - duck
 	loops.pursuit.volume_db = move_toward(loops.pursuit.volume_db,-18.0-muffled-breath*9. if game.director.beat=="chase" and game.pickers.alive()>0 else -65.0,delta*26)
 	if last_light != m.lights_on:

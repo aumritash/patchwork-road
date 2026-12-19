@@ -78,7 +78,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if event is InputEventMouseMotion and not conversation_frame:
+	if event.is_action_pressed("change_view"):
+		switch_view()
+	elif event is InputEventMouseMotion and not conversation_frame:
 		var m := event as InputEventMouseMotion
 		_look(-m.relative.x * mouse_sensitivity, -m.relative.y * mouse_sensitivity * (-1.0 if invert_y else 1.0))
 	elif event.is_action_pressed("interact") and not frozen:
@@ -91,7 +93,65 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+var exterior := false
+var orbit := 0.
+var elevation := .37
+var follow_yaw := 0.
+var untouched := 0.
+var clearance := 0.
+
+
+func switch_view() -> void:
+	if frozen or mode!=Mode.SEAT or conversation_frame: return
+	exterior = not exterior
+	orbit = 0.
+	elevation = .37
+	follow_yaw = marge.yaw
+	untouched = 0.
+	yaw = 0.
+	clearance = 0.
+	pitch = deg_to_rad(-6.)
+
+
+func _outside(dt: float) -> Transform3D:
+	var pose := marge.get_global_transform_interpolated()
+	untouched += dt
+	if untouched>1.8 and absf(marge.speed)>2.:
+		orbit = lerp_angle(orbit,0.,1.-exp(-dt*3.))
+		elevation = lerpf(elevation,.37,1.-exp(-dt*3.))
+	follow_yaw = lerp_angle(follow_yaw,pose.basis.get_euler().y,1.-exp(-dt*6.5))
+	var bearing := Basis(Vector3.UP,follow_yaw+orbit)
+	var forward := -bearing.z
+	var pivot := pose.origin+Vector3.UP*2.8
+	var length := 15.8+(0. if reduce_shake else minf(absf(marge.speed)*.095,2.))
+	var eye := pivot-forward*length*cos(elevation)+Vector3.UP*length*sin(elevation)
+	# Raise the boom over the verge and dune crests.
+	for weight: float in [.45,.68,.84,1.]:
+		var at := pivot.lerp(eye,weight)
+		eye.y += maxf(0.,Ground.height(at.x,at.z)+1.4-at.y)/weight
+	# Keep nearby trees, rocks and roadside posts out of the center of the view.
+	if marge.solids:
+		var lift := 0.
+		var span := eye-pivot
+		var flat := Vector2(span.x,span.z)
+		for obstacle: Vector3 in marge.solids.query(pivot.x,pivot.z,length):
+			var offset := Vector2(obstacle.x-pivot.x,obstacle.y-pivot.z)
+			var u := clampf(offset.dot(flat)/flat.length_squared(),.28,1.)
+			var gap := (flat*u-offset).length()-obstacle.z
+			if gap<1.:
+				lift = maxf(lift,maxf(0.,pivot.y+6.7-eye.y)*(1.-smoothstep(-.3,1.,gap)))
+		clearance = lerpf(clearance,lift,1.-exp(-dt*7.))
+		eye.y += clearance
+	var aim := pivot+forward*3.8
+	return Transform3D(Basis.looking_at(aim-eye),eye)
+
+
 func _look(dyaw: float, dpitch: float) -> void:
+	if exterior and mode==Mode.SEAT and not frozen:
+		orbit = wrapf(orbit+dyaw,-PI,PI)
+		elevation = clampf(elevation-dpitch,.055,.81)
+		untouched = 0.
+		return
 	yaw = yaw + dyaw if mode == Mode.SEAT else wrapf(yaw + dyaw, -PI, PI)
 	pitch += dpitch
 	match mode:
@@ -207,7 +267,8 @@ func _process(delta: float) -> void:
 	if marge == null or camera == null:
 		return
 	sync_launcher()
-	var xf := view_transform()
+	if mode!=Mode.SEAT or frozen or conversation_frame: exterior = false
+	var xf := _outside(delta) if exterior else view_transform()
 	if head_bob and (mode == Mode.RIG or mode == Mode.WORLD):
 		xf.origin += xf.basis * Vector3(cos(_bob_t * 0.5) * 0.02, absf(sin(_bob_t)) * 0.035, 0.0)
 	_shake_t += delta * 40.0
@@ -225,7 +286,7 @@ func _process(delta: float) -> void:
 		var shot := conversation_frame.get_global_transform_interpolated()*closeup
 		xf = xf.interpolate_with(shot.orthonormalized(),blend)
 	camera.global_transform = xf
-	camera.fov = lerpf(base_fov,49.0,blend)
+	camera.fov = lerpf(62. if exterior else base_fov,49.0,blend)
 
 
 func frame_speaker(frame: Node3D, eye: Vector3, point: Vector3) -> void:
@@ -250,6 +311,7 @@ func sit() -> void:
 
 ## Out of the seat, standing in the cabin behind the cab.
 func stand_from_seat() -> void:
+	exterior = false
 	mode = Mode.RIG
 	_place(Proxy.at(2.0, 1.42, -0.2))
 	yaw = PI
