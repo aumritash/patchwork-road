@@ -1,0 +1,27 @@
+PATCHWORK ROAD - Credits and licences
+
+Made with the Godot Engine
+  Copyright (c) 2014-present Godot Engine contributors.
+  Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+  MIT licence: see Godot-LICENSE.txt. Third-party components inside the
+  engine are listed in Godot-COPYRIGHT.txt.
+
+Fonts (SIL Open Font License 1.1)
+  Bowlby One SC by Vernon Adams: see OFL-BowlbyOneSC.txt
+  Alfa Slab One by JM Sole: see OFL-AlfaSlabOne.txt
+
+Sound effects
+  Impact Sounds by Kenney (kenney.nl), CC0 1.0: see
+  CC0-Kenney-Impact-Sounds.txt. All other effects are synthesised in code.
+
+Music (CC0, from the FreePD collection)
+  Desert Fox Underscore, Guerilla Tactics, Ice and Snow:
+  see CC0-FreePD-music.txt.
+
+Voices
+  Temporary placeholder voices for playtesting, synthesised with the
+  Kokoro-82M text-to-speech model. They will be replaced with human
+  performances.
+
+Everything else (the world, the truck, the characters and the shaders)
+is made in code by the Patchwork Road team.

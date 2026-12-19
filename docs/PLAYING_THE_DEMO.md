@@ -11,7 +11,7 @@ Every push to `main` builds Windows and Linux versions. You need to be signed in
 1. Open the list of CI runs on `main`: https://github.com/aumritash/patchwork-road/actions/workflows/ci.yml?query=branch%3Amain
 2. Click the newest run with a green tick.
 3. Scroll to **Artifacts** at the bottom and download `PatchworkRoad-demo-windows` (or `-linux`). Each build is kept for 14 days.
-4. Unzip it. It's a single file.
+4. Unzip it. It holds the game, `README.txt` and `AFTER_YOU_PLAY.txt` for testers, and a `licences` folder.
 
 **Windows:** run `PatchworkRoad.exe`. The build isn't signed yet, so Windows may say "Windows protected your PC": click **More info**, then **Run anyway**.
 
@@ -20,6 +20,19 @@ Every push to `main` builds Windows and Linux versions. You need to be signed in
 **Mac:** there's no Mac build yet. Open the project in Godot 4.8 and press Play instead.
 
 The first launch opens in a window. Full screen is in the pause menu (Esc).
+
+## Sending it to a playtester
+
+Testers don't need GitHub. Send them the zip you downloaded, unchanged:
+
+1. Download `PatchworkRoad-demo-windows` as above (or `-linux` for a Linux or Steam Deck player). There's no Mac build.
+2. Upload the zip to Google Drive, Dropbox or WeTransfer and send the tester a private link. Don't post the link anywhere public. Don't send the GitHub link: it needs a GitHub account and stops working after 14 days.
+3. Tell them to read `README.txt` first. It says how to start the game, gives the one-line task from [the playtest guide](PLAYTEST.md), and asks them not to share the game or post clips. It also says the voices are temporary placeholders.
+4. When they finish, they answer the questions in `AFTER_YOU_PLAY.txt`. Enter their answers in [playtest.csv](playtest.csv).
+
+**Best of all, watch them play** on a video call with screen sharing (Discord, Zoom or Google Meet). Say only the task, don't help unless they ask, and note where they hesitate, as [the playtest guide](PLAYTEST.md) describes. Ask before you record anything.
+
+Send each tester the same build, and note which run it came from.
 
 ## Controls
 

@@ -110,6 +110,19 @@ jobs:
           godot --headless --path . --export-release "Linux" build/linux/PatchworkRoad.x86_64
           ls -la build/windows build/linux
 
+      - name: Add the tester note and licence notices
+        run: |
+          for d in build/windows build/linux; do
+            cp dist/README.txt dist/AFTER_YOU_PLAY.txt "$d/"
+            mkdir -p "$d/licences"
+            cp dist/licences/* "$d/licences/"
+            cp assets/fonts/bowlby_one_sc/OFL.txt "$d/licences/OFL-BowlbyOneSC.txt"
+            cp assets/fonts/alfa_slab_one/OFL.txt "$d/licences/OFL-AlfaSlabOne.txt"
+            cp assets/impact/CC0.txt "$d/licences/CC0-Kenney-Impact-Sounds.txt"
+            cp assets/score/CC0.txt "$d/licences/CC0-FreePD-music.txt"
+          done
+          ls -laR build/windows
+
       - name: Check the Linux build plays
         run: build/linux/PatchworkRoad.x86_64 --headless --fixed-fps 30 -- --bot=story
 

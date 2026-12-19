@@ -12,6 +12,8 @@ Everything in this repository is made in code here unless it's listed below. Eve
 
 The WAV files in assets/foley are rendered by tools/foley.cjs from oscillators, envelopes and deterministic filtered noise. The synthesis script uses no third-party samples or recorded voices. Windows builds include the Godot 4.8 LICENSE.txt and COPYRIGHT.txt as well as the font notices.
 
+`dist/licences/Godot-LICENSE.txt` and `Godot-COPYRIGHT.txt` are Godot 4.8's own licence and copyright notices, copied unchanged from the [4.8-stable tag](https://github.com/godotengine/godot/tree/4.8-stable). CI puts them, the font and CC0 notices and `dist/licences/CREDITS.txt` into a `licences` folder in every build, with the tester notes `dist/README.txt` and `dist/AFTER_YOU_PLAY.txt`.
+
 ## Impact Sounds
 
 Six original Ogg files under assets/impact come from Kenney's Impact Sounds, CC0 1.0. The filenames are unchanged. See assets/impact/CC0.txt and the Windows package notice. The game layers the impacts and footsteps with local synthesis at varying speeds.
