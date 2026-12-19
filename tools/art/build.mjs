@@ -1,0 +1,422 @@
+﻿// Run node tools/art/build.mjs from the project root. Metres, Y up, forward -Z.
+import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
+import {writeFileSync} from 'node:fs'
+globalThis.FileReader=class {
+  async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer(); this.onloadend()}
+}
+const {PI:P,sin:S,cos:C}=Math, H=P/2, V=(...a)=>new T.Vector3(...a)
+const black=0x211f21,steel=0x554f49,edge=0xa69c82,rust=0x964421,brass=0xcd873b,bone=0xffe0a1,red=0x802f23,oil=0x293737
+const sides=[-1,1], repeat=(n,fn)=>{for(let i=0;i<n;i++)fn(i,i*2*P/n)}
+let parts=[],frame=new T.Matrix4()
+function group(pos,rot,fn){
+ const old=frame
+ frame=old.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot)).setPosition(...pos))
+ fn();frame=old
+}
+function add(g,c,p=[0,0,0],r=[0,0,0]){
+ if(g.index)g=g.toNonIndexed()
+ g.deleteAttribute('uv')
+ g.rotateZ(r[2]).rotateY(r[1]).rotateX(r[0]).translate(...p).applyMatrix4(frame)
+ const color=new T.Color(c).multiplyScalar(1.36), a=new Float32Array(g.attributes.position.count*3)
+ for(let i=0;i<a.length;i+=3)color.toArray(a,i)
+ g.setAttribute('color',new T.BufferAttribute(a,3))
+ parts.push(g)
+}
+async function save(name){
+ const geo=mergeVertices(mergeGeometries(parts),.00001)
+ const m=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.78}))
+ m.name=name
+ const glb=await new GLTFExporter().parseAsync(m,{binary:true})
+ writeFileSync('assets/models/'+name+'.glb',Buffer.from(glb))
+ console.log(name,geo.index.count/3)
+ parts=[]
+}
+function plate(c,p,d,b=0,r){
+ add(b?new RoundedBoxGeometry(...d,1,b):new T.BoxGeometry(...d),c,p,r)
+}
+function oval(c,p,d,r){add(new T.SphereGeometry(1,20,12).scale(...d),c,p,r)}
+function rod(c,a,b,r,t=r,n=12){
+ const v=V(...b).sub(V(...a))
+ add(new T.CylinderGeometry(t,r,v.length(),n).applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),v.clone().normalize())),c,V(...a).addScaledVector(v,.5).toArray())
+}
+function pipe(c,pts,r,n=8){add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),pts.length*4,r,n),c)}
+function rim(c,p,R,r,rot){add(new T.TorusGeometry(R,r,8,40),c,p,rot)}
+function disc(c,x,y,z,r,d,n=32){rod(c,[x,y,z],[x,y,z+d],r,r,n)}
+// Split-rim dunes tyre. Profile measured along axle, revolved about local Y.
+add(new T.LatheGeometry([[.27,-.222],[.38,-.243],[.49,-.23],[.58,-.186],[.598,-.14],[.598,.14],[.58,.186],[.49,.23],[.38,.243],[.27,.222]].map(a=>new T.Vector2(...a)),36),black,[0,0,0],[0,0,H])
+repeat(36,(i,a)=>group([0,0,0],[a,0,0],()=>{
+ for(const s of sides)plate(0x302e2b,[.11*s,.6,0],[.215,.053,.084],0,[0,s*.36,0])
+}))
+for(const s of sides)group([0,0,0],[0,s*H,0],()=>{
+ disc(steel,0,0,0,.32,.214)
+ rim(edge,[0,0,.223],.282,.018)
+ rim(steel,[0,0,.24],.435,.006)
+ disc(rust,0,0,.215,.188,.038)
+ disc(black,0,0,.25,.094,.044,10)
+ repeat(10,(i,a)=>{
+  disc(edge,.138*C(a),.138*S(a),.25,.019,.025,6)
+  disc(black,.229*C(a),.229*S(a),.214,.028,.004,10)
+ })
+})
+await save('split_rim')
+// Leather-bound wheel, recessed bezels, dash switches and aged rubber seals.
+group([-.55,2.42,-3.78],[-.64,0,0],()=>{
+ rim(0x392a23,[0,0,0],.23,.023)
+ for(const a of [0,P,-H])group([0,0,0],[0,0,a],()=>{
+  plate(steel,[.12,0,0],[.19,.046,.021],.009)
+  for(let j=0;j<3;j++)disc(black,.095+j*.034,0,.01,.011,.003,12)
+ })
+ disc(black,0,0,-.025,.075,.059)
+ rim(brass,[0,0,.035],.057,.005)
+ disc(rust,0,0,.034,.048,.012,6)
+ repeat(64,(i,a)=>{if(i%16<5)rim(i%16===0?brass:0x806343,[.23*C(a),.23*S(a),0],.023,.003,[H,0,a])})
+})
+group([-.55,2.37,-4.02],[-.45,0,0],()=>{
+ plate(oil,[0,0,0],[.65,.24,.143],.04)
+ for(let i=-1;i<=1;i++)group([i*.195,0,.071],[0,0,0],()=>{
+  rim(edge,[0,0,.004],.085,.007)
+  disc(black,0,0,0,.081,.004)
+  repeat(21,j=>{
+   const a=P*1.25-j*P*1.5/20
+   plate(j>16?rust:bone,[.065*C(a),.065*S(a),.005],[j%5?.011:.022,.004,.003],0,[0,0,a])
+  })
+  rod(0xff9436,[0,0,.009],[.053*S(i+.35),.053*C(i+.35),.009],.005,.002)
+  disc(brass,0,0,.009,.01,.004)
+ })
+})
+for(const s of sides){
+ group([s*.56,2.25,-4.6],[.17,0,0],()=>{
+  for(const q of sides){
+   plate(black,[.505*q,.54,.056],[.042,.935,.04],.009)
+   plate(black,[0,.54+.447*q,.056],[1.03,.04,.04],.009)
+   repeat(6,i=>disc(edge,.55*q,.115+i*.17,.05,.009,.012,6))
+  }
+  rod(steel,[-.4,.1,.073],[.09,.163,.073],.012)
+  plate(black,[.1,.164,.073],[.65,.017,.018],0,[0,0,.06])
+ })
+ plate(oil,[s*1.14,2.75,-4.39],[.08,1.07,.09],.02,[.17,0,0])
+ pipe(edge,[[s*1.13,2.51,-4.4],[s*1.08,2.56,-4.3],[s*1.08,2.87,-4.24],[s*1.13,2.91,-4.33]],.017)
+}
+plate(oil,[0,3.36,-4.26],[2.36,.148,.18],.035)
+repeat(18,i=>plate(black,[-.92+i*.108,3.36,-4.166],[.066,.075,.016],.006))
+// Deep-set fascia, speaker slots and dash-mounted compass.
+for(const s of sides){
+ plate(oil,[s*.795,2.346,-4.03],[.558,.14,.102],.021)
+ repeat(10,i=>plate(black,[s*(.61+.041*i),2.348,-3.974],[.024,.082,.018],.006))
+}
+plate(steel,[.098,2.334,-4.03],[.46,.144,.139],.027)
+plate(black,[.078,2.342,-3.953],[.254,.081,.018],.009)
+repeat(14,i=>plate(i===6?rust:bone,[-.025+i*.016,2.34,-3.941],[.005,i%3?.019:.042,.007]))
+for(const x of [-.085,.247]){
+ disc(black,x,2.345,-3.956,.038,.039)
+ rim(edge,[x,2.345,-3.912],.03,.004)
+}
+for(const x of [-1.09,-.99]){
+ disc(steel,x,2.347,-3.97,.034,.041)
+ rod(brass,[x,2.347,-3.927],[x,2.385,-3.889],.009)
+}
+await save('cockpit')
+// Salvage armour, cage, filters and exhaust stacks.
+plate(black,[0,1.72,-4.64],[1.43,.74,.09],.035)
+repeat(14,i=>plate(steel,[0,1.4+i*.05,-4.7],[1.36,.024,.05],0,[.22,0,0]))
+for(const s of sides){
+ rim(steel,[s*.92,1.75,-4.703],.201,.032)
+ repeat(5,i=>rod(black,[s*.92-.145,1.62+i*.065,-4.74],[s*.92+.145,1.62+i*.065,-4.74],.01))
+ plate(oil,[s*.57,1.42,-4.84],[.135,1.26,.195],.026,[-.19,0,0])
+ for(let i=0;i<4;i++)disc(edge,s*.57,1.16+i*.235,-4.895-i*.046,.033,-.045,6)
+ pipe(steel,[[s*1.14,1.1,-4.5],[s*1.33,1.8,-4.63],[s*1.31,2.07,-4.78],[s*.58,2.12,-4.96],[0,2.12,-4.96]],.049)
+ pipe(black,[[s*1.05,.81,-2],[s*1.38,1.1,-2.11],[s*1.4,3.98,-2.11],[s*1.42,4.45,-1.91]],.099,16)
+ rod(steel,[s*1.4,1.53,-2.11],[s*1.4,3.54,-2.11],.142)
+ repeat(14,i=>rod(i%6?black:edge,[s*1.4,1.6+i*.142,-2.11],[s*1.4,1.63+i*.142,-2.11],.147))
+ for(let i=0;i<7;i++){
+  const z=-1.42+i*.925
+  if(s<0&&i===1)continue
+  plate(i%3?oil:steel,[1.32*s,1.72,z],[.099,.675,.886],.029)
+  for(const q of sides)for(const t of sides)
+   rod(edge,[1.37*s,1.72+q*.26,z+t*.35],[1.39*s,1.72+q*.26,z+t*.35],.026,.026,6)
+  repeat(4,k=>plate(black,[1.373*s,1.615+k*.067,z],[.02,.036,.42]))
+ }
+ plate(steel,[1.23*s,1.78,-3.49],[.09,.77,1.6],.04)
+ repeat(9,k=>plate(k%3?oil:rust,[1.287*s,1.78,-4.135+k*.16],[.028,.65,.087],0,[.26,0,0]))
+ for(const z of [-1.45,1.18,3.87]){
+  plate(steel,[s*1.31,3.76,z],[.145,.24,1.35],.04)
+  for(const q of sides)plate(black,[s*1.33,3.76,z+q*.48],[.146,.255,.075],.012)
+ }
+}
+plate(oil,[0,1.065,-4.83],[2.65,.357,.32],.06)
+repeat(11,i=>plate(i%2?black:brass,[-1.1+i*.22,1.07,-4.996],[.173,.255,.02],0,[0,0,-.29]))
+rod(steel,[-1.32,1.39,-4.89],[1.32,1.39,-4.89],.054)
+// Canvas baggage with broad cinch straps. Keep the playable deck open.
+for(const s of sides){
+ for(let j=0;j<3;j++){
+  const z=-1.12+j*2.24
+  const y=3.882+.018*j
+  plate([0x766347,0x686146,0x75604c][j],[s*1.338,y,z],[.324,.363,1.7],.12)
+  for(const q of sides){
+   plate(0x473830,[s*1.342,y,z+.535*q],[.332,.382,.096],.034)
+   plate(edge,[s*1.517,y,z+.535*q],[.023,.123,.114],.01)
+   plate(steel,[s*1.532,y,z+.535*q],[.018,.07,.062])
+  }
+ }
+ for(const z of [-1.64,2.3,4.416]){
+  plate(steel,[s*1.31,2.947,z],[.064,1.541,.103],.014)
+  repeat(9,i=>rod(edge,[s*1.346,2.32+i*.153,z],[s*1.363,2.32+i*.153,z],.019,.019,6))
+ }
+}
+await save('marge_armour')
+// Spool-fed harpoon, copper pressure line and vented shroud
+group([0,.72,-.2],[.08,0,0],()=>{
+ disc(black,0,0,0,.126,-1.9)
+ repeat(9,i=>rim(i%3?steel:brass,[0,0,-.29-i*.18],.13,.018))
+ for(const s of sides){
+  plate(oil,[s*.131,0,-.87],[.056,.14,1.46],.018)
+  repeat(9,i=>plate(edge,[s*.14,.071,-.29-i*.14],[.04,.013,.04]))
+  pipe(rust,[[s*.1,0,-1.52],[s*.22,.05,-.93],[s*.24,.025,-.14],[s*.18,-.23,.18]],.023)
+  rod(steel,[s*.17,0,0],[s*.18,-.25,.16],.041)
+ }
+ rod(black,[-.31,-.17,-.19],[.31,-.17,-.19],.179)
+ repeat(16,i=>rim(edge,[-.225+.03*i,-.17,-.19],.18,.014,[0,H,0]))
+})
+await save('winch')
+for(const s of sides){
+ pipe(black,[[s*1.11,.49,1.54],[s*1.2,1.5,.74],[s*.84,1.99,-.36],[s*.61,1.61,-1.45],[s*.68,.64,-1.85]],.074)
+ repeat(6,i=>rod(i%2?steel:rust,[s*.55,1.4-i*.07,-1.24-i*.127],[s*1.1,1.23-i*.07,-1.24-i*.127],.062))
+ for(let i=0;i<3;i++){
+  let x=s*(.64+i*.18)
+  pipe(steel,[[x,1,.92],[x,1.85,1.36],[x,2.03+i*.21,1.7]],.072)
+ }
+}
+repeat(9,i=>rod(steel,[-.75,.6+i*.081,-1.93],[.75,.6+i*.081,-1.93],.029))
+await save('picker_cage')
+// Dented ice cream concession. Gridded vents, folding stainless counter, canopy and utility wheels.
+for(const s of sides){
+ plate(oil,[s*1.12,.62,.4],[.08,.28,4.39],.034)
+ for(const z of [-2.1,1.6])group([s*1.15,.424,z],[0,s*H,0],()=>{
+  disc(black,0,0,-.23,.413,.37)
+  rim(steel,[0,0,.145],.315,.063)
+  disc(edge,0,0,.14,.228,.024)
+  disc(oil,0,0,.163,.132,.054)
+  repeat(8,(i,a)=>disc(black,.18*C(a),.18*S(a),.164,.021,.01,8))
+ })
+ for(const z of [-1.75,2.55]){
+  plate(edge,[s*1.112,1.89,z],[.06,1.8,.08],.019)
+  repeat(9,i=>rod(steel,[s*1.14,1.28+i*.163,z],[s*1.16,1.28+i*.163,z],.014))
+ }
+ for(const y of [1.31,2.61])plate(steel,[s*1.11,y,.4],[.051,.043,4.36])
+ plate(oil,[s*.89,1,-3.288],[.35,.33,.04],.047)
+ disc(bone,s*.89,1,-3.314,.113,-.033)
+ plate(oil,[s*.84,1.72,2.61],[.29,1.25,.09],.02)
+ repeat(12,i=>plate(edge,[s*.84,1.29+i*.075,2.667],[.21,.026,.06],0,[.27,0,0]))
+}
+repeat(6,i=>plate(steel,[0,.751+i*.061,-3.27],[1.27,.033,.06]))
+plate(edge,[1.33,1.302,.6],[.5,.057,2.41],.019)
+repeat(13,i=>{
+ const c=i%2?0x993b30:0xe4c897
+ plate(c,[1.46,2.466,-.51+i*.185],[.94,.073,.186],.012,[0,0,-.5])
+ oval(c,[1.862,2.205,-.51+i*.185],[.026,.127,.099])
+})
+for(const z of [-.51,1.71])rod(steel,[1.12,1.56,z],[1.86,2.21,z],.024)
+for(let i=0;i<8;i++){
+ const z=-.33+i*.255
+ const y=1.48+(i%3)*.062
+ rod(i%2?red:brass,[1.19,1.33,z],[1.19,y,z],.063)
+ rod(0xb4a07c,[1.19,1.357,z],[1.19,y-.04,z],.064)
+ rod(steel,[1.19,y,z],[1.19,y+.013,z],.065)
+ rod(oil,[1.19,y+.013,z],[1.19,y+.031,z],.038)
+ rod(i%2?red:oil,[1.25,1.393,z],[1.257,1.393,z],.023,.023,6)
+}
+plate(steel,[1.143,1.89,-1.11],[.055,.78,.68],.02)
+repeat(8,i=>plate(black,[1.174,1.61+i*.08,-1.11],[.053,.042,.55]))
+oval(0xbd6454,[0,4.31,1.3],[.624,.565,.625])
+repeat(9,(i,a)=>oval(0xc16a5c,[.5*C(a),4.212,1.3+.5*S(a)],[.185,.15,.185]))
+repeat(9,i=>rim(0x9b5d32,[0,3.05+i*.13,1.3],.18+i*.042,.02,[H,0,0]))
+await save('concession')
+// Sculpt a continuous face surface with a tapered jaw, recessed temples and cheek planes.
+function loft(c,rows,f){
+ const verts=[],idx=[],n=32
+ rows.forEach(([y,w,d,z],i)=>repeat(n,(j,a)=>{
+  const x=S(a)*w
+  verts.push(x,y,z-C(a)*d+(C(a)>0?f(x,y)*C(a):0))
+  const k=i*n+j,l=i*n+(j+1)%n
+  if(i)idx.push(k-n,k,l,l,l-n,k-n)
+ }))
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();add(g,c)
+}
+for(const who of ['wally','wren','dot']){
+ const w=who==='wally',kid=who==='wren'
+ const skin=w?0xbf7954:kid?0xc98259:0x915335,hair=w?0xb4a18a:kid?0x3b2422:0x241c1d
+ const accent=w?red:kid?0x326259:brass
+ loft(skin,[[-.017,.001,.001,-.09],[-.011,.05,.063,-.077],[.02,w?.098:.078,.095,-.048],[.054,.108,.112,-.031],[.086,.128,.129,-.014],[.107,.132,.136,-.006],[.122,.131,.133,-.004],[.148,.133,.14,-.005],[.186,.13,.131,0],[.242,.103,.104,0],[.272,.001,.001,0]],
+ (x,y)=>-.012*Math.exp(-(((Math.abs(x)-.068)/.033)**2+((y-.09)/.021)**2)))
+ oval(hair,[0,.187,.029],[.146,.113,.154])
+ oval(skin,[0,.108,-.145],[.019,.052,.023],[-.34,0,0])
+ oval(skin,[0,.081,-.166],[w?.032:.022,.019,w?.03:.019])
+ for(const s of sides){
+  oval(skin,[s*.131,.099,.002],[.025,.043,.023])
+  oval(0x803f32,[s*.144,.1,-.012],[.011,.024,.01])
+  oval(hair,[s*.122,.157,.023],[.026,.076,.089])
+  oval(0x693c34,[s*.019,.073,-.169],[.007,.004,.007])
+  pipe(0x814933,[[.028*s,.104,-.139],[.055*s,.099,-.136],[.083*s,.105,-.118]],.002)
+  if(w){
+   oval(hair,[s*.041,.061,-.15],[.052,.016,.021],[0,s*.29,-s*.18])
+   pipe(0x804630,[[s*.033,.069,-.148],[s*.056,.054,-.137],[s*.065,.03,-.12]],.0023)
+   repeat(6,i=>rod(0x877561,[s*(.008+i*.012),.06,-.17+i*.004],[s*(.018+i*.012),.043,-.168+i*.004],.003,.001))
+  }
+  if(kid){
+   rod(black,[s*.135,.112,0],[s*.184,.112,0],.078)
+   rim(edge,[s*.186,.112,0],.06,.006,[0,H,0])
+   rod(oil,[s*.183,.112,0],[s*.2,.112,0],.049)
+   rod(brass,[s*.2,.112,0],[s*.203,.112,0],.026,.026,6)
+  }
+ }
+ if(w){
+  oval(0xc6af89,[0,.219,.009],[.159,.094,.16])
+  rod(red,[0,.198,0],[0,.226,0],.16,.161,32)
+  oval(red,[0,.201,-.123],[.145,.012,.115],[-.08,0,0])
+  disc(brass,0,.247,-.15,.028,-.01,8)
+  for(const s of sides)pipe(steel,[[0,.313,0],[s*.069,.29,-.069],[s*.104,.222,-.12]],.002)
+ }else if(kid){
+  pipe(black,[[-.167,.131,0],[-.133,.264,0],[0,.307,0],[.133,.264,0],[.167,.131,0]],.015)
+  repeat(9,i=>oval(hair,[-.1+i*.024,.207+.024*C(i*.5),-.107+.004*(i-4)**2],[.028,.054,.034],[0,0,.48]))
+ }else{
+  oval(hair,[0,.19,.184],[.102,.115,.102])
+  rod(0x37645c,[0,.184,0],[0,.231,0],.158)
+  for(const s of sides){
+   rim(brass,[.071*s,.224,-.139],.059,.011)
+   disc(oil,.071*s,.224,-.133,.054,-.012)
+   oval(edge,[.071*s-.014,.245,-.147],[.024,.004,.003],[0,0,.35])
+  }
+ }
+ await save(who+'_head')
+ for(const s of sides){
+  pipe(0x49372b,[[s*.133,.49,-.095],[s*.171,.399,-.139],[s*.137,.223,w?-.22:-.15],[s*.107,.02,-.18]],.023)
+  plate(edge,[s*.164,.375,-.161],[.057,.044,.013],.005)
+  plate(steel,[s*.164,.375,-.17],[.037,.021,.007])
+  for(let i=0;i<3;i++)disc(brass,s*.108,.04+i*.032,-.202,.006,-.008,8)
+ }
+ const z=w?-.239:-.176
+ plate(w?0x824334:oil,[0,.164,z],[.22,.138,.033],.015)
+ plate(w?0x995444:0x41504b,[0,.207,z-.018],[.223,.061,.015],.006)
+ for(const s of sides)disc(brass,s*.072,.19,z-.03,.009,-.007,10)
+ for(let j=0;j<3;j++)rim(accent,[0,.475+j*.018,-.031],.143+j*.006,.021,[H,0,0])
+ await save(who+'_workwear')
+}
+// Bent wind pumps, abandoned on the verge.
+for(const s of sides)for(const t of sides){
+ const leg=y=>[s*(1.24-.105*y),y,t*(1.24-.105*y)]
+ rod(steel,leg(0),leg(9),.093,.045,6)
+ repeat(5,i=>{
+  const a=leg(i*1.76),b=leg((i+1)*1.76)
+  rod(rust,a,[-b[0],b[1],b[2]],.031)
+  rod(steel,a,[b[0],b[1],-b[2]],.03)
+  rod(steel,a,[-a[0],a[1],a[2]],.04)
+ })
+}
+plate(steel,[0,8.9,0],[1.17,.28,1.17],.06)
+rod(black,[0,8.9,0],[0,10,0],.17)
+disc(rust,0,10,0,.32,1.12)
+rim(steel,[0,10,1],1.69,.048)
+repeat(17,(i,a)=>group([0,10,1],[0,0,a],()=>{
+ if([1,2,7,13].includes(i))return
+ rod(steel,[0,0,0],[0,2.42,0],.041)
+ plate(i%3?edge:rust,[0,1.92,0],[.433,1.2,.044],0,[0,.49,0])
+ plate(red,[0,2.33,0],[.443,.12,.054],0,[0,.49,0])
+}))
+rod(steel,[0,10,0],[0,10,-3.74],.075)
+plate(red,[0,10,-3.35],[.08,1.42,1.6],0,[.21,0,0])
+await save('windpump')
+// Biscuit's missing left foreleg, goggles and neckerchief are story details.
+const fur=0xb07141,cream=0xedd6ad
+oval(fur,[0,.392,0],[.155,.186,.313])
+oval(cream,[0,.403,-.188],[.138,.189,.131])
+oval(fur,[0,.615,-.296],[.158,.169,.172])
+oval(cream,[0,.57,-.428],[.1,.069,.112])
+oval(black,[0,.603,-.521],[.058,.037,.033])
+oval(0x522c23,[0,.529,-.454],[.069,.017,.053])
+oval(0xd57160,[.016,.509,-.474],[.034,.028,.04])
+for(const s of sides){
+ oval(0x613721,[s*.119,.734,-.266],[.058,.132,.048],[.18,0,-s*.33])
+ oval(0xba7552,[s*.119,.756,-.298],[.034,.078,.023],[.18,0,-s*.33])
+ rim(brass,[s*.068,.667,-.451],.057,.011)
+ disc(oil,s*.068,.667,-.44,.055,-.014)
+ oval(cream,[s*.068-.018,.69,-.459],[.018,.005,.004],[0,0,.44])
+ oval(fur,[s*.092,.303,.159],[.089,.169,.105],[-.38,0,0])
+}
+for(const [x,z] of [[.09,-.216],[-.093,.204],[.093,.204]]){
+ rod(fur,[x,.364,z],[x,.056,z+.022],.058,.035)
+ oval(cream,[x,.042,z],[.054,.049,.082])
+}
+pipe(fur,[[0,.412,.226],[.031,.47,.352],[.08,.606,.427],[.123,.647,.352]],.034)
+rim(red,[0,.505,-.21],.153,.038,[1.12,0,0])
+disc(brass,0,.412,-.336,.031,-.009,8)
+await save('biscuit')
+// Cabin: enamel kettle, latches, quilt rolls, pleated seat backs and windscreen wiring.
+for(const s of sides){
+ repeat(6,i=>plate(0x67442f,[s*.55-.21+i*.084,2.21,-3.012],[.092,.685,.186],.042,[-.11,0,0]))
+ plate(0x684733,[s*.55,2.62,-2.97],[.38,.19,.186],.052)
+ if(s>0)for(const z of [2.79,4.691]){
+  rod(steel,[s*.413,1.42,z],[s*.413,3.94,z],.036)
+  for(const y of [1.79,2.81])rod(brass,[s*.413,y,z],[s*.413,y+.052,z],.045)
+
+ }
+}
+for(const y of [1.82,2.85]){
+ const c=y<2?0xad6a2c:0x486355
+ plate(0x626b68,[.835,y+.067,3.75],[.792,.146,1.902],.067)
+ plate(cream,[.838,y+.188,4.451],[.65,.176,.403],.08)
+ repeat(10,i=>plate(c,[.828,y+.142,2.936+i*.134],[.762,.144,.159],.064))
+ for(const z of [2.98,3.055,4.04,4.115])plate(edge,[.827,y+.214,z],[.698,.011,.029],.005)
+}
+for(const z of [1.13,1.746,2.364]){
+ plate(0x67442f,[-.697,1.844,z],[.072,.745,.586],.02)
+ plate(0x44352a,[-.655,1.83,z],[.029,.578,.442],.014)
+ rod(edge,[-.601,2.02,z-.112],[-.601,2.02,z+.112],.017)
+ for(const s of sides)rod(steel,[-.661,2.02,z+s*.11],[-.6,2.02,z+s*.11],.021)
+}
+oval(red,[-.952,2.446,1],[.14,.12,.14])
+rim(edge,[-.952,2.54,1],.085,.008,[H,0,0])
+pipe(black,[[-.95,2.49,.877],[-.95,2.684,.923],[-.95,2.684,1.078],[-.95,2.49,1.123]],.017)
+rod(steel,[-.864,2.425,1],[-.757,2.565,1],.052,.023)
+rim(0x7d3027,[-.72,1.532,3.65],.395,.077,[H,0,0])
+repeat(4,i=>pipe([black,rust,steel,oil][i],[[-1.13,3.33,-4.19],[-.71,3.301-.015*i,-4.2],[.08,3.31,-4.24],[.74,3.278-.022*i,-4.247],[1.14,3.34,-4.21]],.008))
+plate(steel,[.32,2.91,-3.921],[.089,.153,.069],.024)
+repeat(6,i=>plate(black,[.32,2.896+.012*i,-3.884],[.058,.005,.007]))
+await save('cabin')
+// Frostwood. The eyes are separate emissive geometry in Godot.
+const ash=0x282b33, ivory=0xa8997b
+loft(ash,[[6.8,.03,.03,0],[6.99,.38,.31,0],[7.6,.22,.24,0],[8.61,.42,.35,-.123],[9.28,.711,.45,-.159],[9.49,.26,.21,-.26],[9.86,.161,.211,-.38]],()=>0)
+oval(ash,[0,9.99,-.54],[.288,.452,.347],[.32,0,0])
+oval(ivory,[0,9.798,-.786],[.144,.34,.189],[.48,0,0])
+for(const s of sides){
+ const p=(x,y,z)=>[x*s,y,z]
+ rod(ash,p(.26,7,0),p(.711,3.962,.36),.238,.101)
+ rod(ash,p(.711,3.962,.36),p(.74,0,-.28),.112,.033)
+ oval(ash,p(.711,3.962,.36),[.161,.218,.151])
+ rod(ash,p(.59,9.28,-.18),p(1.09,6.73,.146),.18,.074)
+ rod(ash,p(1.09,6.73,.146),p(.92,3.52,-.462),.092,.046)
+ repeat(4,i=>rod(ash,p(.92,3.52,-.462),p(.65+i*.162,2.186+.23*S(i),-.731+i*.152),.051,.007))
+ repeat(6,i=>pipe(0x554c46,[p(.03,9.26-i*.173,-.646+i*.025),p(.628-i*.047,9.13-i*.17,-.22),p(.1,9.235-i*.17,.264-i*.018)],.036,5))
+ pipe(ash,[p(.089,10.2,-.56),p(.56,10.7,-.256),p(.933,11.17,-.42),p(1.17,12,.21)],.068)
+ repeat(5,i=>rod(ash,p(.5+i*.125,10.64+i*.203,-.31),p(.5+i*.146+.491*C(i*P),11.36+i*.212,-.47),.069,.006))
+}
+await save('stilt')
+
+// Steering gloves rotate with the plane of the rim.
+group([-.55,2.42,-3.78],[-.64,0,0],()=>{
+ for(const s of sides){
+  oval(0x573928,[s*.237,.043,.031],[.054,.067,.055])
+  oval(0x805239,[s*.236,.04,.071],[.045,.051,.019])
+  for(let i=0;i<4;i++){
+   const y=.007+i*.024,x=s*Math.sqrt(.23*.23-y*y)
+   pipe(0x70432b,[[x+s*.039,y,.045],[x+s*.031,y,-.01],[x,y,-.034],[x-s*.022,y,-.016]],.013)
+   rod(0xa1774b,[x+s*.029,y,.06],[x+s*.017,y,.065],.004)
+  }
+  oval(0x6e412a,[s*.197,.065,.031],[.022,.048,.025],[-.32,0,-s*.33])
+  plate(steel,[s*.243,.011,.085],[.043,.018,.009],.003)
+ }
+})
+await save('gloves')

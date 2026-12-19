@@ -46,7 +46,7 @@ static func height(x: float, z: float) -> float:
 
 static func build_terrain() -> MeshInstance3D:
 	var xs := _axis(0.0, 120.0, 4.0, -950.0, 950.0, 1.07, 45.0, 1.25)
-	var zs := _axis(-300.0, 470.0, 4.0, -1350.0, 750.0, 1.07)
+	var zs := _axis(-300.0, 470.0, 4.0, -1350.0, 1320.0, 1.07)
 	var nx := xs.size()
 	var nz := zs.size()
 	var hs := PackedFloat32Array()

@@ -50,7 +50,7 @@ func setup(scene: Node) -> void:
 			var band := _box(self,Vector3(side*1.31,1.86+stripe,1.17),Vector3(.025,.09 if stripe==0 else .035,6.7),brass)
 			band.material_override = trim
 		_box(self,Vector3(side*1.17,2.38,1.05),Vector3(.04,.07,6.5),brass).material_override = trim
-	_box(self,Vector3(0,2.36,-4.09),Vector3(2.1,.065,.09),brass).material_override = trim
+	_box(self,Vector3(0,2.293,-4.09),Vector3(2.1,.065,.09),brass).material_override = trim
 	# Stitched runner, with a matching enamel key fob under the visor.
 	_box(self,Vector3(-.18,1.413,1.15),Vector3(.54,.014,4.92),brass).material_override = trim
 	for i in 14:

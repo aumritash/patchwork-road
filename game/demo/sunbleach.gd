@@ -45,4 +45,12 @@ static func build() -> MeshInstance3D:
 			Kit.limb(st,p,tip,.115,.005,4,Color("425749") if k%2 else Color("777747"))
 	var node := MeshInstance3D.new()
 	node.mesh = Kit.finish(st)
+	for site in [[660,28],[533,-26],[432,30],[243,-35],[80,34],[-35,-32]]:
+		var pump := preload("res://assets/models/windpump.glb").instantiate() as Node3D
+		var p := Route.point(site[0])+Route.right(site[0])*float(site[1])
+		p.y = Ground.height(p.x,p.z)-.6
+		pump.position = p
+		pump.rotation.y = float(site[0])*.014
+		node.add_child(pump)
+		Solids.add(p.x,p.z,1.18)
 	return node

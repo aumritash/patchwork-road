@@ -3,7 +3,7 @@ extends Node3D
 const Kit := preload("res://game/world/mesh_kit.gd")
 const INK := Color("281f29")
 const GOLD := Color("e6a840")
-const LINEN := Color("fff0c9")
+const LINEN := Color("cfb88c")
 var head := Node3D.new()
 var spine := Node3D.new()
 var eyes := Node3D.new()
@@ -49,7 +49,7 @@ func _init(who: String, stance: String) -> void:
 	var skin := Color("ce8860") if w else Color("c98259") if kid else Color("915335")
 	var hair := Color("c9b8a0") if w else Color("432631") if kid else INK
 	var coat := LINEN if w else GOLD if kid else Color("bd4726")
-	var trim := Color("b83056") if w else Color("187f80")
+	var trim := Color("773729") if w else Color("187f80")
 	var pants := Color("494059") if w else Color("293648")
 	var seated := pose != "stand"
 	var hip := Vector3.UP*(.09 if pose == "sit" or pose == "radio" else .50 if seated else .87)
@@ -73,7 +73,7 @@ func _init(who: String, stance: String) -> void:
 	oval(st,Vector3(0,.49,-.023),Vector3(.19,.069,.163),trim)
 	if w:
 		# Faded striped apron with a little enamel name badge.
-		loft(st,[[-.172,.244,.204,0],[.045,.251,.187,0],[.2,.282,.222,-.018],[.32,.273,.194,-.01]],Color("db6171"))
+		loft(st,[[-.172,.244,.204,0],[.045,.251,.187,0],[.2,.282,.222,-.018],[.32,.273,.194,-.01]],Color("924539"))
 		oval(st,Vector3(.129,.395,-.144),Vector3(.068,.032,.014),trim)
 	else:
 		Kit.beam(st,Vector3(0,.06,-.181),Vector3(0,.451,-.161),.015,INK)
@@ -84,16 +84,21 @@ func _init(who: String, stance: String) -> void:
 	mount(spine,st)
 	spine.add_child(head)
 	head.position = Vector3(0,.554,-.037)
-	st = Kit.begin()
-	loft(st,[[-.018,.049,.057,-.062],[.022,.103,.103,-.03],[.103,.136,.134,-.012],[.192,.132,.134,0],[.24,.093,.092,.006]],skin)
-	oval(st,Vector3(0,.194,.019),Vector3(.154,.122,.157),hair)
-	oval(st,Vector3(0,.088,-.145),Vector3(.033,.042,.036 if w else .025),skin.lightened(.07))
+	match who:
+		"WALLY":
+			head.add_child(preload("res://assets/models/wally_head.glb").instantiate())
+			spine.add_child(preload("res://assets/models/wally_workwear.glb").instantiate())
+		"WREN":
+			head.add_child(preload("res://assets/models/wren_head.glb").instantiate())
+			spine.add_child(preload("res://assets/models/wren_workwear.glb").instantiate())
+		"DOT":
+			head.add_child(preload("res://assets/models/dot_head.glb").instantiate())
+			spine.add_child(preload("res://assets/models/dot_workwear.glb").instantiate())
 	var eye_mesh := Kit.begin()
 	for side in [-1,1]:
-		oval(st,Vector3(.131*side,.094,.001),Vector3(.03,.044,.025),skin)
-		oval(st,Vector3(.117*side,.151,.013),Vector3(.035,.073,.081),hair)
-		oval(eye_mesh,Vector3(.057*side,0,-.135),Vector3(.014,.019,.008),INK)
-		oval(eye_mesh,Vector3(.057*side-.003,.006,-.143),Vector3(.004,.004,.003),LINEN)
+		oval(eye_mesh,Vector3(.055*side,0,-.13),Vector3(.024,.011,.009),Color("d2b99a"))
+		oval(eye_mesh,Vector3(.053*side,0,-.137),Vector3(.01,.011,.005),INK)
+		oval(eye_mesh,Vector3(.053*side-.003,.004,-.142),Vector3(.003,.003,.002),LINEN)
 		var brow := Node3D.new()
 		head.add_child(brow)
 		brows.append(brow)
@@ -101,32 +106,11 @@ func _init(who: String, stance: String) -> void:
 		var brow_mesh := Kit.begin()
 		Kit.limb(brow_mesh,Vector3(-.03*side,0,-.015),Vector3(.033*side,0,.018),.011,.007,7,hair)
 		mount(brow,brow_mesh)
-		if w:
-			oval(st,Vector3(.037*side,.054,-.148),Vector3(.049,.024,.02),hair)
-		if kid:
-			oval(st,Vector3(side*.151,.113,.008),Vector3(.044,.079,.073),INK)
-			oval(st,Vector3(side*.183,.113,.008),Vector3(.017,.055,.052),trim)
-			Kit.limb(st,Vector3(.142*side,.142,0),Vector3(.086*side,.31,0),.018,.017,7,INK)
-	if w:
-		loft(st,[[.205,.163,.175,0],[.236,.16,.171,0],[.283,.166,.167,0],[.307,.013,.012,0]],LINEN)
-		Kit.cylinder(st,Transform3D(Basis(),Vector3.UP*.22),.177,.173,.023,12,trim)
-		oval(st,Vector3(0,.211,-.118),Vector3(.149,.015,.124),trim)
-	elif kid:
-		Kit.beam(st,Vector3(-.09,.31,0),Vector3(.09,.31,0),.034,INK)
-		for i in 4:
-			oval(st,Vector3(-.09+i*.05,.223-i*.012,-.107),Vector3(.048,.045,.037),hair)
-	else:
-		oval(st,Vector3(0,.192,.185),Vector3(.102,.106,.093),hair)
-		Kit.cylinder(st,Transform3D(Basis(),Vector3.UP*.188),.159,.158,.047,12,trim)
-		for side in [-1,1]:
-			oval(st,Vector3(.073*side,.224,-.139),Vector3(.071,.063,.036),GOLD)
-			oval(st,Vector3(.073*side,.225,-.149),Vector3(.06,.05,.036),Color("244151"))
-	mount(head,st)
 	head.add_child(eyes)
 	eyes.position.y = .12
 	mount(eyes,eye_mesh)
 	head.add_child(jaw)
-	jaw.position = Vector3(0,.038,-.137)
+	jaw.position = Vector3(0,.032,-.151)
 	st = Kit.begin()
 	oval(st,Vector3.ZERO,Vector3(.039,.005,.009),Color("642f30"))
 	mount(jaw,st)
@@ -149,7 +133,16 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	oval(st,elbow,Vector3(.072,.072,.072),coat)
 	Kit.limb(st,elbow,wrist,.074,.056,9,coat)
 	Kit.limb(st,wrist.lerp(elbow,.18),wrist,.064,.06,9,trim)
-	oval(st,wrist+(wrist-elbow).normalized()*.054,Vector3(.051,.069,.055),skin)
+	var axis := (wrist-elbow).normalized()
+	var across := Vector3.RIGHT.cross(axis).normalized()
+	var palm := wrist+axis*.04
+	oval(st,palm,Vector3(.039,.05,.045),skin)
+	for i in 4:
+		var base := palm+across*(i-1.5)*.019+axis*.022
+		var tip := base+axis*(.058-.009*absf(i-1.4))
+		Kit.limb(st,base,tip,.013,.009,7,skin)
+		Kit.limb(st,tip,tip-Vector3.RIGHT*signf(arm.position.x)*.019+axis*.017,.009,.007,7,skin)
+	Kit.limb(st,palm-across*.026,palm-across*.055+axis*.035,.019,.012,8,skin)
 	mount(arm,st)
 
 func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:

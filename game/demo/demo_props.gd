@@ -1,7 +1,7 @@
 extends RefCounted
 ## Things only the demo needs: Wally Pruitt's ice-cream van and Wally himself,
 ## Wren for when she climbs out of the bunk, and the sign at Frostwood's edge.
-## Built from code like everything else (MeshKit, FigureKit).
+## The chassis carries a detailed concession model and an animated actor.
 
 const MeshKit := preload("res://game/world/mesh_kit.gd")
 const Actor := preload("res://game/characters/road_actor.gd")
@@ -9,12 +9,11 @@ const Route := preload("res://game/world/route.gd")
 const Ground := preload("res://game/demo/ground.gd")
 const Solids := preload("res://game/world/solids.gd")
 
-const CREAM := Color("f3e6c8")
-const PINK := Color("e86a9a")
-const MINT := Color("8fd8c0")
+const CREAM := Color("c4aa88")
+const PINK := Color("ad5647")
+const MINT := Color("548077")
 const IRON := Color("3b3433")
 const GLASS := Color("26303f")
-const TYRE := Color("24211f")
 const CHROME := Color("c9c2b5")
 const WOOD := Color("5b4131")
 const INK := Color("1b1416")
@@ -25,6 +24,7 @@ const INK := Color("1b1416")
 static func wally_van(z: float) -> Node3D:
 	var root := Node3D.new()
 	root.name = "WallyVan"
+	root.add_child(preload("res://assets/models/concession.glb").instantiate())
 	var st := MeshKit.begin()
 	var glow := MeshKit.begin()
 	# Body: a tall boxy van, cream with a pink band, a mint roof.
@@ -37,15 +37,12 @@ static func wally_van(z: float) -> Node3D:
 	for s in [-1.0, 1.0]:
 		MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(s * 0.75, 1.0, -3.2)), 0.16, 0.16, 0.06, 8, CHROME)
 		MeshKit.cylinder(glow, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(s * 0.75, 1.0, -3.23)), 0.11, 0.11, 0.04, 8, Color("ffb347"))
-		for u in [-2.1, 1.6]:
-			MeshKit.cylinder(st, Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 1.05, 0.42, u)), 0.42, 0.42, 0.3, 10, TYRE)
 	# Serving hatch on the right, awning propped open.
 	MeshKit.box(st, Transform3D(Basis(), Vector3(1.11, 1.85, 0.6)), Vector3(0.04, 0.9, 2.2), GLASS)
 	MeshKit.box(st, Transform3D(Basis(Vector3.BACK, -0.5), Vector3(1.45, 2.45, 0.6)), Vector3(0.9, 0.05, 2.4), PINK)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(1.12, 1.25, 0.6)), Vector3(0.06, 0.12, 2.3), CHROME)
 	# The giant cone on the roof, a bit dented, and the loudspeaker.
 	MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 4.20, 1.3)), 0.55, 0.09, 1.41, 8, Color("d9a35a"))
-	MeshKit.cylinder(st, Transform3D(Basis(), Vector3(0, 4.15, 1.3)), 0.62, 0.0, 0.7, 8, PINK)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 2.95, -0.6)), Vector3(0.3, 0.3, 0.3), IRON)
 	MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 3.0, -0.75)), 0.12, 0.3, 0.35, 8, CHROME)
 	# Hazard lights blinking on the corners.
@@ -66,9 +63,9 @@ static func wally_van(z: float) -> Node3D:
 	label.outline_render_priority = 11
 	label.pixel_size = 0.00238
 	label.double_sided = false
-	label.shaded = true
-	label.modulate = PINK.darkened(0.25)
-	label.outline_modulate = CREAM
+	label.shaded = false
+	label.modulate = Color("411f19")
+	label.outline_modulate = Color("ffdda2")
 	label.outline_size = 18
 	label.position = Vector3(0.0, 1.9, 2.609)
 	root.add_child(label)

@@ -1,5 +1,6 @@
 extends Node3D
 ## Each plank has its own local hit box. The same mesh becomes debris.
+const Kit := preload("res://game/world/mesh_kit.gd")
 const Ground := preload("res://game/demo/ground.gd")
 const Route := preload("res://game/world/route.gd")
 const Seam := preload("res://game/world/seam.gd")
@@ -11,16 +12,27 @@ var game
 var broken := 0
 var rng := RandomNumberGenerator.new()
 
-func _piece(root: Node3D, p: Vector3, size: Vector3, c: Color, tilt := 0.0) -> void:
+func _piece(root: Node3D, origin: Vector3, size: Vector3, c: Color, tilt := 0.0) -> void:
 	var part := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = c
-	mesh.material = mat
-	part.mesh = mesh
+	var st := Kit.begin()
+	# Keep the board and its inset fasteners together as one collision and debris mesh.
+	Kit.box(st,Transform3D.IDENTITY,size,c)
+	var axis := size.max_axis_index()
+	var dir := Vector3.ZERO
+	dir[axis] = 1
+	var up := Vector3.UP if axis == 0 else Vector3.RIGHT
+	var depth := size.z*.5
+	if axis != 2:
+		for i in 4:
+			var p := up*size.dot(up)*(.19*sin(i*7.55+size.y))
+			p.z = depth+.001
+			Kit.limb(st,p-dir*size[axis]*.41,p+dir*size[axis]*(.09+.08*i),.003,.0003,3,c.darkened(.21))
+		for side: int in [-1,1]:
+			var p := dir*(side*size[axis]*.365)+Vector3.BACK*depth
+			Kit.limb(st,p,p+Vector3.BACK*.007,.014,.011,6,Color("453c33"))
+	part.mesh = Kit.finish(st)
 	root.add_child(part)
-	part.position = p
+	part.position = origin
 	part.rotation.z = tilt
 
 func _prop(z: float, side: int, offset: float) -> Node3D:
@@ -36,7 +48,7 @@ func _prop(z: float, side: int, offset: float) -> Node3D:
 func setup(scene: Node) -> void:
 	game = scene
 	rng.seed = 701
-	for side in [-1,1]:
+	for side: int in [-1,1]:
 		for k in 9:
 			var marker := _prop(Seam.Z+64-k*16,side,5.2+.5*sin(k*5.6))
 			var h := 1.36+.24*cos(k*2.5)

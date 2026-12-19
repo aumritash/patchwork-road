@@ -137,14 +137,12 @@ static func buggy(seed_value: int) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = MeshKit.finish(st)
 	body.add_child(mi)
-	var front := _wheel_mesh(0.42, 0.3)
-	var rear := _wheel_mesh(0.58, 0.44)
-	for w in [[-1, 1.35, front, 0.42], [1, 1.35, front, 0.42], [-1, -1.2, rear, 0.58], [1, -1.2, rear, 0.58]]:
-		var wn := MeshInstance3D.new()
+	for w in [[-1, 1.35, .42], [1, 1.35, .42], [-1, -1.2, .58], [1, -1.2, .58]]:
+		var wn := preload("res://assets/models/split_rim.glb").instantiate() as Node3D
 		wn.name = "Wheel"
-		wn.mesh = w[2]
-		wn.position = Vector3(w[0] * 1.0, w[3], -w[1])
-		wn.set_meta("radius", w[3])
+		wn.scale = Vector3.ONE * (float(w[2])/.62)
+		wn.position = Vector3(w[0] * 1.0, w[2], -w[1])
+		wn.set_meta("radius", w[2])
 		root.add_child(wn)
 	var dust := make_puffs(DUST, 0.7, 2.2, 1.1, 36)
 	dust.name = "Dust"
@@ -191,17 +189,6 @@ static func make_puffs(col: Color, size: float, rise: float, life: float, amount
 	mesh.material = mat
 	p.mesh = mesh
 	return p
-
-
-static func _wheel_mesh(r: float, w: float) -> ArrayMesh:
-	var st := MeshKit.begin()
-	var axle := Basis(Vector3.BACK, PI * 0.5)
-	MeshKit.cylinder(st, Transform3D(axle, Vector3(w * 0.5, 0, 0)), r, r, w, 10, TYRE)
-	for k in 10:
-		var b := Basis(Vector3.RIGHT, TAU * (k + 0.5) / 10.0)
-		MeshKit.box(st, Transform3D(b, b * Vector3(0, r, 0)), Vector3(w + 0.02, 0.09, 0.14), TYRE)
-	MeshKit.cylinder(st, Transform3D(axle, Vector3(w * 0.5 + 0.02, 0, 0)), r * 0.45, r * 0.45, w + 0.04, 6, SCRAP)
-	return MeshKit.finish(st)
 
 
 static func _ground(x: float, z: float) -> float:
@@ -438,17 +425,18 @@ static func _stilts(st: SurfaceTool, glow: SurfaceTool) -> void:
 ## One extra Stilt as its own node, for staged shots such as the key art.
 ## It stands at `pos`, `size` times normal height, turned to watch `watch`.
 static func stilt_node(pos: Vector3, watch: Vector3, size: float) -> Node3D:
-	var st := MeshKit.begin()
 	var glow := MeshKit.begin()
 	var look := watch - pos
 	look.y = 0.0
 	var xf := Transform3D(Basis.looking_at(look.normalized(), Vector3.UP).scaled(Vector3.ONE * size), pos)
-	FigureKit.stilt(st, glow, xf, STILT, EYE)
 	var root := Node3D.new()
 	root.name = "StagedStilt"
-	var m := MeshInstance3D.new()
-	m.mesh = MeshKit.finish(st)
-	root.add_child(m)
+	var creature := preload("res://assets/models/stilt.glb").instantiate() as Node3D
+	creature.transform = xf
+	root.add_child(creature)
+	for side in [-1.0,1.0]:
+		var eye := xf * Transform3D(Basis(Vector3.BACK,side*.25),Vector3(side*.126,10.045,-.881))
+		MeshKit.box(glow,eye,Vector3(.142,.057,.049),EYE)
 	var g := MeshInstance3D.new()
 	g.mesh = MeshKit.finish(glow, MeshKit.glow())
 	root.add_child(g)

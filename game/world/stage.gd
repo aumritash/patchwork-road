@@ -19,8 +19,8 @@ static func build_environment(parent: Node) -> DirectionalLight3D:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("f6e6c4")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a993b8")
-	env.ambient_light_energy = 0.8
+	env.ambient_light_color = Color("a2acae")
+	env.ambient_light_energy = 0.89
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -29,11 +29,11 @@ static func build_environment(parent: Node) -> DirectionalLight3D:
 	# A low afternoon sun: long shadows, hard light.
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.light_color = Color("ffe6c4")
+	sun.light_color = Color("ffcf95")
 	sun.light_energy = 1.1
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 220.0
-	sun.rotation = Vector3(deg_to_rad(-27.0), deg_to_rad(212.0), 0.0)
+	sun.rotation = Vector3(deg_to_rad(-19.0), deg_to_rad(201.0), 0.0)
 	parent.add_child(sun)
 	return sun
 

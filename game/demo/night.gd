@@ -86,9 +86,9 @@ func _physics_process(delta: float) -> void:
 
 func _light() -> void:
 	sun.light_energy = lerpf(1.1, 0.1, night)
-	sun.light_color = Color("ffe6c4").lerp(Color("9fb0ff"), night)
-	env.ambient_light_energy = lerpf(0.8, 0.38, night)
-	env.ambient_light_color = Color("a993b8").lerp(Color("4b5a92"), night)
+	sun.light_color = Color("ffcf95").lerp(Color("9fb0ff"), night)
+	env.ambient_light_energy = lerpf(0.89, 0.38, night)
+	env.ambient_light_color = Color("a2acae").lerp(Color("4b5a92"), night)
 	post.set_shader_parameter("sky_top_b", DAY_SKY_TOP.lerp(NIGHT_SKY_TOP, night))
 	post.set_shader_parameter("sky_hor_b", DAY_SKY_HOR.lerp(NIGHT_SKY_HOR, night))
 	post.set_shader_parameter("paper_b", DAY_PAPER.lerp(NIGHT_PAPER, night))

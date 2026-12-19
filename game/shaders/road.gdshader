@@ -16,16 +16,21 @@ void fragment() {
 	float t = seam_t(wp);
 	float across = abs(UV.x - 0.5);
 
-	vec3 asphalt = vec3(0.46, 0.41, 0.43);
+	vec3 asphalt = vec3(0.31, 0.31, 0.32);
 	float patch = step(0.7, seam_noise(UV * vec2(6.0, 0.25)));
-	asphalt = mix(asphalt, vec3(0.38, 0.34, 0.37), patch);
+	asphalt = mix(asphalt, vec3(0.265, 0.25, 0.24), patch);
 	float ruts = abs(abs(across-.23)-.102);
 	asphalt *= 1.0 - .17*(1.0-smoothstep(.014,.058,ruts));
 	asphalt = mix(asphalt,vec3(.68,.48,.34),smoothstep(.449,.51,across+.033*(seam_noise(wp.xz*.66)-.5)));
+	float grit = seam_noise(wp.xz*33.);
+	float fade = 1.-smoothstep(8.,42.,distance(wp,CAMERA_POSITION_WORLD));
+	float split = abs(seam_noise(wp.xz*1.4+.12*grit)-.52);
+	asphalt *= .93+.15*seam_noise(wp.xz*2.)+fade*(.36*(grit-.5)-.32*(1.-smoothstep(.0,.021,split)));
+	float paint = .78-.52*fade*smoothstep(.48,.71,grit);
 	float centre = step(across, 0.014) * step(fract(UV.y / 9.0), 0.5);
 	float edge = step(0.445, across) * step(across, 0.468);
-	asphalt = mix(asphalt, vec3(0.98, 0.78, 0.2), centre);
-	asphalt = mix(asphalt, vec3(0.93, 0.9, 0.84), edge);
+	asphalt = mix(asphalt, vec3(0.98, 0.78, 0.2), centre*paint);
+	asphalt = mix(asphalt, vec3(0.93, 0.9, 0.84), edge*paint);
 
 	vec3 snow = vec3(0.88, 0.91, 0.98);
 	float track = step(abs(across - 0.2), 0.055);

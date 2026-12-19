@@ -17,9 +17,9 @@ uniform float sky_distance = 2500.0;
 uniform vec3 sun_dir = vec3(0.4, 0.55, 0.7);
 
 uniform vec3 ink_a : source_color = vec3(0.07, 0.04, 0.05);
-uniform vec3 shade_a : source_color = vec3(0.42, 0.14, 0.2);
-uniform vec3 sky_top_a : source_color = vec3(0.16, 0.66, 0.84);
-uniform vec3 sky_hor_a : source_color = vec3(0.99, 0.82, 0.6);
+uniform vec3 shade_a : source_color = vec3(0.13, 0.155, 0.17);
+uniform vec3 sky_top_a : source_color = vec3(0.16, 0.253, 0.283);
+uniform vec3 sky_hor_a : source_color = vec3(0.934, 0.671, 0.431);
 
 uniform vec3 ink_b : source_color = vec3(0.16, 0.26, 0.55);
 uniform vec3 paper_b : source_color = vec3(0.86, 0.89, 0.95);
@@ -83,21 +83,22 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 	float h = clamp(dir.y, 0.0, 1.0);
 	vec3 top = mix(sky_top_a, sky_top_b, t);
 	vec3 hor = mix(sky_hor_a, sky_hor_b, t);
-	vec3 col = mix(hor, top, smoothstep(0.0, 0.45, h));
+	vec3 col = mix(hor, top, smoothstep(0.0, 0.38, h));
 	line = 0.0;
 	if (dir.y > 0.015) {
 		vec2 p = cam.xz + dir.xz * (900.0 / dir.y);
 		float n = fbm(p * 0.0011 + vec2(0.0, 3.0));
 		float fade = smoothstep(0.015, 0.12, dir.y);
-		float th = mix(0.58, 0.47, t);
-		float cloud = smoothstep(th - 0.004, th + 0.004, n) * fade;
-		float belly = smoothstep(th + 0.05, th + 0.0, n) * cloud;
-		vec3 cloud_col = mix(vec3(1.0, 0.98, 0.94), vec3(0.7, 0.74, 0.82), t);
-		vec3 belly_col = mix(vec3(0.99, 0.84, 0.72), vec3(0.42, 0.47, 0.6), t);
-		col = mix(col, mix(cloud_col, belly_col, belly * 0.6), cloud);
-		line = (1.0 - smoothstep(0.0, 0.006, abs(n - th))) * fade;
+		float th = mix(0.421, 0.47, t);
+		float cloud = smoothstep(th - 0.067, th + 0.104, n) * fade;
+		float belly = smoothstep(th, th + 0.22, n) * cloud;
+		vec3 cloud_col = mix(vec3(0.74, 0.575, 0.423), vec3(0.7, 0.74, 0.82), t);
+		vec3 belly_col = mix(vec3(0.222, 0.222, 0.241), vec3(0.42, 0.47, 0.6), t);
+		col = mix(col, mix(cloud_col, belly_col, belly * 0.95), cloud);
+		line = (1.0 - smoothstep(0.0, 0.012, abs(n - th))) * fade * .07;
 	}
 	float s = dot(dir, normalize(sun_dir));
+	col += vec3(.42,.235,.074)*pow(max(s,0.0),18.0);
 	float disc = smoothstep(0.9975, 0.9978, s);
 	col = mix(col, mix(vec3(1.0, 0.97, 0.8), vec3(1.0), t), disc);
 	line = max(line, 1.0 - smoothstep(0.0, 0.00025, abs(s - 0.99765)));
@@ -118,6 +119,7 @@ void fragment() {
 	// The sky takes its style from just ahead of the camera, so it flips as you cross.
 	vec3 wp = is_sky ? cam + dir * 25.0 : (INV_VIEW_MATRIX * vec4(vp, 1.0)).xyz;
 	float t = seam_t(wp);
+	float air = seam_t(cam + dir*22.);
 	vec3 hp = (home_inv * vec4(wp, 1.0)).xyz;
 	vec3 hq = max(home_min - hp, hp - home_max);
 	float home = home_on * float(!is_sky) * (1.0 - step(0.0, max(max(hq.x, hq.y), hq.z)));
@@ -133,12 +135,12 @@ void fragment() {
 	float grain = seam_noise(fc * 0.35);
 
 	// Sunbleach: punchy colour, halftone dots in the shadows.
-	vec3 a = mix(vec3(lum), col, 1.12);
+	vec3 a = mix(vec3(lum), col, 0.78);
 	vec2 hr = mat2(vec2(0.7071, -0.7071), vec2(0.7071, 0.7071)) * fc;
 	vec2 cell = fract(hr / 7.0) - 0.5;
 	float dark_a = clamp((0.4 - lum) / 0.28, 0.0, 1.0);
 	float dots = 1.0 - smoothstep(sqrt(dark_a) * 0.5 - 0.06, sqrt(dark_a) * 0.5 + 0.06, length(cell));
-	a = mix(a, shade_a, dots * mix(0.28, 0.68, smoothstep(1.0, 12.0, dist)) * float(!is_sky));
+	a = mix(a, shade_a, dots * mix(0.06, 0.19, smoothstep(1.0, 12.0, dist)) * float(!is_sky));
 
 	// Frostwood: paper white, cool washed-out colour, blue-pencil hatching.
 	vec3 cool = mix(vec3(lum), col, 0.72) * vec3(0.92, 0.98, 1.07);
@@ -147,7 +149,7 @@ void fragment() {
 	float h1 = 1.0 - step(lw, abs(fract((fc.x + fc.y) / 6.0) - 0.5) * 6.0);
 	float h2 = 1.0 - step(lw, abs(fract((fc.x - fc.y) / 6.0) - 0.5) * 6.0);
 	float hatch = clamp(h1 * step(lum, 0.6) + h2 * step(lum, 0.36), 0.0, 1.0);
-	b = mix(b, ink_b, hatch * 0.65 * float(!is_sky));
+	b = mix(b, ink_b, hatch * 0.32 * float(!is_sky));
 
 	// Preserve the warm pool of lamplight against cold, dense blue shadows.
 	float beam = (1.0 - smoothstep(0.24, 0.56, abs(hp.x) / max(-hp.z, 0.01))) *
@@ -160,18 +162,18 @@ void fragment() {
 
 	// Atmospheric fade toward the horizon colour.
 	if (!is_sky) {
-		vec3 hor = mix(sky_hor_a, sky_hor_b, t);
-		res = mix(res, hor, smoothstep(mix(220.0, 70.0, t), mix(1400.0, 520.0, t), dist) * mix(0.6, 0.8, t));
+		vec3 hor = mix(sky_hor_a, sky_hor_b, air);
+		res = mix(res, hor, smoothstep(mix(12.0, 70.0, t), mix(388.0, 520.0, t), dist) * mix(0.88, 0.8, air));
 	}
 
 	// Ink lines: thick and steady in Sunbleach, thin and wobbly in Frostwood.
-	float w = mix(1.8, 1.1, t) * px_scale;
+	float w = mix(0.84, 0.86, t) * px_scale;
 	vec2 jitter = (vec2(seam_noise(fc * 0.06), seam_noise(fc * 0.06 + 17.0)) - 0.5) * px * 2.0 * t * px_scale;
 	float e = edge_at(SCREEN_UV + jitter, px * w, INV_PROJECTION_MATRIX);
 	float fade = clamp(1.4 - dist / 900.0, 0.3, 1.0);
 	float ink = smoothstep(edge_threshold, edge_threshold * 2.5, e) * fade;
 	ink = max(ink, sky_line * 0.85);
-	res = mix(res, mix(ink_a, ink_b, t), ink);
+	res = mix(res, mix(ink_a, ink_b, t), ink * .62 * (1.0-smoothstep(40.,290.,dist)));
 
 	// The torn edge itself gets a line, so the Seam reads at any distance.
 	if (!is_sky) {
@@ -180,6 +182,9 @@ void fragment() {
 	}
 
 	// Paper grain everywhere.
-	res *= 0.965 + 0.035 * grain;
+	res *= 0.982 + 0.018 * grain;
+	vec2 corner = SCREEN_UV - .5;
+	res = max(vec3(.0),res*1.075-.041) + vec3(.018,.028,.033);
+	res *= 1.-.37*dot(corner,corner);
 	ALBEDO = res;
 }

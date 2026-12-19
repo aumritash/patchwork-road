@@ -238,8 +238,9 @@ func _wreck(b: Dictionary) -> void:
 
 # The rammer has a split plough, the catcher a forked boom, the scout a high sail.
 func _add_picker_kit(body: Node3D, kind: int) -> void:
+	body.add_child(preload("res://assets/models/picker_cage.glb").instantiate())
 	var st := MeshKit.begin()
-	var crimson := Color("c41427")
+	var crimson := Color("9a3021")
 	var black := Color("211a29")
 	var ivory := Color("ffdf9c")
 	for side in [-1.0,1.0]:

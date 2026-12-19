@@ -1,21 +1,14 @@
 extends RefCounted
-## Flat-shaded, vertex-coloured low-poly shapes. The van and every prop are
-## built from these, then restyled by the ink post-process, so no textures
-## or modelling software are needed.
-
-static var _toon: StandardMaterial3D
+## Shared weathered finish for vertex-coloured geometry.
+static var _toon: ShaderMaterial
 static var _glow: StandardMaterial3D
 
 
 ## Shared toon material: colour comes from the vertices.
-static func toon() -> StandardMaterial3D:
+static func toon() -> ShaderMaterial:
 	if _toon == null:
-		_toon = StandardMaterial3D.new()
-		_toon.vertex_color_use_as_albedo = true
-		_toon.vertex_color_is_srgb = true
-		_toon.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		_toon.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		_toon.roughness = 1.0
+		_toon = ShaderMaterial.new()
+		_toon.shader = preload("res://game/shaders/patina.gdshader")
 	return _toon
 
 

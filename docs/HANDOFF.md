@@ -4,7 +4,7 @@
 
 **Rule for whoever is working:** update this file after every meaningful step (something built, tested, fixed or decided), and push it with that work. Keep "Status" and "Next steps" true. The README holds the project's settled decisions and conventions; this file holds the work in flight.
 
-*Last updated: 19 Dec 2026, by Claude (merge of Codex's 0.5). Check `git status -sb` and `git log -1` for branch state.*
+*Last updated: 19 Dec 2026, by Codex (local road-art branch). Check `git status -sb` and `git log -1` for branch state.*
 
 ---
 
@@ -37,6 +37,8 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 ---
 
 ## 2. Status
+
+**Local art pass on road-art.** The playable demo now combines 17 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
 
 **0.5 is an internal playtest candidate.** Start with [the implementation and test notes](V05.md). The owner wants the truck to remain central, crew and weapons to develop individually, and stops to be optional. Current priorities are believable reactions, emotional performances, legibility and physical consequences. For release planning see [KETTLE_RUN.md](KETTLE_RUN.md).
 
@@ -140,6 +142,8 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
+Review the new cab, character close-ups and night contrast on a real drive. Profile the denser geometry on Steam Deck before setting a performance target.
+
 Start by replaying both conversations, the moving Stilt warning and the breakables using [the 0.5 checklist](V05.md#verification). Watch the owner play before extending the story.
 
 1. Run [the five-person test](PLAYTEST.md) and enter observations in playtest.csv. Do not treat bot runs as player feedback.
@@ -147,6 +151,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+19 Dec 2026, Codex. Added original model assets, weathered surfaces, lower sun, distance haze, broken ridgelines and a longer approach behind the spawn. Inspected staged Godot renders and ran all 11 bot routes on the exported Windows executable with zero reported failures. No new Linux or handheld verification.
 
 19 Dec 2026, Claude. The owners asked how to send the demo to a playtester. Every CI build now includes `README.txt` (how to start it, the one-line task, don't share it, the voices are placeholders), `AFTER_YOU_PLAY.txt` (the six questions from `PLAYTEST.md`) and a `licences` folder (Godot, fonts, Kenney, FreePD, credits). The source files are in `dist/`. `PLAYING_THE_DEMO.md` has a new section on sending it.
 

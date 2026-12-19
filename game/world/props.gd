@@ -201,9 +201,20 @@ static func _mountains(st: SurfaceTool) -> void:
 		var h := rng.randf_range(200.0, 400.0)
 		var rot := Basis(Vector3.UP, rng.randf() * TAU)
 		var y0 := -20.0
-		MeshKit.cylinder(st, Transform3D(rot, Vector3(s.x, y0, s.y)), r, 0.0, h, 6, MOUNTAIN)
-		var cap := 0.36
-		MeshKit.cylinder(st, Transform3D(rot, Vector3(s.x, y0 + h * (1.0 - cap) - 1.0, s.y)), r * cap * 1.04, 0.0, h * cap + 1.5, 6, SNOW)
+		# Fractured ridgelines with off-centre summits and broken snow lines.
+		var center := Vector3(s.x,y0,s.y)
+		var summit := center+Vector3(rng.randf_range(-.45,.45)*r,h,0)
+		var base: Array[Vector3] = []
+		var shoulder: Array[Vector3] = []
+		for i in 13:
+			var ray := rot * Vector3.RIGHT.rotated(Vector3.UP,i*TAU/13)
+			var point := center+ray*r*rng.randf_range(.74,1.36)
+			base.append(point)
+			shoulder.append(point.lerp(summit,rng.randf_range(.49,.86))+ray*rng.randf_range(-.07,.24)*r)
+		for i in 13:
+			var outward := base[i]-center
+			MeshKit.quad(st,base[i-1],base[i],shoulder[i],shoulder[i-1],MOUNTAIN,outward)
+			MeshKit.tri(st,shoulder[i-1],shoulder[i],summit,SNOW,outward+Vector3.UP*r)
 
 
 ## One snowy pine as its own node, for staged shots such as the key art.
@@ -217,14 +228,20 @@ static func pine_node(pos: Vector3, size: float, turn: float) -> MeshInstance3D:
 static func _pine_mesh() -> ArrayMesh:
 	var st := MeshKit.begin()
 	MeshKit.cylinder(st, Transform3D(), 0.35, 0.3, 2.0, 5, TRUNK)
-	var tiers := [[1.4, 3.2, 4.6], [3.6, 2.5, 4.0], [5.8, 1.8, 3.6]]
-	for tier in tiers:
-		var y0: float = tier[0]
-		var r: float = tier[1]
-		var h: float = tier[2]
-		MeshKit.cylinder(st, Transform3D(Basis(), Vector3(0.0, y0, 0.0)), r, 0.0, h, 7, PINE)
-		var cap := 0.4
-		MeshKit.cylinder(st, Transform3D(Basis(), Vector3(0.0, y0 + h * (1.0 - cap) - 0.05, 0.0)), r * cap * 1.06, 0.0, h * cap + 0.12, 7, SNOW)
+	# Shared by the whole forest. Drooping boughs overhang a narrow crown.
+	for k in 6:
+		var y := 1.2+k*1.19
+		var r := 2.65-k*.355
+		var crown := Vector3(.12*sin(k),y+2.54,.07)
+		for i in 12:
+			var a := TAU*i/12.0+k*1.37
+			var points: Array[Vector3] = []
+			for j in [i,i+1]:
+				var rad := r*(1.0 if j%2 else .62)
+				points.append(Vector3.RIGHT.rotated(Vector3.UP,a+(j-i)*TAU/12.0)*rad+Vector3.UP*(y+.46*(1-j%2)))
+			var facing := points[0]+points[1]-Vector3.UP*y*2
+			MeshKit.tri(st,points[0],points[1],crown,PINE,facing)
+			MeshKit.tri(st,points[0].lerp(crown,.32)+Vector3.UP*.07,points[1].lerp(crown,.32)+Vector3.UP*.07,crown+Vector3.UP*.07,SNOW,facing)
 	return MeshKit.finish(st)
 
 

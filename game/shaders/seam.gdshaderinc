@@ -7,7 +7,10 @@ global uniform float seam_z;
 global uniform float seam_width;
 
 float seam_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	// Avoid trigonometric precision loss in the distant terrain and cloud layers.
+	vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
+	q += dot(q,q.yzx + 33.33);
+	return fract((q.x+q.y)*q.z);
 }
 
 float seam_noise(vec2 p) {

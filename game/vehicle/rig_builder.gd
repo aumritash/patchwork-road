@@ -53,10 +53,10 @@ const HATCH := [-1.0, -0.4, -1.05, -0.45]
 const DRIVER_EYE := Vector3(-0.55, 2.86, -3.22)
 const WHEEL_C := Vector3(-0.55, 2.42, -3.78)
 
-const ORANGE := Color("d9622b")
+const ORANGE := Color("ad4927")
 const ORANGE_DARK := Color("b44f22")
-const CREAM := Color("f1e4c4")
-const TEAL := Color("2f8f8a")
+const CREAM := Color("ac9777")
+const TEAL := Color("40645b")
 const MUSTARD := Color("e0b13a")
 const RUST := Color("8a3b1c")
 const GLASS := Color("22313f")
@@ -101,12 +101,15 @@ static func build(modules: Array = MODULES_HERO) -> Node3D:
 	_antenna(st, glow)
 	var body := _node("Body", MeshKit.finish(st))
 	rig.add_child(body)
+	body.add_child(preload("res://assets/models/cabin.glb").instantiate())
+	body.add_child(preload("res://assets/models/cockpit.glb").instantiate())
+	body.add_child(preload("res://assets/models/marge_armour.glb").instantiate())
 	body.add_child(_node("Glow", MeshKit.finish(glow, MeshKit.glow())))
-	var wheel := _wheel_mesh(WHEEL_R, WHEEL_W)
 	var n := 0
 	for u in AXLES:
 		for s in [-1.0, 1.0]:
-			var w := _node("Wheel_%d" % n, wheel)
+			var w := preload("res://assets/models/split_rim.glb").instantiate() as Node3D
+			w.name = "Wheel_%d" % n
 			w.position = Vector3(s * TRACK, WHEEL_R, -u)
 			w.set_meta("radius", WHEEL_R)
 			rig.add_child(w)
@@ -427,13 +430,13 @@ static func _antenna(st: SurfaceTool, glow: SurfaceTool) -> void:
 static func _turret(modules: Array) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.name = "Turret"
+	pivot.add_child(preload("res://assets/models/winch.glb").instantiate())
 	pivot.position = _p(1.55, ROOF_V + 0.08, 0.0)
 	var st := MeshKit.begin()
 	MeshKit.cylinder(st, Transform3D(), 0.5, 0.45, 0.3, 8, IRON)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 0.55, 0)), Vector3(0.55, 0.5, 0.7), PLATE)
 	# Harpoon launcher.
 	var barrel := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5 + 0.08), Vector3(0, 0.72, -0.2))
-	MeshKit.cylinder(st, barrel, 0.12, 0.1, 1.9, 8, IRON)
 	MeshKit.cylinder(st, barrel * Transform3D(Basis(), Vector3(0, 1.9, 0)), 0.1, 0.0, 0.35, 6, JERRY)
 	for s in [-1.0, 1.0]:
 		MeshKit.beam(st, Vector3(s * 0.08, 0.75, -1.55), Vector3(s * 0.32, 0.75, -1.85), 0.05, CHROME)
@@ -542,12 +545,6 @@ static func _cab_interior(st: SurfaceTool, glow: SurfaceTool) -> void:
 	# Dashboard with an instrument binnacle in front of the driver.
 	_span(st, 4.1, 4.56, FLOOR_V, 2.2, -hw, hw, DASH)
 	_span(st, 3.98, 4.56, 2.2, 2.27, -hw, hw, Color("4a403a"))
-	var bin := _at(4.02, 2.37, -0.55, Basis(Vector3.RIGHT, -0.45))
-	MeshKit.box(st, bin, Vector3(0.62, 0.22, 0.12), DASH)
-	for k in 3:
-		var g := bin * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.19 + k * 0.19, 0.0, 0.06))
-		MeshKit.cylinder(glow, g, 0.075, 0.075, 0.01, 10, Color("ffc46b") if k != 1 else Color("9ff2d8"))
-		MeshKit.beam(st, bin * Vector3(-0.19 + k * 0.19, 0.0, 0.075), bin * Vector3(-0.19 + k * 0.19 + 0.04, 0.05, 0.075), 0.012, IRON)
 	# The Echo tuner set into the dash: a big green dial that hisses with June's voice.
 	MeshKit.box(st, _at(4.05, 2.12, 0.05), Vector3(0.42, 0.2, 0.12), Color("5b4a3a"))
 	MeshKit.cylinder(glow, _at(3.985, 2.12, -0.02, Basis(Vector3.RIGHT, PI * 0.5)), 0.065, 0.065, 0.01, 12, Color("7dffb0"))
@@ -556,16 +553,6 @@ static func _cab_interior(st: SurfaceTool, glow: SurfaceTool) -> void:
 	# Steering column and wheel, tilted toward the driver like a bus.
 	var col_base := _p(4.12, 2.05, -0.55)
 	MeshKit.beam(st, col_base, WHEEL_C, 0.07, IRON)
-	var wb := Transform3D(Basis(Vector3.RIGHT, -0.64), WHEEL_C)
-	var ring := 14
-	for k in ring:
-		var a0 := TAU * k / ring
-		var a1 := TAU * (k + 1) / ring
-		MeshKit.beam(st, wb * Vector3(cos(a0) * 0.23, sin(a0) * 0.23, 0), wb * Vector3(cos(a1) * 0.23, sin(a1) * 0.23, 0), 0.035, Color("2a2220"))
-	for a in [PI * 0.0, PI, PI * 1.5]:
-		MeshKit.beam(st, wb * Vector3.ZERO, wb * Vector3(cos(a) * 0.22, sin(a) * 0.22, 0), 0.03, CHROME)
-	MeshKit.cylinder(st, wb * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.02)), 0.06, 0.06, 0.04, 8, Color("2a2220"))
-	MeshKit.cylinder(st, wb * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, 0.015)), 0.025, 0.025, 0.01, 6, HAZARD)
 	# Seats, engine hump, gear stick.
 	for s in [-1.0, 1.0]:
 		_span(st, 3.05, 3.6, 1.75, 1.95, s * 0.27, s * 0.83, SEAT)
@@ -705,9 +692,6 @@ static func _interior(st: SurfaceTool, glow: SurfaceTool) -> void:
 	# Rear-right: bunks, curtains half drawn.
 	for v in [FLOOR_V + 0.42, FLOOR_V + 1.45]:
 		_span(st, -4.75, -2.75, v - 0.1, v, 0.42, hw, WOOD)
-		_span(st, -4.7, -2.8, v, v + 0.14, 0.45, hw - 0.02, Color("8a9bb0"))
-		_span(st, -4.1, -2.85, v + 0.14, v + 0.2, 0.47, hw - 0.03, [MUSTARD, Color("4f7d5e")][int(v > 2.0)])
-		_span(st, -4.65, -4.35, v + 0.14, v + 0.26, 0.55, hw - 0.1, PAPER)
 	for u in [-4.73, -2.77]:
 		MeshKit.beam(st, _p(u, FLOOR_V, 0.44), _p(u, top - 0.1, 0.44), 0.06, WOOD)
 	_span(st, -4.75, -4.45, FLOOR_V + 0.5, top - 0.15, 0.4, 0.43, CURTAIN)
@@ -748,12 +732,12 @@ static func _fp_arms() -> MeshInstance3D:
 	var wb := Basis(Vector3.RIGHT, -0.64)
 	for s in [-1.0, 1.0]:
 		var sh := DRIVER_EYE + Vector3(s * 0.2, -0.32, 0.05)
-		var hand := WHEEL_C + wb * Vector3(s * 0.21, 0.04, 0.0)
+		var hand := WHEEL_C + wb * Vector3(s * 0.23, 0.04, 0.025)
 		var elbow := sh.lerp(hand, 0.5) + Vector3(s * 0.12, -0.16, 0.0)
 		MeshKit.limb(st, sh, elbow, 0.075, 0.065, 7, HAULER["coat"])
 		MeshKit.limb(st, elbow, hand - (hand - elbow).normalized() * 0.08, 0.065, 0.055, 7, HAULER["coat"])
-		MeshKit.limb(st, hand - (hand - elbow).normalized() * 0.12, hand - (hand - elbow).normalized() * 0.07, 0.062, 0.062, 7, HAULER["accent"])
-		MeshKit.box(st, Transform3D(Basis.looking_at(hand - elbow, Vector3.UP), hand), Vector3(0.09, 0.07, 0.12), Color("5a3b26"))
+		MeshKit.limb(st, hand - (hand - elbow).normalized() * 0.12, hand - (hand - elbow).normalized() * 0.039, 0.062, 0.062, 7, HAULER["accent"])
 	var n := _node("FPArms", MeshKit.finish(st))
+	n.add_child(preload("res://assets/models/gloves.glb").instantiate())
 	n.visible = false
 	return n
