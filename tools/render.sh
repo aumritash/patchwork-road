@@ -10,6 +10,8 @@
 # on a machine without a display, xvfb-run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Keep Godot from importing the renders as project assets.
+mkdir -p out && touch out/.gdignore
 GODOT="${GODOT:-godot}"
 RES="${RES:-1920x1080}"
 ENGINE_ARGS=()
