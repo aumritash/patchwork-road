@@ -102,7 +102,8 @@ const PLANS := {
 	"night": [
 		[0.2, "log"], [0.3, "press", "throttle", 0.5], [0.3, "autosteer", true], [0.4, "lights", false],
 		[3.0, "log"], [6.0, "log"], [6.5, "release", "throttle"], [6.5, "press", "brake"], [8.5, "release", "brake"],
-		[9.0, "log"], [12.0, "log"], [15.0, "log"], [17.5, "face", "stilt"], [18.0, "log"], [18.5, "shot", "n01_dark"],
+		[9.0, "log"], [9.5, "do", "leave_seat"], [9.6, "do", "ladder"], [12.0, "log"], [15.0, "log"],
+		[17.5, "face", "stilt"], [18.0, "log"], [18.5, "shot", "n01_dark"],
 		[19.0, "expect_min", "struck", 1], [19.0, "lights", true], [19.5, "face", "stilt"], [21.0, "shot", "n02_lit"],
 		[21.5, "log"], [30.0, "log"], [30.5, "quit"],
 	],
