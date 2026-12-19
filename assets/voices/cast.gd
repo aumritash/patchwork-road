@@ -76,5 +76,13 @@ const TAKES := {
 	"Hold her steady. I'll hook the axle.": "snare_72",
 	"Got another line for you.": "snare_73",
 	"Get me alongside. I'm going over!": "kite_74",
-	"You missed me, old girl!": "kite_75"
+	"You missed me, old girl!": "kite_75",
+	"Wait. Look at the road.": "dot_76",
+	"Lights! Turn the headlights on!": "dot_77",
+	"See that?": "dot_78",
+	"They can't move in the light.": "dot_79",
+	"Pickers! Give me the wheel. Take the ladder!": "dot_80",
+	"The tape deck didn't click. That wasn't her.": "wren_81",
+	"It hit us!": "dot_82",
+	"There. That's a Stilt.": "dot_83"
 }

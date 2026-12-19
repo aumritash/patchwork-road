@@ -185,8 +185,21 @@ func run() -> void:
 	hud.say("TRANSMISSION",hud.Cast.TAKES.find_key("transmission_13"))
 	check(hud._source.text=="LIVE RADIO" and hud._line_speaker.text=="UNKNOWN CALLER","The imitation stays anonymous on live radio")
 	hud.warn(hud.Cast.TAKES.find_key("dot_45"),true)
+	check(hud.current_who=="DOT" and hud._lines.size()==1,"Safety cue preempts a live transmission")
 	hud.cancel_dark_warning()
-	check(hud._lines.is_empty(), "Lighting up cancels a queued darkness warning")
+	hud._process(.2)
+	check(hud.current_who=="TRANSMISSION" and hud._lines.is_empty(),"Lighting up cancels the warning and resumes the interrupted line")
+	hud.clear_lines()
+	var before = hud.tapes.size()
+	hud.say("JUNE",hud.Cast.TAKES.find_key("june_53"))
+	hud.warn(hud.Cast.TAKES.find_key("dot_82"))
+	hud._next_line()
+	check(hud.current_who=="JUNE" and hud.tapes.size()==before+1 and hud.pause_after>.6,"Interrupted tape resumes once without duplicating the log")
+	hud.clear_lines()
+	hud.say("KITE",hud.Cast.TAKES.find_key("kite_74"))
+	check(hud.speech.low.cutoff_hz==4200 and hud.pause_after<.15,"Picker radio uses a narrow band and a short beat")
+	hud.warn(hud.Cast.TAKES.find_key("dot_82"))
+	check(hud._lines.is_empty() and hud.speech.low.cutoff_hz>16000,"A warning drops stale combat chatter and resets the filter")
 	hud.clear_lines()
 	hud.wren_known = false
 	hud.say("WREN","Please... don't open it yet.")
@@ -195,9 +208,16 @@ func run() -> void:
 	hud.say("WREN","First town. Okay. I'm Wren.")
 	check(hud._line_speaker.text=="WREN" and hud.portrait.visible,"Wren is named on her introduction")
 	hud.clear_lines()
-	game.director._flags.erase("trees")
-	game.director._explain_stilts()
-	check(hud.current_who=="DOT" and hud._line_text.text.contains("headlights freeze") and hud.voice_misses==0,"Dot voices the Stilt rule")
+	var voice = hud.speech
+	game.director.curtain.scale.z = 1.
+	voice.locate(game,"WREN")
+	var muffled = voice.low.cutoff_hz
+	game.director.curtain.scale.z = .12
+	voice.locate(game,"WREN")
+	check(muffled<4000 and voice.low.cutoff_hz>12000,"Curtain opens up Wren's voice")
+	var bunk = voice.global_position
+	voice.locate(game,"DOT")
+	check(voice.global_position.distance_to(bunk)>4.,"Bunk and cab have separate voice positions")
 	hud.pad = true
 	hud.show_stilts(true,false,false,false,0)
 	check(hud._stilt_panel.visible and hud._stilt_text.text.contains("[Y]"),"Stilt guide shows the gamepad binding")
@@ -220,13 +240,43 @@ func run() -> void:
 	var stilt = game.night.stilts[0]
 	game.night._step(stilt,.32)
 	var stride_pose = stilt.pos
+	var d = game.director
+	d.stilt_stage = "approach"
+	d._first_stilt()
+	check(d.stilt_stage=="listen" and not hud.talking(),"Biscuit reacts before Dot speaks")
+	d.stilt_delay = 0.
+	d._first_stilt()
+	check(hud._line_text.text=="Wait. Look at the road.","Dot draws attention to the crossing")
+	hud.clear_lines()
+	d._first_stilt()
+	check(hud.active_line.get("needs_dark",false),"Dot asks for headlights during an unlit crossing")
+	hud.cancel_dark_warning()
+	hud._process(.2)
 	truck.brownout=false
 	truck.set_lights(true)
 	game.night._step(stilt,.32)
 	check(stilt.t>0. and stilt.t<1. and stilt.lit and stride_pose==stilt.pos,"Headlights stop the first crossing mid-stride")
+	d._first_stilt()
+	check(hud._line_text.text=="See that?","Confirmation follows a real mid-stride freeze")
+	hud.clear_lines()
+	d._first_stilt()
+	check(hud._line_text.text=="They can't move in the light." and d.stilt_stage=="done","Dot explains the rule after the demonstration")
+	hud.clear_lines()
+	d.stilt_stage="listen"
+	d._first_stilt()
+	check(d.stilt_stage=="noticed" and not hud.active_line.get("needs_dark",false),"Already-lit approach skips the command")
+	hud.clear_lines()
 	truck.brownout=true
 	game.night._step(stilt,.32)
 	check(not stilt.lit and stride_pose!=stilt.pos,"The crossing resumes on power loss")
+	d.stilt_stage="watch"
+	d._first_stilt()
+	check(not hud.talking(),"A power cut never tells the driver to switch on lights already on")
+	truck.set_lights(false)
+	d.stilt_stage="asked"
+	d._first_stilt()
+	check(hud._line_text.text=="They can't move in the light." and hud.voice_misses==0,"Dark approach gets the rule without a false freeze")
+	hud.clear_lines()
 	game.player.sit()
 	game.director.beat="route"
 	game.keepsakes.rest=0.

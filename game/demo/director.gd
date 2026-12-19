@@ -60,6 +60,8 @@ var cold_start := true
 var ignition := ""
 
 var quiet_left := 0.0
+var stilt_delay := 0.
+var stilt_stage := "approach"
 var _lights_were_on := false
 var facts := {"wally": "passed", "wrecked": 0, "wren": "", "hits": 0, "struck": 0, "repair":"none", "spring":"stock"}
 var checkpoint_z := 700.0
@@ -212,6 +214,7 @@ func _physics_process(delta: float) -> void:
 			lamp.visible = marge.lights_on and not marge.brownout
 	_bark_cool -= delta
 	quiet_left = maxf(0.,quiet_left-delta)
+	stilt_delay = maxf(0.,stilt_delay-delta)
 	var z := marge.position.z
 	match beat:
 		"route":
@@ -282,12 +285,12 @@ func _start_chase() -> void:
 	pickers.spawn_wave(3, 72.0)
 	hud.interrupt()
 	if player.mode == PlayerScript.Mode.SEAT:
-		hud.say("DOT", "Pickers behind us. I can steer. Take the ladder to the roof.")
+		hud.warn("Pickers! Give me the wheel. Take the ladder!")
 		hud.hint("[E] Let Dot steer   ·   Yellow ladder to the roof",6.0)
 	elif facts["wally"] != "passed":
-		hud.say("DOT", "Pickers! Coming up fast behind us!")
+		hud.warn("Pickers! Coming up fast behind us!")
 	else:
-		hud.say("DOT", "Pickers! Floor it!")
+		hud.warn("Pickers! Floor it!")
 	hud.objective("Climb to the harpoon or outrun the Pickers")
 
 
@@ -350,7 +353,6 @@ func _crossing() -> void:
 	hud.hint("The headlights may flicker. Replace the fuse at the red box on the map table.", 9.0)
 	if marge.driver == "dot":
 		marge.autopilot_speed = 7.0
-	_explain_stilts()
 	quiet_left = 10.
 	if facts["wren"] == "":
 		player.interactables.append(BUNK)
@@ -358,16 +360,59 @@ func _crossing() -> void:
 	beat = "frostwood"
 
 
-func _explain_stilts() -> void:
-	if _flags.has("trees"): return
-	_flags["trees"] = true
-	hud.say("DOT", "Those tall creatures are Stilts. Our headlights freeze them. In the dark, they move again.")
+# Let the first crossing demonstrate the rule. The player can arrive with
+# lights already on, ignore the request, or drive past during a fuse outage.
+func _first_stilt() -> void:
+	if stilt_stage == "done" or _flags.has("talking"): return
+	var first: Dictionary = night.stilts[0]
+	var distance := marge.position.distance_to(first.pos)
+	if marge.position.z < first.pos.z-7. and stilt_stage != "noticed":
+		hud.cancel_dark_warning()
+		if marge.position.z > -336. and not hud.talking():
+			hud.say("DOT", "Those tall creatures are Stilts. Our headlights freeze them. In the dark, they move again.")
+		stilt_stage = "done"
+		quiet_left = maxf(quiet_left,2.)
+		return
+	if stilt_stage == "approach":
+		if distance > 103.: return
+		world.sound.growl()
+		stilt_stage = "listen"
+		stilt_delay = .72
+		return
+	if stilt_delay > 0.: return
+	if stilt_stage == "listen":
+		if hud.talking(): return
+		stilt_stage = "watch"
+		if not first.lit:
+			hud.say("DOT", "Wait. Look at the road.")
+			return
+	if stilt_stage == "noticed":
+		if hud.talking(): return
+		hud.say("DOT", "They can't move in the light.")
+		stilt_stage = "done"
+		quiet_left = maxf(quiet_left,4.)
+		return
+	if first.lit and marge.lights_on and not marge.brownout:
+		if hud.talking(): return
+		if first.has("steps") and first.t < 1.:
+			hud.say("DOT", "See that?")
+		else:
+			hud.say("DOT", "There. That's a Stilt.")
+		stilt_stage = "noticed"
+	elif stilt_stage == "watch" and first.has("steps") and not marge.lights_on and not hud.talking():
+		hud.warn("Lights! Turn the headlights on!", true)
+		stilt_stage = "asked"
+		hud.hint("[F] Turn on the headlights",5.,"lights")
+	elif stilt_stage == "asked" and not hud.talking() and not marge.lights_on:
+		hud.say("DOT", "They can't move in the light.")
+		stilt_stage = "done"
+		quiet_left = maxf(quiet_left,4.)
 
 
 func _frostwood() -> void:
 	var z := marge.position.z
-	_explain_stilts()
-	if not _flags.has("last_tape") and quiet_left<=0. and not hud.talking() and not _flags.has("talking") and z > -339:
+	_first_stilt()
+	if stilt_stage == "done" and not _flags.has("last_tape") and quiet_left<=0. and not hud.talking() and not _flags.has("talking") and z > -339:
 		_flags["last_tape"] = true
 		_echo(SB3)
 		hud.say("DOT", "...She knew I'd be on this road.")
@@ -569,7 +614,7 @@ func _wren_talk() -> void:
 	else:
 		hud.caption("WREN","The patrol was checking every cab. I thought if I stayed quiet they'd miss me.")
 	if _flags.has("false_echo"):
-		hud.say("WREN", "I heard her asking you to stop. There was no click from the tape deck.")
+		hud.say("WREN", "The tape deck didn't click. That wasn't her.")
 	await hud.lines_done
 	var offer := "We'll hide you from the patrol. Stay." if facts.has("dispatch") or facts.has("intercept") else "You can stay. Help with the radio."
 	hud.ask(["Who are you?", offer, "We're dropping you at the first town."])
@@ -717,20 +762,21 @@ func _on_struck(_dmg: float) -> void:
 			hud.hint("Stilt strike   ·   Repair the light relay", 4.0)
 		else:
 			hud.hint("Stilt strike   ·   [F] Turn on the headlights", 4.0,"lights")
-	_bark("It hit us! They can attack when the lights go out!", true)
+		if not _flags.has("talking") and _bark_cool<=0.:
+			hud.warn("It hit us!")
+			_bark_cool = 6.
 
 
 func _on_stilt_moving(distance: float) -> void:
-	if distance < 70.0 and not marge.lights_on and not _flags.has("pursuit") and not _flags.has("talking") and beat in ["frostwood","to_end"]:
+	if stilt_stage == "done" and distance < 70.0 and not marge.lights_on and not _flags.has("pursuit") and not _flags.has("talking") and beat in ["frostwood","to_end"]:
 		_flags["pursuit"] = true
 		world.sound.cue("hit")
 		hud.hint("Stilt approaching   ·   [F] Headlights", 5.0,"lights")
-		hud.drop_queued_tape()
 		hud.warn("It's coming for us! Turn the headlights on!", true)
 
 
 func _bark(line: String, force := false) -> void:
-	if _flags.has("talking") or beat == "end" or _failing or (_bark_cool > 0.0 and not force):
+	if _flags.has("talking") or beat == "end" or _failing or _bark_cool > (3. if force else 0.):
 		return
 	if hud.talking(): return
 	_bark_cool = 6.0

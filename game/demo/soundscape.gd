@@ -21,7 +21,7 @@ func setup(scene: Node) -> void:
 		var limiter := AudioEffectHardLimiter.new()
 		limiter.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0,limiter,0)
-	for file in ["load","pressure","air","cab","tape","bunk","counter","diesel","tyres","pines","pursuit","van","hit","start","seam","crash","static","relay","step","knock","bolt","horn"]:
+	for file in ["growl","load","pressure","air","cab","tape","bunk","counter","diesel","tyres","pines","pursuit","van","hit","start","seam","crash","static","relay","step","knock","bolt","horn"]:
 		bank[file] = load("res://assets/foley/" + file + ".wav")
 	for id in ["impact_metal_heavy_000","impact_metal_heavy_003","impact_wood_heavy_001","impact_metal_light_002","footstep_wood_001","footstep_wood_003"]:
 		bank[id] = load("res://assets/impact/" + id + ".ogg")
@@ -101,9 +101,9 @@ func _process(delta: float) -> void:
 	var muffled := 5 if cab else 0
 	cool -= delta
 	hush = maxf(0,hush-delta)
-	var dialogue: bool = game.hud.speech.playing
-	breath = move_toward(breath,1.0 if dialogue else 0.0,delta*(15.0 if dialogue else 2.5))
-	var duck := minf(1,hush)*18 + breath*8.0
+	var dialogue: bool = game.hud.speech.playing or (game.hud.talking() and game.hud.waiting_for_voice)
+	breath = move_toward(breath,1.0 if dialogue else 0.0,delta*(17.0 if dialogue else 1.5))
+	var duck := minf(1,hush)*18 + breath*11.0
 	_score(delta)
 	shift = m.shift_left
 	if gear != m.gear:
@@ -124,9 +124,10 @@ func _process(delta: float) -> void:
 		loops.diesel.volume_db = -80
 	var squall := 1.0-smoothstep(12.,75.,absf(game.camera.global_position.z-323.))
 	loops.patrol.volume_db = -11.-duck
+	loops.van.volume_db = -14.-breath*10.
 	loops.tyres.volume_db = -43.0 + minf(19,speed*1.55) + absf(m._side_speed)*5.0 - duck
 	loops.pines.volume_db = -35 + 15*game.night.night + 11.*squall - muffled - duck
-	loops.pursuit.volume_db = move_toward(loops.pursuit.volume_db,-18.0-muffled if game.director.beat=="chase" and game.pickers.alive()>0 else -65.0,delta*26)
+	loops.pursuit.volume_db = move_toward(loops.pursuit.volume_db,-18.0-muffled-breath*9. if game.director.beat=="chase" and game.pickers.alive()>0 else -65.0,delta*26)
 	if last_light != m.lights_on:
 		last_light = m.lights_on
 		cue("relay")
@@ -157,6 +158,17 @@ func _layer(id: String, db: float, pitch: float) -> void:
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()
+
+
+func growl() -> void:
+	if silent: return
+	var dog := AudioStreamPlayer3D.new()
+	game.biscuit.add_child(dog)
+	dog.stream = bank.growl
+	dog.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	dog.volume_db = -7.
+	dog.finished.connect(dog.queue_free)
+	dog.play()
 
 
 func _launch() -> void:
@@ -198,6 +210,6 @@ func _score(delta: float) -> void:
 		var active: bool = title == key and level > 0
 		if active and not track.playing: track.play()
 		if not track.playing: continue
-		var target := linear_to_db(maxf(.0001,level)) - 13.0 - breath*10.0 if active else -70.0
+		var target := linear_to_db(maxf(.0001,level)) - 13.0 - breath*13.0 if active else -70.0
 		track.volume_db = move_toward(track.volume_db,target,delta*(36 if active else 54))
 		if not active and track.volume_db <= -69.9: track.stop()

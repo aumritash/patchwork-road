@@ -48,7 +48,7 @@ for(const [text,who] of lines){
  // Give hesitations real room and let the last consonant decay.
  const reflective=/Forty years|My wife|kept the van|I'm gone|Neither am I|You mean it|past the woods|wasn't turning|don't open|First town|on this road/.test(text)
  const alarm=/coming after|Brace yourself|Pickers!|Floor it|ramming|Hold on/.test(text)
- const pace=({BULL:.96,SNARE:1.06,KITE:1.14})[who]??({dot_12:.97,dot_45:1.10,dot_64:1.08})[id]??(reflective?.84:alarm?1.12:who==='WREN'?.96:speed)
+ const pace=({BULL:.96,SNARE:1.06,KITE:1.14})[who]??({dot_12:.97,dot_45:1.10,dot_64:1.08,dot_76:.87,dot_77:1.13,dot_78:.91,dot_79:.88,dot_80:1.12,wren_81:.9,dot_82:1.09,dot_83:.92})[id]??(reflective?.84:alarm?1.12:who==='WREN'?.96:speed)
  const phrases=id==='dot_12'?spoken.split(/(?<=[.]) +/):spoken.split(/\s*\.{3}\s*/).filter(Boolean)
  const clips=[]
  for(const part of phrases)clips.push(await model.generate(part,{voice,speed:pace}))

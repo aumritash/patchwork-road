@@ -1,0 +1,72 @@
+extends AudioStreamPlayer3D
+## Keep story dialogue intelligible on the roof and outside the cab.
+## Use the real speaker for stereo direction, with capped distance loss.
+var voice_bus := -1
+var low: AudioEffectLowPassFilter
+var high: AudioEffectHighPassFilter
+var grit: AudioEffectDistortion
+
+
+func setup() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	attenuation_model = ATTENUATION_DISABLED
+	attenuation_filter_db = 0.
+	panning_strength = .65
+	voice_bus = AudioServer.get_bus_index("RoadDialogue")
+	if voice_bus < 0:
+		voice_bus = AudioServer.bus_count
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(voice_bus,"RoadDialogue")
+		AudioServer.add_bus_effect(voice_bus,AudioEffectHighPassFilter.new())
+		AudioServer.add_bus_effect(voice_bus,AudioEffectDistortion.new())
+		AudioServer.add_bus_effect(voice_bus,AudioEffectLowPassFilter.new())
+	bus = "RoadDialogue"
+	high = AudioServer.get_bus_effect(voice_bus,0)
+	grit = AudioServer.get_bus_effect(voice_bus,1)
+	low = AudioServer.get_bus_effect(voice_bus,2)
+	grit.mode = AudioEffectDistortion.MODE_OVERDRIVE
+	grit.drive = .18
+	grit.post_gain = 2.
+	high.resonance = .25
+	low.resonance = .25
+
+
+func locate(game, who: String) -> void:
+	var director = game.director
+	var at: Vector3 = game.marge.body.to_global(Vector3(-.84,3.16,-2.06))
+	var ceiling := 18000.
+	var floor_hz := 70.
+	var raider := who in ["BULL","SNARE","KITE"]
+	match who:
+		"DOT":
+			at = game.dot_node.global_position + Vector3.UP*1.22
+		"WALLY":
+			at = director._van.get_node("Wally").global_position + Vector3.UP*1.45
+		"WREN":
+			var by_radio: bool = director._wren_radio.visible
+			var guest: Node3D = director._wren_radio if by_radio else director._wren
+			at = guest.global_position + Vector3.UP*1.05
+			if not by_radio: ceiling = lerpf(15000.,3250.,smoothstep(.15,.95,director.curtain.scale.z))
+		"JUNE":
+			at = game.marge.body.to_global(Vector3(0,2.24,-4.10))
+			ceiling = 7100.
+			floor_hz = 115.
+		"TRANSMISSION":
+			ceiling = 5500.
+			floor_hz = 210.
+		"BULL","SNARE","KITE":
+			ceiling = 4200.
+			floor_hz = 300.
+	global_position = at
+	volume_db = -2.5*smoothstep(2.,14.,at.distance_to(game.camera.global_position))
+	if who == "JUNE": volume_db += 1.
+	if low.cutoff_hz != ceiling: low.cutoff_hz = ceiling
+	if high.cutoff_hz != floor_hz: high.cutoff_hz = floor_hz
+	if AudioServer.is_bus_effect_enabled(voice_bus,1) != raider:
+		AudioServer.set_bus_effect_enabled(voice_bus,1,raider)
+
+
+func mouth() -> float:
+	if not playing: return 0.
+	return smoothstep(-42,-11,maxf(AudioServer.get_bus_peak_volume_left_db(voice_bus,0),
+		AudioServer.get_bus_peak_volume_right_db(voice_bus,0)))

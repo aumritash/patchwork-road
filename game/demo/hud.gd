@@ -56,15 +56,15 @@ var _card_sub: Label
 var _choices: VBoxContainer
 var _choice_count := 0
 const Cast := preload("res://assets/voices/cast.gd")
-var speech := AudioStreamPlayer.new()
-var voice_bus := -1
+var speech := preload("res://game/demo/voice.gd").new()
 var waiting_for_voice := false
+var active_line := {}
+var pause_after := .24
 
 
 func mouth_open() -> float:
-	if not speech.playing: return 0.0
-	var db := AudioServer.get_bus_peak_volume_left_db(voice_bus,0)
-	return smoothstep(-42,-11,db)
+	return speech.mouth()
+
 
 var scripted := false
 var spoken_count := 0
@@ -90,19 +90,13 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--bot="):
 			scripted = true
-	speech.process_mode = Node.PROCESS_MODE_PAUSABLE
-	voice_bus = AudioServer.get_bus_index("RoadDialogue")
-	if voice_bus < 0:
-		voice_bus = AudioServer.bus_count
-		AudioServer.add_bus()
-		AudioServer.set_bus_name(voice_bus,"RoadDialogue")
-	speech.bus = "RoadDialogue"
 	add_child(speech)
+	speech.setup()
 	# The audio clock can run ahead of game time on slow frames.
 	speech.finished.connect(func():
 		if waiting_for_voice:
 			waiting_for_voice = false
-			_line_left = .24
+			_line_left = pause_after
 	)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -291,6 +285,7 @@ func _process(delta: float) -> void:
 		close_log.text = "X   CLOSE" if pad else "E   CLOSE"
 	hit_left = maxf(0, hit_left - delta)
 	_clock += delta
+	if speech.playing: speech.locate(get_parent(),current_who)
 	if _line_box.visible:
 		_skip.text = "BACK   Skip" if pad else "ENTER   Skip"
 		_line_left -= delta
@@ -354,14 +349,31 @@ func say(speaker: String, text: String, seconds := 0.0) -> void:
 		_next_line()
 
 
-# A moving Stilt takes priority over the next line, never the current take.
+# A warning may cut a take. Replay an unfinished story sentence from its
+# beginning, without logging it a second time or replaying expired chatter.
 func warn(text: String, needs_dark := false) -> void:
-	_lines.push_front({"speaker":"DOT","needs_dark":needs_dark,"text":text,"time":1.6+text.length()*.055})
-	if not talking(): _next_line()
+	if asking() or (talking() and active_line.get("urgent",false)): return
+	if talking() and _line_left > pause_after + .4 and not active_line.get("transient",false):
+		if current_who in ["JUNE","WALLY","WREN","TRANSMISSION"] or active_line.get("caption",false):
+			_lines.push_front(active_line)
+	_lines.push_front({"speaker":"DOT","urgent":true,"needs_dark":needs_dark,"text":text,"time":1.6+text.length()*.055})
+	_next_line()
 
 
 func cancel_dark_warning() -> void:
 	_lines = _lines.filter(func(l): return not l.get("needs_dark",false))
+	if talking() and active_line.get("needs_dark",false):
+		silence_voice()
+		_line_left = .12
+
+
+func _gap(who: String, text: String, take: String) -> float:
+	if take in ["dot_78","wally_29","june_53","wren_30","wren_81","dot_10"]: return .88
+	if who in ["KITE","SNARE","BULL"] or text.ends_with("!"): return .08
+	if who == "JUNE": return .52
+	if who == "WREN" and not wren_known: return .48
+	if text.ends_with("?"): return .38
+	return .20
 
 
 func talking() -> bool:
@@ -406,6 +418,7 @@ func _next_line() -> void:
 		lines_done.emit()
 		return
 	var l: Dictionary = _lines.pop_front()
+	active_line = l
 	var who: String = l["speaker"]
 	current_who = who
 	speaking.emit(who)
@@ -413,16 +426,17 @@ func _next_line() -> void:
 	_line_left = l["time"]
 	var take: String = Cast.TAKES.get(_line_text.text,"")
 	_identify(who,_line_text.text,take)
+	pause_after = _gap(who,_line_text.text,take)
+	speech.locate(get_parent(),who)
 	if l.get("caption",false) and who != "TRANSMISSION" and take == "":
 		pass
 	elif take != "":
 		var file := "res://assets/voices/" + take + ".wav"
 		if ResourceLoader.exists(file):
 			var track: AudioStream = load(file)
-			_line_left = track.get_length()+.24
+			_line_left = track.get_length()+pause_after
 			if DisplayServer.get_name() != "headless" and menu.voices:
 				speech.stream = track
-				speech.volume_db = -2.5
 				waiting_for_voice = not scripted
 				speech.play()
 				spoken_count += 1
@@ -443,7 +457,7 @@ func _portrait(who: String, text: String, take: String) -> void:
 	if not portrait.visible: return
 	if take in ["dot_60","dot_61","dot_62","dot_63"]:
 		expression = 3
-	elif "!" in text or take in ["dot_12","june_52"] or "patrol" in text.to_lower():
+	elif "!" in text or take in ["dot_12","dot_76","dot_83","june_52"] or "patrol" in text.to_lower():
 		expression = 1
 	elif take in ["june_46","june_53","june_54","wally_23","wally_24","dot_01"] or "Rosa" in text or "sorry" in text.to_lower():
 		expression = 2
@@ -688,7 +702,7 @@ func _input(event: InputEvent) -> void:
 
 
 func interrupt() -> void:
-	# Prioritise the next cue without truncating or replaying a recording.
+	# Park queued tape lines. A following safety warning can cut the active take.
 	finish_sentence()
 
 
@@ -742,9 +756,8 @@ func stop_guide(show_it: bool, distance: float, speed: float, parked: bool) -> v
 # A short reaction belongs to the current event. Do not append it to a long conversation.
 func reaction(who: String, text: String, urgent := false) -> void:
 	if asking(): return
-	if talking():
-		if not urgent or current_who in ["WALLY","WREN","TRANSMISSION"]:
-			return
-		interrupt()
-	say(who,text)
-	if urgent: resume_tape()
+	if urgent and who=="DOT":
+		warn(text)
+	elif not talking():
+		say(who,text)
+		active_line["transient"] = true
