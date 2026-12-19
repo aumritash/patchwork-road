@@ -1,6 +1,6 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.12 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.13 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
 > **How to read this:** everything here is a proposal. Items marked **[Decision]** need your call before production starts; they are collected in §15. Story names, characters and places are placeholders you can rewrite.
 >
@@ -25,6 +25,8 @@
 > **What changed in v0.11:** the lore bible is drafted in [docs/lore/](lore/README.md): how the world works, every Patch, the factions, a character bible, the full plot with June's Echoes Patch by Patch, the Early Access finale, the endings, and a writing guide. It is now the source of truth for story; §5 is a summary of it. It adds the Hauler's Code, Lampjaws in Sporefall, and Wren stowing away at the end of Act I (§5.3). The logo and Steam images are approved as temporary placeholders until the lore settles.
 >
 > **What changed in v0.12:** you want Road 96 vibes. The story is now told people-first: strangers on the road, six recurring travellers whose stories cross yours and each other's, passengers in the cab, tapes for Marge's radio, and encounters dealt from a per-Patch Road Deck ([docs/lore/road.md](lore/road.md)). The truth behind the Shuffle stays, as the backdrop (§3.4, §5.2, §5.7, §13).
+>
+> **What changed in v0.13:** you approved the six travellers. The Steam page text is drafted in [STEAM_PAGE.md](STEAM_PAGE.md): short and long description, Early Access answers, tags, system requirements and the AI disclosure, which now names the story too (§8.7). Valve asks for at least 7 business days to review a store page, so submit as soon as your Steamworks account is ready (§10.2).
 
 ---
 
@@ -478,7 +480,7 @@ With Claude as main developer, the engine has to be one I can work in fully from
   4. **One short answer, ready everywhere:** the landing page FAQ, Discord and the Steam page FAQ.
   5. **Lead marketing with the game, not the tools.** Tell the how-it's-made story in one devlog, on our terms.
   6. **Check each community's rules before posting.** Some subreddits and Discords restrict posts involving AI.
-- **Draft wording for Steam's disclosure (content made during development):** *"Dialogue, quest text and store text are drafted with Claude, an AI model made by Anthropic, then edited and approved by our two-person team. Claude also writes most of the game's code, and the game's visuals are geometry and shaders built by that code. The game contains no AI-generated images, voices or music, and it generates no AI content while you play."*
+- **Draft wording for Steam's disclosure (content made during development):** *"The story, dialogue, quest text and store text are drafted with Claude, an AI model made by Anthropic, then edited and approved by our two-person team. Claude also writes most of the game's code, and the game's visuals are geometry and shaders built by that code. The game contains no AI-generated images, voices or music, and it generates no AI content while you play."*
 - **Our short public answer:** *"Two of us make Patchwork Road with Claude, an AI model. Claude writes most of the code and drafts the dialogue and store text, which we edit and approve. Everything you see is built from that code and our shaders. No AI-generated images, voices or music."*
 - **What the visuals invite:** hard-edged, flat-coloured geometry doesn't have the tells people associate with AI images (smeared detail, garbled text, odd hands). Expect "programmer art" and "asset flip" more than "AI art", which the Phase 0 art gate already tests.
 
@@ -515,7 +517,8 @@ With Claude as main developer, the engine has to be one I can work in fully from
 - **Draft short description:** *"The world got shuffled. Live aboard a battered expedition truck and grow her into a rolling fortress, gather a misfit crew, and drive a patchwork continent where every border crossing is a new world, and a new art style."*
 - **Starting tags:** Survival, Open World, Driving, Exploration, Story Rich, Crafting, Base Building, Stylized, Comic Book, Adventure, First-Person, Singleplayer. Add co-op tags only once co-op is announced.
 - **Screenshots:** lead with first-person gameplay: the cab view at a Seam, the lived-in cabin, a Stilt through a window, raiders behind the rig. Exterior shots of the growing rig are in-game photo-mode captures, so they still show the real game.
-- **Admin:** a $100 Steam Direct fee per app (recouped once the game earns $1,000); a 30-day wait after paying before you can release; the page must show "Coming Soon" for at least two weeks before launch; Valve reviews the page and builds, so leave buffer. The demo is its own free app. **Each game gets one Next Fest**, so go in with the best demo we can make. Fill in the AI content disclosure honestly (§8.7).
+- **The full draft** (descriptions, Early Access answers, tags, system requirements, image order and a submission checklist) is in [STEAM_PAGE.md](STEAM_PAGE.md).
+- **Admin:** Valve asks for at least 7 business days to review a store page, and the page needs "Your Store Presence" complete before you can submit. A $100 Steam Direct fee per app (recouped once the game earns $1,000); a 30-day wait after paying before you can release; the page must show "Coming Soon" for at least two weeks before launch; Valve reviews the page and builds, so leave buffer. The demo is its own free app. **Each game gets one Next Fest**, so go in with the best demo we can make. Fill in the AI content disclosure honestly (§8.7).
 
 ### 10.3 Channels and cadence (sized for part-time)
 
@@ -685,7 +688,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 9. **Publishing:** self-publish, or pitch publishers with the vertical slice? With no art budget, a publisher or fund is the most likely way to pay for art. You keep more control and revenue by self-publishing.
 10. ~~**AI stance**~~ **Answered:** Claude drafts the words players read; you edit and approve every line; the Steam page discloses it; no AI images, voices or music (§8.7).
 11. **Studio name (urgent):** the developer and publisher name shown on Steam.
-12. **Lore:** approve or change the big calls in [docs/lore/README.md](lore/README.md): June's fate, the protagonist, the tone, and the names. (The core truth is answered: it stays as the backdrop, with Road 96 vibes in front.)
+12. **Lore:** approve or change the big calls in [docs/lore/README.md](lore/README.md): June's fate, the protagonist, the tone, and the names. (The core truth is answered: it stays as the backdrop, with Road 96 vibes in front. The six travellers are approved.)
 
 ---
 

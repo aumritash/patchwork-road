@@ -2,6 +2,8 @@
 
 *Part of the [lore bible](README.md) · draft 1 · spoilers throughout*
 
+> **The six travellers are approved by the owners (19 Dec): keep the six.** Their individual lines are still drafts.
+
 ## How the story feels: people first
 
 You asked for Road 96 vibes. What we take from it is a way of telling a story, not its plot, setting or characters:

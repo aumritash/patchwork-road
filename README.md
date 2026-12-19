@@ -6,6 +6,7 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 
 - [Game plan](docs/GAME_PLAN.md): concept, design, art, tech, marketing and roadmap. The source of truth for design.
 - [15-day marketing sprint](docs/MARKETING_SPRINT.md): the day-by-day plan and a progress log.
+- [Steam page draft](docs/STEAM_PAGE.md): descriptions, Early Access answers, tags, requirements, image order and a submission checklist.
 - [Lore bible](docs/lore/README.md) (draft): the world, the Patches, factions, characters, the plot and a writing guide. The source of truth for story.
 
 ## Where things stand
@@ -21,7 +22,7 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 | Camera | **First person**, so the player can do things inside the truck. The only outside camera is photo mode |
 | The rig | Old Marge is a big cab-over expedition truck the crew lives on. Modules, decks and trailers make her bigger at each tier |
 | Tone of the world | Dangerous: raiders, creatures, storms. Every marketing frame shows a sign of threat |
-| How the story feels | **Road 96 vibes:** told through people on the road (strangers, recurring travellers, passengers in the cab). The truth behind the Shuffle stays, as the backdrop ([docs/lore/road.md](docs/lore/road.md)) |
+| How the story feels | **Road 96 vibes:** told through people on the road (strangers, recurring travellers, passengers in the cab). The truth behind the Shuffle stays, as the backdrop. The six travellers of the road cast are approved ([docs/lore/road.md](docs/lore/road.md)) |
 | AI use | Claude drafts the words players read (dialogue, store text, devlogs); the owners edit and approve every line; the Steam page discloses it (plan §8.7) |
 | Repo | **Public**, and stays public. Pushes go straight to `main`, no pull requests |
 
@@ -198,11 +199,10 @@ To inspect values such as positions or sizes, write a throwaway script that `ext
 
 From the sprint, in order (details in [MARKETING_SPRINT.md](docs/MARKETING_SPRINT.md)):
 
-1. The owners review the lore bible's remaining big calls.
-2. The 20–30 s teaser and the GIFs.
-3. Drafts of the Steam page text and the Early Access answers, built from the pitch and spoiler rules in `docs/lore/README.md`.
-4. The landing page and press kit, on GitHub Pages.
-5. The Discord layout, the January posting calendar and devlog #1.
+1. The owners review the lore bible's remaining big calls, and the Steam page draft in `docs/STEAM_PAGE.md`. Valve needs at least 7 business days to review the page, so it goes in as soon as their Steamworks account is ready.
+2. The 20–30 s teaser, and the description GIFs re-rendered at about 616 px wide.
+3. The landing page and press kit, on GitHub Pages.
+4. The Discord layout, the January posting calendar and devlog #1.
 
 The owners approved the logo and Steam images as **temporary placeholders** on 19 Dec. Don't commit the renders yet; revisit the key art once the lore is approved (for example to show Port Nowhere, the pink or June's radio).
 

@@ -6,7 +6,7 @@
 >
 > **This folder is the source of truth for story and world.** Where it disagrees with the game plan's §2.1 or §5, this folder wins; §5 is now a summary that points here.
 >
-> **How it should feel:** Road 96 vibes, your call. The story is told through people on the road: strangers you pick up, travellers whose stories cross yours, the crew aboard. The truth behind the Shuffle stays, as the backdrop. [road.md](road.md) sets out how.
+> **How it should feel:** Road 96 vibes, your call. The story is told through people on the road: strangers you pick up, travellers whose stories cross yours, the crew aboard. The truth behind the Shuffle stays, as the backdrop. [road.md](road.md) sets out how. The six travellers are approved (19 Dec).
 >
 > **Spoilers: all of them.** The repo is public, so anyone can read this. Marketing keeps to the spoiler rules at the bottom.
 

@@ -36,6 +36,7 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 | Sat 19 Dec (later) | **Logo and Steam images, ahead of schedule** (planned for days 10–11). The logo is drawn in code: each letter of PATCHWORK is a stitched fabric patch, warm desert colours on the left and cold Frostwood blues on the right, the H torn by the pink Seam, and ROAD on a strip of asphalt. Two free fonts (SIL Open Font License), recorded in `docs/LICENCES.md`. All the Steam images render from the hook scene with `tools/render.sh capsules`: header, main, small and vertical store capsules; library capsule, header and hero; library logo; and the icons. The key art: from just inside Frostwood, Old Marge comes through the Seam toward you with the Pickers, smoke and the giant's ribcage behind her. Waiting for your approval. |
 | Sat 19 Dec (evening) | **Lore bible, draft 1,** in `docs/lore/`, after you approved the store images as temporary and asked for proper lore. It covers how the world works and the truth behind the Shuffle, every Patch, the factions and the Hauler's Code, a character bible for the whole cast, the full plot with June's Echoes Patch by Patch, the Early Access finale and the endings, and a writing guide. It explains everything already built (the Kettle, the Pickers braking, the Ribs, the Stilts, the cabin's own ink) and gives the Steam page a short description and spoiler rules. Plan v0.11. Five big calls are waiting for you. |
 | Sat 19 Dec (night) | **Lore draft 2: Road 96 vibes.** You kept the core truth, "kind of", and asked for Road 96 vibes. The story is now people-first: a new `docs/lore/road.md` with six recurring travellers whose stories cross (an ice-cream man looking for his wife, a clerk with a stolen list, a touring family band, a rival Hauler, an Authority medic, two runaways from the feud), passengers in the cab, tapes for Marge's radio, and a Road Deck that deals encounters. The truth stays in the background. Plan v0.12. |
+| Sat 19 Dec (late) | You approved the six travellers. **Steam page text drafted** (planned for day 12) in `docs/STEAM_PAGE.md`: short and long description, paste-ready formatting, the six Early Access answers, 20 tags, system requirements, the AI disclosure, the screenshot order and a submission checklist. **Timing change:** Valve asks for at least 7 business days to review a store page, and Christmas falls inside that window, so the page goes in the day your Steamworks account is ready, not on day 13. Plan v0.13. |
 
 ## Day by day
 
@@ -48,7 +49,7 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 | 7–9 | Thu 24 – Sat 26 Dec | Light holiday days: capture tooling, scripted camera shots, polish | Optional: react to the clips |
 | 10–11 | Sun 27 – Mon 28 Dec | Key-art scene; logo; capsule sizes; screenshots | **Longer session:** pick shots, approve the capsule |
 | 12 | Tue 29 Dec | Teaser and GIFs cut; Steam page copy and Early Access answers drafted | **Longer session:** choose the final clips; enter the Steam page |
-| 13 | Wed 30 Dec | Landing page and press kit live | **Submit the Steam page for Valve's review** |
+| 13 | Wed 30 Dec | Landing page and press kit live | Check on Valve's review. (The page goes in the day your Steamworks account is ready: Valve needs at least 7 business days) |
 | 14 | Thu 31 Dec | January calendar; devlog #1; first posts drafted; Discord welcome text | Review and schedule |
 | 15 | Fri 1 – Sat 2 Jan | Fixes | **Go:** the Screenshot Saturday post; open the Discord and the landing page. The Steam page goes live as soon as Valve approves it |
 
@@ -56,7 +57,7 @@ By **Saturday 2 January 2027** (a Screenshot Saturday), Patchwork Road can be ma
 
 | Risk | What we do |
 |---|---|
-| Steamworks sign-up or Valve's review is slow over the holidays, so the Steam page isn't live by 2 Jan | Start the sign-up on day 1. Launch with the landing page and Discord, and post the Steam link the day it's approved |
+| Steamworks sign-up or Valve's review is slow over the holidays, so the Steam page isn't live by 2 Jan | Start the sign-up on day 1, and submit the page the day the account is ready (Valve asks for 7+ business days; `docs/STEAM_PAGE.md` is ready to enter). Launch with the landing page and Discord, and post the Steam link the day it's approved |
 | The first visuals don't land | That's the Phase 0 art gate giving an early answer, which is the point of testing hooks. Compare against baseline posts and adjust the style |
 | Holiday engagement is uneven | 2 Jan starts the rhythm; a second, stronger push in mid-January |
 | Sprint scope creep | Only the hook scene gets built. No survival systems, crew or story in these 15 days |
