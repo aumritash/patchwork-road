@@ -95,15 +95,65 @@ func _process(delta: float) -> void:
 	bulb.material_override.albedo_color = Color("ff532e") if game.director.fault else Color("94feb7")
 	spring.visible = not game.gun.improved
 	game.dot_node.rotation.y = sin(clock*1.5)*.05 + (.35 if game.hud.talking() else 0.0)
-	game.biscuit.position.y = 1.52 + sin(clock*3)*.012
-	# Biscuit faces the aisle, then turns to greet the player approaching his bed.
-	var eye: Vector3 = game.marge.body.to_local(game.camera.global_position)
-	var toward: Vector3 = eye - game.biscuit.position
-	var target := clampf(atan2(-toward.x,-toward.z),-2.55,.15) if game.player.mode == 2 else -.34
-	if game.director._flags.has("rustle") and not game.director._flags.has("wren_talk"):
-		target = -1.48
-	game.biscuit.rotation.y = lerp_angle(game.biscuit.rotation.y,target,1.0-exp(-5*delta))
+	_dog(delta)
 
+
+# The narrow path clears the bunks, ladder and folding seats.
+const WALK_PATH := [Vector3(-.72,1.52,3.65),Vector3(-.08,1.4,3.65),Vector3(-.08,1.4,5.71),Vector3(.24,1.4,6.08)]
+var waypoint := 0
+var direction := 1
+var rest := 18.
+var stride := 0.
+var dog_parts := {}
+
+func _dog(dt: float) -> void:
+	var dog: Node3D = game.biscuit
+	if dog_parts.is_empty():
+		for piece in dog.find_children("*","MeshInstance3D",true,false):
+			dog_parts[String(piece.name)] = piece
+	var tense: bool = game.director.beat in ["chase","crossing"] or (game.night.night>.4 and not game.marge.lights_on)
+	var pet: bool = game.crew.pet_time>0.
+	var eye: Vector3 = game.marge.body.to_local(game.camera.global_position)
+	var offset := eye-dog.position
+	var close: bool = game.player.mode==2 and offset.length()<2.15
+	if game.director.beat!="intro" and not pet and not tense: rest -= dt
+	var nap := rest>3. and rest<12. and not (close or tense or pet)
+	var walking := rest<=0. and not (close or tense or pet)
+	var target := dog.rotation.y
+	if walking:
+		var goal: Vector3 = WALK_PATH[waypoint+direction]
+		var step := goal-dog.position
+		target = atan2(-step.x,-step.z)
+		if absf(angle_difference(target,dog.rotation.y))<.37:
+			dog.position = dog.position.move_toward(goal,dt*.84)
+			stride += dt*12.
+			if dog.position.is_equal_approx(goal):
+				waypoint += direction
+				if waypoint==0 or waypoint==WALK_PATH.size()-1:
+					direction = -direction
+					rest = 22. if waypoint==0 else 14.
+	elif close or pet:
+		target = atan2(-offset.x,-offset.z)
+	elif waypoint==0:
+		target = -1.5 if game.director._flags.has("rustle") else -.56
+	else:
+		target = .26
+	dog.rotation.y = lerp_angle(dog.rotation.y,target,1.-exp(-dt*6.))
+	var gait := sin(stride)*.5 if walking else 0.
+	for part in ["Front","LeftHind","RightHind"]:
+		var leg := dog_parts[part] as Node3D
+		leg.rotation.x = lerpf(leg.rotation.x,-gait if part=="RightHind" else gait,1.-exp(-dt*23.))
+	var snout := dog_parts["Snout"] as Node3D
+	snout.rotation.x = lerpf(snout.rotation.x,-.8 if nap else .24 if tense or pet else .055*sin(clock*2.3),1.-exp(-dt*4.))
+	snout.rotation.z = .22 if pet else .14*sin(clock*2.) if close else 0.
+	var tail := dog_parts["Tail"] as Node3D
+	tail.rotation.y = sin(clock*(13. if pet else 7.))*(.78 if pet else .42 if walking or close else .06)
+	tail.rotation.x = -.55 if tense else .63 if nap else 0.
+	dog_parts["Coat"].scale.y = 1.+.026*sin(clock*(6. if tense else 2.2))
+	for it in game.player.interactables:
+		if it.id=="pet":
+			it.pos = dog.position+Vector3.UP*.43
+			break
 
 
 # Painted enamel plates, mounted on the actual fittings.

@@ -119,6 +119,9 @@ func _process(delta: float) -> void:
 	loops.load.pitch_scale = loops.diesel.pitch_scale*.996
 	loops.load.volume_db = -28 + 17*pulling - duck - shift*26
 	loops.diesel.volume_db = -14.0 + minf(speed,16)*.18 - duck - shift*14
+	if game.director.beat == "intro" and game.director.cold_start:
+		loops.load.volume_db = -80
+		loops.diesel.volume_db = -80
 	var squall := 1.0-smoothstep(12.,75.,absf(game.camera.global_position.z-323.))
 	loops.patrol.volume_db = -11.-duck
 	loops.tyres.volume_db = -43.0 + minf(19,speed*1.55) + absf(m._side_speed)*5.0 - duck
@@ -164,7 +167,7 @@ func _launch() -> void:
 
 
 func _speaker(who: String) -> void:
-	if who == "TRANSMISSION": cue("static")
+	if who in ["TRANSMISSION","BULL","SNARE","KITE"]: cue("static")
 	if game.hud.menu.voices:
 		breath = 1
 		if who == "JUNE" and last_voice != who:
@@ -188,6 +191,7 @@ func _score(delta: float) -> void:
 	# Let the chimes and the false Echo have the foreground.
 	var level: float = game.hud.menu.music*.01
 	if game.director.beat == "wally_near": level *= .26
+	if game.director.quiet_left > 0.: level *= .18
 	if game.hud.current_who == "TRANSMISSION" and game.hud.talking(): level *= .18
 	for key in music:
 		var track: AudioStreamPlayer = music[key]

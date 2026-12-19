@@ -4,11 +4,22 @@ const Kit := preload("res://game/world/mesh_kit.gd")
 const INK := Color("281f29")
 const GOLD := Color("e6a840")
 const LINEN := Color("cfb88c")
+const RIGS := {
+	"DOT": preload("res://assets/models/dot_rig.glb"),
+	"WREN": preload("res://assets/models/wren_rig.glb"),
+	"WALLY": preload("res://assets/models/wally_rig.glb"),
+}
+var skeleton: Skeleton3D
+var neck: int
+var cup: Node3D
+var busy := false
+var alarm := false
 var head := Node3D.new()
 var spine := Node3D.new()
 var eyes := Node3D.new()
 var brows: Array[Node3D] = []
 var jaw := Node3D.new()
+var elbows: Array[Node3D] = []
 var arms: Array[Node3D] = []
 var role: String
 var pose: String
@@ -95,16 +106,10 @@ func _init(who: String, stance: String) -> void:
 	mount(spine,st)
 	spine.add_child(head)
 	head.position = Vector3(0,.554,-.037)
-	match who:
-		"WALLY":
-			head.add_child(preload("res://assets/models/wally_head.glb").instantiate())
-			spine.add_child(preload("res://assets/models/wally_workwear.glb").instantiate())
-		"WREN":
-			head.add_child(preload("res://assets/models/wren_head.glb").instantiate())
-			spine.add_child(preload("res://assets/models/wren_workwear.glb").instantiate())
-		"DOT":
-			head.add_child(preload("res://assets/models/dot_head.glb").instantiate())
-			spine.add_child(preload("res://assets/models/dot_workwear.glb").instantiate())
+	var rig: Node3D = RIGS[who].instantiate()
+	spine.add_child(rig)
+	skeleton = rig.find_children("*","Skeleton3D",true,false)[0]
+	neck = skeleton.find_bone("Neck")
 	var eye_mesh := Kit.begin()
 	for side in [-1,1]:
 		oval(eye_mesh,Vector3(.055*side,0,-.13),Vector3(.024,.011,.009),Color("d2b99a"))
@@ -136,6 +141,18 @@ func _init(who: String, stance: String) -> void:
 			elbow = Vector3(.071*side,-.25,-.115)
 			wrist = Vector3(-.051*side,-.24 if pose=="sit" else .009,-.35)
 		oval_arm(arm,elbow,wrist,coat,trim,skin)
+	if who == "DOT":
+		cup = Node3D.new()
+		elbows[0].add_child(cup)
+		cup.position = Vector3(.187,.314,-.25)
+		st = Kit.begin()
+		Kit.limb(st,Vector3.DOWN*.07,Vector3.UP*.068,.061,.065,16,Color("e3ceb1"))
+		Kit.limb(st,Vector3.UP*.068,Vector3.UP*.078,.068,.068,16,INK)
+		for y in [-.035,.045]:
+			Kit.beam(st,Vector3(-.055,y,0),Vector3(-.11,y,0),.014,LINEN)
+		Kit.beam(st,Vector3(-.11,-.035,0),Vector3(-.11,.045,0),.014,LINEN)
+		mount(cup,st)
+		cup.hide()
 
 # Rings run along the bone. Offset each compressed seam around the joint
 # so cloth gathers diagonally on the inside of the bend.
@@ -171,6 +188,14 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	],coat,side)
 	oval(st,elbow,Vector3(.078,.077,.078),coat.darkened(.12))
 	oval(st,elbow+Vector3(.058*side,0,.019),Vector3(.024,.064,.055),trim.darkened(.23))
+	mount(arm,st)
+	var hinge := Node3D.new()
+	arm.add_child(hinge)
+	hinge.position = elbow
+	elbows.append(hinge)
+	wrist -= elbow
+	elbow = Vector3.ZERO
+	st = Kit.begin()
 	fabric(st,elbow,wrist,[
 		[0,.074,0,.1],[.07,.083,.04,.03],[.13,.071,.04,.24],[.22,.082,.05,.02],
 		[.41,.076,.03,.06],[.57,.067,.04,.13],[.66,.073,.035,0],[.75,.061,.04,.23],[.84,.066,0,.04]
@@ -181,6 +206,9 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	var across := Vector3.RIGHT.cross(axis).normalized()
 	var inward := axis.cross(across)*-side
 	oval(st,wrist.lerp(elbow,.11)-inward*.062,Vector3.ONE*.011,GOLD)
+	if role == "DOT":
+		skin = Color("4e3229")
+		Kit.limb(st,wrist-axis*.026,wrist+axis*.03,.058,.049,12,skin)
 	var palm := wrist+axis*.052
 	Kit.limb(st,wrist,palm,.032,.04,12,skin)
 	var basis := Basis(across,axis.cross(across),axis)
@@ -190,6 +218,8 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 		var length: float = [.069,.078,.073,.056][i]
 		var knuckle := root+axis*length*.49+inward*(.005+i*.002)
 		var tip := knuckle+axis*length*.32+inward*length*.30
+		if role=="WALLY" and i==2 and side<0:
+			Kit.limb(st,root.lerp(knuckle,.22),root.lerp(knuckle,.44),.013,.013,12,GOLD)
 		oval(st,root,Vector3.ONE*.013,skin)
 		Kit.limb(st,root,knuckle,.011,.01,8,skin)
 		Kit.limb(st,knuckle,tip,.01,.009,8,skin)
@@ -197,7 +227,7 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	var thumb := palm-across*.048+inward*.012
 	Kit.limb(st,wrist+axis*.025,thumb,.024,.015,9,skin)
 	Kit.limb(st,thumb,thumb+axis*.036+inward*.018,.016,.011,9,skin)
-	mount(arm,st)
+	mount(hinge,st)
 
 
 func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
@@ -213,7 +243,7 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
 	spine.rotation.x = lerpf(spine.rotation.x,-.08-(.19 if nervous else 0.0)+.018*sin(clock*2.4),ease)
 	spine.rotation.y = turn*.16 if pose!="drive" else 0.0
 	for i in 2:
-		var tension := -.26 if nervous else -.08 if role=="WALLY" else .035
+		var tension := .29 if alarm else -.26 if nervous else -.08 if role=="WALLY" else .035
 		brows[i].rotation.z = (2*i-1)*(tension+sin(clock*2.8)*.082*speech_weight)
 		brows[i].position.y = .157+speech_weight*.006*(1.0+sin(clock*4.1+i*.4))
 	eyes.scale.y = clampf(absf(fmod(clock+blink_offset,3.71)-2.8)*18,.055,1)
@@ -221,11 +251,33 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
 	jaw.position.y = .032-.002*(jaw.scale.y-1.)
 	head.rotation.z = lerp_angle(head.rotation.z, .025*sin(clock*1.3)+speech_weight*.045*sin(clock*2.2),ease)
 	if pose=="drive":
-		for arm in arms:
-			arm.rotation.x = lerpf(arm.rotation.x,-.83 if passenger else 0.0,ease)
+		var sip := smoothstep(.0,1.,sin(clock*.89)) if busy and passenger and not alarm and not speaking else 0.
+		cup.visible = busy and passenger
+		arms[0].rotation.x = lerpf(arms[0].rotation.x,lerpf(-.83,.46,sip) if passenger else 0.,ease)
+		var fore := elbows[0]
+		var mouth_target := head.transform * Vector3(-.025,-.026,-.246)
+		var aim := arms[0].transform.affine_inverse()*mouth_target - fore.position
+		var bend := Quaternion(cup.position.normalized(),aim.normalized())
+		fore.quaternion = fore.quaternion.slerp(Quaternion.IDENTITY.slerp(bend,sip),ease)
+		arms[1].rotation.x = lerpf(arms[1].rotation.x,-.83 if passenger else 0.,ease)
+		cup.basis = (arms[0].basis*fore.basis).inverse()*Basis(Vector3.RIGHT,.46*sip)
+		head.rotation.x -= .016*sip
+	if pose=="radio":
+		var tune := 0.5+.5*sin(clock*2.5)
+		arms[0].rotation.x = -.57+.21*tune
+		arms[1].rotation.x = -.32-.29*tune
+		arms[1].rotation.y = .25+.13*sin(clock*4.)
+		elbows[1].rotation.x = -.25+.30*tune
+		elbows[0].rotation.y = -.18+.07*sin(clock*7.)
+		if not speaking:
+			head.rotation.x = lerpf(head.rotation.x,-.43,.17)
+			head.rotation.y = lerpf(head.rotation.y,.11*sin(clock*2),.22)
+	skeleton.set_bone_pose_rotation(neck,head.quaternion)
 	if pose=="stand":
 		arms[1].rotation.x = .09+speech_weight*(.58+.25*sin(clock*3))
 		arms[0].rotation.x = .08+.045*sin(clock*2)
+		elbows[1].rotation.x = .21+speech_weight*.34
+		spine.rotation.z = .025*sin(clock*1.37)
 	if pose=="sit":
 		arms[0].rotation.x = (.38 if nervous else .04)+speech_weight*.14*sin(clock*4)
 		arms[1].rotation.x = .06+speech_weight*.17

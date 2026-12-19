@@ -23,6 +23,10 @@ const SPEAKERS := {
 var _lines: Array[Dictionary] = []
 var _line_left := 0.0
 var _line_box: PanelContainer
+const FACES := preload("res://assets/cast_atlas.png")
+const CAST_COLUMNS := {"DOT":0,"WREN":1,"WALLY":2,"JUNE":3}
+var portrait := TextureRect.new()
+var expression := 0
 var _line_speaker: Label
 var _source: Label
 var _stilt_panel := PanelContainer.new()
@@ -177,7 +181,16 @@ func _ready() -> void:
 	_line_box.custom_minimum_size = Vector2(1096, 0)
 	_line_box.add_theme_stylebox_override("panel", _box(PAPER, INK))
 	var v := VBoxContainer.new()
-	_line_box.add_child(v)
+	var row := HBoxContainer.new()
+	_line_box.add_child(row)
+	row.add_theme_constant_override("separation",18)
+	portrait.custom_minimum_size = Vector2(148,148)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(portrait)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(v)
 	_line_speaker = _label(34, INK, false)
 	_line_speaker.add_theme_font_override("font", TITLE_FONT)
 	var heading := HBoxContainer.new()
@@ -192,7 +205,7 @@ func _ready() -> void:
 	heading.add_child(_skip)
 	_line_text = _label(33, INK, false)
 	_line_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_line_text.custom_minimum_size = Vector2(1000, 0)
+	_line_text.custom_minimum_size = Vector2(860, 0)
 	v.add_child(_line_text)
 	_line_box.visible = false
 	root.add_child(_line_box)
@@ -424,11 +437,32 @@ func _next_line() -> void:
 
 # A recording and a live caller can sound identical. Identify the source
 # independently of the voice and keep strangers anonymous until introduced.
+func _portrait(who: String, text: String, take: String) -> void:
+	portrait.visible = who in CAST_COLUMNS and (who != "WREN" or wren_known)
+	expression = 0
+	if not portrait.visible: return
+	if take in ["dot_60","dot_61","dot_62","dot_63"]:
+		expression = 3
+	elif "!" in text or take in ["dot_12","june_52"] or "patrol" in text.to_lower():
+		expression = 1
+	elif take in ["june_46","june_53","june_54","wally_23","wally_24","dot_01"] or "Rosa" in text or "sorry" in text.to_lower():
+		expression = 2
+	elif take in ["june_48","june_47","dot_60","dot_61","dot_62","dot_63"] or "Thank" in text or "Biscuit" in text or "coffee" in text:
+		expression = 3
+	var tile := AtlasTexture.new()
+	tile.atlas = FACES
+	var cell := FACES.get_size()/4.
+	tile.region = Rect2(Vector2(CAST_COLUMNS[who],expression)*cell+Vector2.ONE*5.,cell-Vector2.ONE*10.)
+	tile.filter_clip = true
+	portrait.texture = tile
+
+
 func _identify(who: String, text: String, take: String) -> void:
 	if who == "WALLY" and text.begins_with("I'm Wally"):
 		wally_known = true
 	if who == "WREN" and ("I'm Wren" in text or text.begins_with("Wren. Just Wren.")):
 		wren_known = true
+	_portrait(who,text,take)
 	var speaker := who
 	var source := ""
 	var accent: Color = SPEAKERS.get(who, INK)
@@ -454,7 +488,12 @@ func _identify(who: String, text: String, take: String) -> void:
 			paper = Color("132133")
 			ink = Color("e0f6ff")
 			accent = Color("85d8ff")
-	var remote := who in ["JUNE","TRANSMISSION"]
+		"BULL","SNARE","KITE":
+			source = "PICKER RADIO"
+			paper = Color("351a19")
+			ink = Color("ffe0bb")
+			accent = Color("ffab65")
+	var remote := who in ["JUNE","TRANSMISSION","BULL","SNARE","KITE"]
 	var box := _box(paper,accent)
 	box.border_width_left = 12
 	_line_box.add_theme_stylebox_override("panel",box)

@@ -4,7 +4,7 @@
 
 **Rule for whoever is working:** update this file after every meaningful step (something built, tested, fixed or decided), and push it with that work. Keep "Status" and "Next steps" true. The README holds the project's settled decisions and conventions; this file holds the work in flight.
 
-*Last updated: 19 Dec 2026, by Codex (local road-art branch). Check `git status -sb` and `git log -1` for branch state.*
+*Last updated: 20 Dec 2026, by Codex (local road-art branch). Check `git status -sb` and `git log -1` for branch state.*
 
 ---
 
@@ -38,9 +38,11 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
+**Long Haul on road-art, 20 Dec.** Press E or gamepad X to play June's cassette and again to start Marge. Use --bot=ignition --start=700 to test the opening. Other automated routes skip the key sequence. Dot, Wren and Wally use the Blender build in tools/art/README.md. Portraits follow dialogue and hide Wren until her introduction. Biscuit walks between resting spots. Test the windscreen and wipers from the seat and watch the first Stilt cross in darkness, freeze in the headlights and resume during a power cut. Bull, Snare and Kite have six new synthetic takes. A retreating buggy still occupies its slot. All 64 checks in tools/play_checks.gd passed. All 16 Windows routes passed after a retry. During ZIP creation the bypass run lost access to the embedded pack while loading june_49. Two bypass runs and ignition passed from the extracted ZIP. Finish automated runs before archiving the executable.
+
 **Local gameplay polish on road-art.** The Wide Road export passed 15 bot routes. Clear Signal adds 12 checks for speaker identification and Frostwood guidance, bringing the total to 55. Rendered checks include the early bunk encounter and sustained combat.
 
-**Local art pass on road-art.** The playable demo now combines 32 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
+**Local art pass on road-art.** The playable demo now combines 35 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
 
 **0.5 is an internal playtest candidate.** Start with [the implementation and test notes](V05.md). The owner wants the truck to remain central, crew and weapons to develop individually, and stops to be optional. Current priorities are believable reactions, emotional performances, legibility and physical consequences. For release planning see [KETTLE_RUN.md](KETTLE_RUN.md).
 

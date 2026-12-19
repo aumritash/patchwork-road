@@ -100,8 +100,7 @@ func _process(dt: float) -> void:
 	last_ping = maxf(0.,last_ping-dt)
 	if pet_time > 0.:
 		pet_time = maxf(0.,pet_time-dt)
-		game.biscuit.rotation.z = .145*sin(pet_time*10.)*minf(1.,pet_time*4.)
-		game.biscuit.rotation.x = -.17*sin(pet_time*PI/2.)
+
 	badges[0].visible = facts.has("relay_kit")
 	badges[1].visible = facts.has("dispatch")
 	badges[2].visible = facts.get("struck",0)>0 or game.director.beat=="to_end"

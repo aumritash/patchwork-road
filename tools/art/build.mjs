@@ -321,7 +321,7 @@ for(const who of ['wally','wren','dot']){
  }else{
   rim(brass,[.14,.044,-.008],.022,.004)
   pipe(0x643123,[[-.086,.093,-.123],[-.068,.077,-.135],[-.061,.056,-.126]],.0028)
-  repeat(4,i=>rod(bone,[-.092+.007*i,.09-.009*i,-.127-i*.002],[-.08+.007*i,.096-.009*i,-.131-i*.002],.0014))
+  repeat(3,i=>rod(0xbe8560,[-.087+.007*i,.092-.009*i,-.12-i*.006],[-.076+.007*i,.095-.009*i,-.127-i*.004],.0013))
  }
  await save(who+'_head')
  for(const s of sides){
@@ -362,9 +362,20 @@ rod(steel,[0,10,0],[0,10,-3.74],.075)
 plate(red,[0,10,-3.35],[.08,1.42,1.6],0,[.21,0,0])
 await save('windpump')
 // Biscuit's missing left foreleg, goggles and neckerchief are story details.
+const dog=new T.Group()
+function joint(name,pivot){
+ const geo=mergeVertices(mergeGeometries(parts),.00001)
+ geo.translate(...pivot.map(v=>-v))
+ const m=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.8}))
+ m.position.set(...pivot)
+ m.name=name
+ dog.add(m)
+ parts=[]
+}
 const fur=0xb07141,cream=0xedd6ad
 oval(fur,[0,.392,0],[.155,.186,.313])
 oval(cream,[0,.403,-.188],[.138,.189,.131])
+joint('Coat',[0,.33,0])
 oval(fur,[0,.615,-.296],[.158,.169,.172])
 oval(cream,[0,.57,-.428],[.1,.069,.112])
 oval(black,[0,.603,-.521],[.058,.037,.033])
@@ -376,16 +387,21 @@ for(const s of sides){
  rim(brass,[s*.068,.667,-.451],.057,.011)
  disc(oil,s*.068,.667,-.44,.055,-.014)
  oval(cream,[s*.068-.018,.69,-.459],[.018,.005,.004],[0,0,.44])
- oval(fur,[s*.092,.303,.159],[.089,.169,.105],[-.38,0,0])
-}
+  }
+ joint('Snout',[0,.49,-.21])
+ for(const s of sides)oval(fur,[s*.092,.303,.159],[.089,.169,.105],[-.38,0,0])
+ joint('Haunches',[0,.32,.15])
 for(const [x,z] of [[.09,-.216],[-.093,.204],[.093,.204]]){
  rod(fur,[x,.364,z],[x,.056,z+.022],.058,.035)
  oval(cream,[x,.042,z],[.054,.049,.082])
+  joint(z<0?'Front':x<0?'LeftHind':'RightHind',[x,.34,z])
 }
 pipe(fur,[[0,.412,.226],[.031,.47,.352],[.08,.606,.427],[.123,.647,.352]],.034)
-rim(red,[0,.505,-.21],.153,.038,[1.12,0,0])
+joint('Tail',[0,.412,.226])
+ rim(red,[0,.505,-.21],.153,.038,[1.12,0,0])
 disc(brass,0,.412,-.336,.031,-.009,8)
-await save('biscuit')
+joint('Scarf',[0,.48,-.21])
+writeFileSync('assets/models/biscuit.glb',Buffer.from(await new GLTFExporter().parseAsync(dog,{binary:true})))
 // Cabin: enamel kettle, latches, quilt rolls, pleated seat backs and windscreen wiring.
 for(const s of sides){
  repeat(6,i=>plate(0x67442f,[s*.55-.21+i*.084,2.21,-3.012],[.092,.685,.186],.042,[-.11,0,0]))

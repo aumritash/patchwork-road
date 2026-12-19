@@ -11,6 +11,14 @@ extends Node3D
 ## lighter, quicker and twitchier.
 
 signal alert(message: String)
+signal chatter(who: String, words: String)
+const CALLS := [
+	["BULL","That bumper's mine!","Still got one good wheel!"],
+	["SNARE","Hold her steady. I'll hook the axle.","Got another line for you."],
+	["KITE","Get me alongside. I'm going over!","You missed me, old girl!"],
+]
+var radio_cool := 0.
+var last_kind := -1
 signal side_hit(right: bool)
 signal rammed(damage: float)
 signal wrecked(count_left: int)
@@ -103,7 +111,7 @@ func spawn_wave(count: int, back: float) -> void:
 				wheels.append(c)
 		buggies.append({
 			"node": node, "pos": p, "yaw": atan2(-f.x, -f.z), "speed": maxf(marge.speed + 6.0, 14.0),
-			"steer": 0.0, "kind": (_seed-1)%3, "limp": 0., "engine": false, "hp": HITS_TO_WRECK, "state": "chase", "slot": slot, "ram": 0.0, "spin": 0.0,
+			"steer": 0.0, "kind": (_seed-1)%3, "limp": 0., "retreat": 0., "retreated": false, "returned": false, "engine": false, "hp": HITS_TO_WRECK, "state": "chase", "slot": slot, "ram": 0.0, "spin": 0.0,
 			"wheels": wheels, "roll": 0.0, "smoke": null, "age": 0.0,
 		})
 
@@ -152,6 +160,11 @@ func harpoon_hit(p: Vector3) -> bool:
 			b["speed"] = float(b["speed"]) * 0.7
 			b["roll"] = 0.25
 			if b.hp == 1:
+				# Give a damaged driver one chance to break off without freeing a fourth slot.
+				if Seam.d(marge.position.x,marge.position.z)<-72.:
+					b.state = "chase"
+					b.retreated = true
+					b.retreat = 1.5 if b.kind==0 else 2.8
 				var smoke := Threats.make_puffs(Threats.SMOKE,.65,2.,.85,13)
 				smoke.position = Vector3(0,1.2,1.4)
 				b.node.add_child(smoke)
@@ -168,15 +181,20 @@ func _physics_process(delta: float) -> void:
 	if marge == null:
 		return
 	_clock += delta
+	radio_cool = maxf(0.,radio_cool-delta)
 	_ram_timer -= delta
 	if _ram_timer <= 0.0:
 		_ram_timer = .45
 		# Rotate through the roles. Skip an unavailable type instead of stalling.
 		for turn in 3:
 			var kind := (attack_kind+turn)%3
-			var index := buggies.find_custom(func(b): return b.kind==kind and b.state=="chase" and b.limp<=0. and b.pos.distance_to(marge.position)<32.)
+			var index := buggies.find_custom(func(b): return b.kind==kind and b.state=="chase" and b.limp<=0. and b.retreat<=0. and b.pos.distance_to(marge.position)<32.)
 			if index<0: continue
 			var attacker := buggies[index]
+			if radio_cool<=0. and last_kind != kind:
+				chatter.emit(CALLS[kind][0], CALLS[kind][1])
+				last_kind = kind
+				radio_cool = 4.
 			if kind==0:
 				attacker.state = "ram"
 				attacker.ram = 3.4
@@ -234,6 +252,14 @@ func _step(b: Dictionary, delta: float) -> void:
 			var limit := 19. if b.engine else (29. if b.kind==2 else TOP)
 			want = clampf(marge.speed + gap * 0.9, 0.0, limit)
 			if b.limp>0.: want *= .45
+			if b.retreat>0.:
+				b.retreat = maxf(0.,b.retreat-delta)
+				want = marge.speed*.37
+			elif b.retreated and not b.returned and gap<5. and b.limp<=0.:
+				b.returned = true
+				if radio_cool<=0.:
+					chatter.emit(CALLS[b.kind][0],CALLS[b.kind][2])
+					radio_cool = 4.
 			if state == "ram" and _touching_marge(pos):
 				marge.damage(RAM_DAMAGE)
 				side_hit.emit((pos - marge.position).dot(marge.right()) > 0.0)
@@ -330,7 +356,7 @@ func _wreck(b: Dictionary) -> void:
 func _add_picker_kit(body: Node3D, kind: int) -> void:
 	body.add_child(preload("res://assets/models/picker_cage.glb").instantiate())
 	var st := MeshKit.begin()
-	var crimson := Color("9a3021")
+	var crimson: Color = [Color("a5321f"), Color("22777b"), Color("dd8529")][kind]
 	var black := Color("211a29")
 	var ivory := Color("ffdf9c")
 	for side in [-1.0,1.0]:

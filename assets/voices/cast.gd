@@ -70,5 +70,11 @@ const TAKES := {
 	"Pulling over. Hang on.": "dot_66",
 	"Relay Six to all posts. No beds left. Leave the porch light on for stragglers.": "fm_relay",
 	"Anyone north of the pink, keep your lamps on. They move when it goes dark.": "fm_north",
-	"Patrol Nine. Find the girl in the yellow coat. Collect her radio. No witnesses.": "fm_patrol"
+	"Patrol Nine. Find the girl in the yellow coat. Collect her radio. No witnesses.": "fm_patrol",
+	"That bumper's mine!": "bull_70",
+	"Still got one good wheel!": "bull_71",
+	"Hold her steady. I'll hook the axle.": "snare_72",
+	"Got another line for you.": "snare_73",
+	"Get me alongside. I'm going over!": "kite_74",
+	"You missed me, old girl!": "kite_75"
 }

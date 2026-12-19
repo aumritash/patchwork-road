@@ -56,6 +56,10 @@ var night: NightScript
 var world: Node3D
 
 var beat := "intro"
+var cold_start := true
+var ignition := ""
+
+var quiet_left := 0.0
 var _lights_were_on := false
 var facts := {"wally": "passed", "wrecked": 0, "wren": "", "hits": 0, "struck": 0, "repair":"none", "spring":"stock"}
 var checkpoint_z := 700.0
@@ -99,6 +103,9 @@ func setup(w: Node3D, van: Node3D) -> void:
 	marge.body.add_child(_wren_radio)
 	player.interacted.connect(_on_interact)
 	marge.hull_changed.connect(_on_hull)
+	pickers.chatter.connect(func(who: String, line: String):
+		if beat=="chase" and not hud.talking() and not _failing:
+			hud.say(who,line))
 	pickers.alert.connect(func(text: String): hud.hint(text,2.4))
 	pickers.rammed.connect(_on_rammed)
 	pickers.wrecked.connect(_on_wrecked)
@@ -120,13 +127,47 @@ func setup(w: Node3D, van: Node3D) -> void:
 
 
 func _intro() -> void:
+	if cold_start:
+		player.frozen = true
+		marge.driver = "none"
+		marge.hands.hide()
+		player.conversation_frame = marge.body
+		player.blend = 1.
+		var eye := Vector3(.16,3.22,-3.31)
+		player.closeup = Transform3D(Basis.looking_at(Vector3(-.74,2.41,-3.56)-eye),eye)
 	hud.black()
 	hud.fade(0.0, 2.5)
 	hud.card("PATCHWORK ROAD", "Route Nine, Sunbleach. The fortieth summer.")
 	await get_tree().create_timer(3.5, false).timeout
 	hud.card("", "")
-	_echo(SB1)
-	hud.say("DOT", "June left that tape under your seat. She made me promise to leave it there.")
+	if cold_start:
+		ignition = "tape"
+		hud.objective("June left you a tape")
+		await player.frame_speaker(marge.body,Vector3(.04,2.60,-3.92),Vector3(.105,2.31,-4.27))
+	else:
+		_begin_road()
+
+
+func turn_key() -> void:
+	if ignition == "tape":
+		ignition = "key"
+		world.sound.cue("tape")
+		hud.objective("Take the wheel")
+		_echo(SB1)
+		player.release_view()
+	elif ignition == "key":
+		ignition = ""
+		world.sound.cue("start")
+		player.frozen = false
+		player.sit()
+		world._show_crew()
+		_begin_road()
+		world._controls_hint()
+
+
+func _begin_road() -> void:
+	if not cold_start: _echo(SB1)
+	if not cold_start: hud.say("DOT", "June left that tape under your seat. She made me promise to leave it there.")
 	hud.objective("Drive Route Nine to the Ribs")
 	beat = "route"
 	player.interactables.append(BUNK)
@@ -143,6 +184,8 @@ func _process(delta: float) -> void:
 	var speaker := hud.current_who if hud.speech.playing else ""
 	var mouth := hud.mouth_open()
 	world.dot_node.passenger = marge.driver != "dot"
+	world.dot_node.busy = facts.has("coffee")
+	world.dot_node.alarm = beat == "chase" or beat == "crossing" or (night.night>.4 and not marge.lights_on)
 	world.dot_node.perform(delta,speaker=="DOT",eye,mouth)
 	var seller := _van.get_node("Wally") as Node3D
 	if seller.global_position.distance_squared_to(eye) < 1600:
@@ -168,6 +211,7 @@ func _physics_process(delta: float) -> void:
 		for lamp in marge.headlights:
 			lamp.visible = marge.lights_on and not marge.brownout
 	_bark_cool -= delta
+	quiet_left = maxf(0.,quiet_left-delta)
 	var z := marge.position.z
 	match beat:
 		"route":
@@ -199,11 +243,11 @@ func _physics_process(delta: float) -> void:
 			if player.mode != PlayerScript.Mode.WORLD:
 				_to_pre_chase()
 		"pre_chase":
-			if not _flags.has("wren_talk") and not _flags.has("rustle") and player.mode == PlayerScript.Mode.SEAT:
+			if quiet_left<=0. and not _flags.has("wren_talk") and not _flags.has("rustle") and player.mode == PlayerScript.Mode.SEAT:
 				_flags["rustle"] = true
 				world.sound.cue("knock")
 				hud.hint("A scrape behind the bunk curtain. Biscuit pricks up his ears.", 5.0)
-			if z < ECHO2_Z and not _flags.has("echo2"):
+			if quiet_left<=0. and z < ECHO2_Z and not _flags.has("echo2"):
 				_flags["echo2"] = true
 				hud.hint("Radio signal   ·   Tapes saved in the pause menu", 4.0)
 				_echo(SB2)
@@ -226,8 +270,9 @@ func _physics_process(delta: float) -> void:
 
 func _to_pre_chase() -> void:
 	beat = "pre_chase"
+	quiet_left = 5.5
 	hud.objective("Drive on to the Ribs")
-	hud.resume_tape()
+	hud.saved.clear()
 
 
 func _start_chase() -> void:
@@ -306,10 +351,7 @@ func _crossing() -> void:
 	if marge.driver == "dot":
 		marge.autopilot_speed = 7.0
 	_explain_stilts()
-	_echo(SB3)
-	hud.say("DOT", "...She knew I'd be on this road.")
-	if _flags.has("rustle") and not _flags.has("wren_talk"):
-		hud.say("DOT", "That scratching again. Biscuit, what've you found?")
+	quiet_left = 10.
 	if facts["wren"] == "":
 		player.interactables.append(BUNK)
 	hud.objective("Keep the headlights on through Frostwood")
@@ -325,6 +367,16 @@ func _explain_stilts() -> void:
 func _frostwood() -> void:
 	var z := marge.position.z
 	_explain_stilts()
+	if not _flags.has("last_tape") and quiet_left<=0. and not hud.talking() and not _flags.has("talking") and z > -339:
+		_flags["last_tape"] = true
+		_echo(SB3)
+		hud.say("DOT", "...She knew I'd be on this road.")
+	if z <= -339 and not _flags.has("last_tape"):
+		# Fast drivers can listen at the radio after the immediate danger.
+		_flags["last_tape"] = true
+		for line in SB3:
+			hud.tapes.append(line)
+			hud.archive.append("JUNE  /  " + line)
 	if z < -339 and not _flags.has("false_echo") and _flags.has("echo2"):
 		_flags["false_echo"] = true
 		hud.drop_queued_tape()

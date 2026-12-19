@@ -47,6 +47,10 @@ var _roof_light: OmniLight3D
 
 func _ready() -> void:
 	var spots := Threats.stilt_positions()
+	# A lone crossing before the pack wakes. The light cone catches it
+	# part way across the road and the faulty fuse releases its stride.
+	spots[0] = Route.point(-293.) - Route.right(-293.)*8.4
+	spots[0].y = Ground.height(spots[0].x,spots[0].z)-.2
 	# A sentinel on the verge, silhouetted against the snow in the driver's sightline.
 	var verge := Route.point(-403.0) + Route.right(-403.0) * (Route.ROAD_HALF_WIDTH + .4)
 	verge.y = Ground.height(verge.x,verge.z)-0.2
@@ -115,17 +119,17 @@ func _step(s: Dictionary, delta: float) -> void:
 	if lit and s.has("posed"):
 		return
 	s["posed"] = true
-	# The first silhouette takes one long step across a clearing, then watches.
-	if node.name=="Stilt0" and not s.has("sighted") and dist<63. and not lit:
-		s["sighted"] = true
+	var crossing := node.name=="Stilt0" and marge.position.z>pos.z-7. and dist<84. and int(s.get("steps",0))<4
+	if crossing and not lit and s.t>=1.:
+		s["steps"] = int(s.get("steps",0))+1
 		s["from"] = pos
-		s["to"] = pos-marge.right()*6.
+		s["to"] = pos+Route.right(-293.)*4.35
 		s["t"] = 0.
 	var t: float = s["t"]
 	if t < 1.0:
 		# Mid-stride. Light stops it dead, wherever its foot is.
 		if not lit:
-			t = minf(t + delta / (STRIDE_TIME * 0.55), 1.0)
+			t = minf(t + delta / (1.36 if node.name=="Stilt0" and s.has("steps") else STRIDE_TIME*.55), 1.0)
 			s["t"] = t
 			pos = Vector3(s["from"]).lerp(Vector3(s["to"]), smoothstep(0.0, 1.0, t))
 			pos.y = Ground.height(pos.x, pos.z) - 0.2 + sin(t * PI) * .24

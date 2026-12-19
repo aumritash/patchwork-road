@@ -31,7 +31,7 @@ const WHEELBASE := FRONT_U - REAR_U
 const TOP_SPEED := 22.0
 const TOP_ROUGH := 12.0
 const REVERSE_TOP := 6.0
-const ENGINE := 4.5
+const ENGINE := 4.22
 const BRAKE := 10.0
 const HANDBRAKE := 7.0
 const ROLL_ROAD := 0.3
@@ -253,7 +253,7 @@ func _drive(delta: float) -> void:
 	# Smaller initial keyboard corrections at speed, quick return to centre.
 	var response := 1.05
 	if driver == "player" and absf(steer_in) > .01 and steer*steer_in >= 0:
-		response = lerpf(1.05,.64,smoothstep(4.,17.,absf(speed)))
+		response = lerpf(1.01,.56,smoothstep(4.,17.,absf(speed)))
 	steer = move_toward(steer, steer_in * lock, response * delta)
 	# Bicycle model about the rear axles, so she pivots like a long truck.
 	var rear := position + forward() * REAR_U
@@ -320,8 +320,8 @@ func _settle(delta: float) -> void:
 		# Small translations of the eye only. Never override the player's look angles.
 		var lag := Vector3(clampf(speed*_yaw_rate*.004,-.036,.036),-bump*.28,clampf(acc*.006,-.058,.036))
 		seat_offset = seat_offset.lerp(lag,1.-exp(-9.*delta))
-		var target := Vector3(clampf(acc * 0.006, -0.052, 0.042), clampf(-speed * _yaw_rate * 0.006, -0.05, 0.05), bump)
-		_sway_v += ((target - _sway) * 48.0 - _sway_v * 7.5) * delta
+		var target := Vector3(clampf(acc * 0.007, -0.061, 0.042), clampf(-speed * _yaw_rate * 0.006, -0.05, 0.05), bump)
+		_sway_v += ((target - _sway) * 41.0 - _sway_v * 6.8) * delta
 		_sway += _sway_v * delta
 	body.rotation = Vector3(_sway.x, 0.0, _sway.y)
 	body.position.y = _sway.z

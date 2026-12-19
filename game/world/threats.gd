@@ -94,7 +94,7 @@ static func buggy(seed_value: int) -> Node3D:
 	body.name = "Body"
 	root.add_child(body)
 	var st := MeshKit.begin()
-	var paint: Color = [RUST_RED, Color("a8561d"), Color("5c4a3a")][seed_value % 3]
+	var paint: Color = [RUST_RED, Color("24787a"), Color("d99429")][seed_value % 3]
 	MeshKit.extrude(st, Transform3D(), PackedVector2Array([
 			Vector2(-1.7, 0.45), Vector2(1.9, 0.45), Vector2(2.15, 0.7), Vector2(1.2, 0.98),
 			Vector2(-1.0, 1.02), Vector2(-1.7, 0.9)]), 1.35, paint)
@@ -128,10 +128,10 @@ static func buggy(seed_value: int) -> Node3D:
 		MeshKit.tri(st, Vector3(-0.55, y, pole_top.z), Vector3(-0.55, y - 0.3, pole_top.z), Vector3(-0.5, y - 0.2, pole_top.z + 0.8 + k * 0.15), col, Vector3.LEFT)
 		MeshKit.tri(st, Vector3(-0.55, y, pole_top.z), Vector3(-0.55, y - 0.3, pole_top.z), Vector3(-0.5, y - 0.2, pole_top.z + 0.8 + k * 0.15), col, Vector3.RIGHT)
 	# The crew: a masked driver and a hook-man riding the back.
-	var mask := Color("ece4d2")
-	var driver := FigureKit.outfit(Color("4a3a30"), Color("2d2a26"), Color("b07a55"), Color("c8392b"), {"mask": mask, "pads": true})
+	var mask: Color = [Color("ece4d2"),Color("64cdc8"),Color("f29b32")][seed_value%3]
+	var driver := FigureKit.outfit(paint.darkened(.23), Color("2d2a26"), Color("b07a55"), Color("c8392b"), {"mask": mask, "pads": true})
 	FigureKit.figure(st, Transform3D(Basis(), Vector3(-0.25, 0.55, 0.15)), driver, "drive")
-	var hook := FigureKit.outfit(Color("6b3a24"), Color("2d2a26"), Color("8a5a3c"), Color("1b1416"), {"mask": mask, "pads": true, "goggles": true})
+	var hook := FigureKit.outfit(paint, Color("2d2a26"), Color("8a5a3c"), Color("1b1416"), {"mask": mask, "pads": true, "goggles": true})
 	FigureKit.figure(st, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.6, 0.6)), Vector3(0.3, 1.02, 1.05)), hook, "brace")
 	# Red stripes painted on the masks read from far away.
 	var mi := MeshInstance3D.new()

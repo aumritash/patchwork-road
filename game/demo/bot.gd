@@ -40,6 +40,11 @@ const WAIT_LIMIT := 150.0
 const FAST_SCALE := .25
 
 const PLANS := {
+	"ignition": [
+		[2.9,"shot","film_empty"],[4.4,"shot","film_tape"],[4.6,"key"],[6.1,"shot","film_june"],
+		[6.4,"key"],[6.7,"press","throttle"],[6.8,"autosteer",true],[9.2,"shot","film_drive"],
+		[9.5,"verify_start"],[9.6,"quit"],
+	],
 	# Drive the branch, walk out and recover the kit, then rejoin Route Nine.
 	"relay": [
 		[.4,"press","throttle",.62],[.4,"autosteer",true],[.6,"waitz",656.],[.7,"shot","home_fork"],
@@ -284,6 +289,14 @@ func _physics_process(delta: float) -> void:
 func _run(s: Array) -> void:
 	var player: Node = demo.player
 	match String(s[1]):
+		"key":
+			var event := InputEventAction.new()
+			event.action = "interact"
+			event.pressed = true
+			demo._unhandled_input(event)
+		"verify_start":
+			if demo.director.beat != "route" or demo.marge.speed < 1. or demo.player.frozen:
+				_failures += 1
 		"face":
 			_face_stilt()
 		"dot":

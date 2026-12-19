@@ -195,6 +195,7 @@ func _ready() -> void:
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# After the bot, so a bot plan's first frame already sees the story set up.
+	director.cold_start = start_z == START_Z and bot in ["","ignition"]
 	director.setup(self,van)
 	add_child(sound)
 	sound.setup(self)
@@ -205,10 +206,14 @@ func _ready() -> void:
 	keepsakes.setup(self)
 	add_child(crew)
 	crew.setup(self)
+	var coach := preload("res://game/demo/coach.gd").new()
+	coach.name = "Coach"
+	marge.body.add_child(coach)
+	coach.setup(self)
 	gun.fired.connect(player.kick)
 	gun.hit.connect(func(): hud.hit_left = 0.23)
 	pickers.side_hit.connect(func(right): hud.hint("Impact   ▸   RIGHT" if right else "LEFT   ◂   Impact", 1.2))
-	_controls_hint()
+	if not director.cold_start: _controls_hint()
 
 
 func _build_mirror() -> void:
@@ -234,7 +239,7 @@ func _build_mirror() -> void:
 
 
 func _controls_hint() -> void:
-	await get_tree().create_timer(4.0, false).timeout
+	await get_tree().create_timer(.7 if director.cold_start else 4.0, false).timeout
 	if director.beat not in ["route","intro"] or player.mode != PlayerScript.Mode.SEAT:
 		return
 	hud.hint("RT  Drive     LT  Brake     Left stick  Steer     X  Let Dot drive" if hud.pad else "W  Drive     S  Brake     A / D  Steer     E  Let Dot drive", 9.0)
@@ -263,6 +268,11 @@ func _process(_delta: float) -> void:
 		rear.global_transform = (body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,7.4))).orthonormalized()
 	var in_woods := director.beat in ["frostwood","to_end"]
 	hud.show_stilts(in_woods and not player.frozen, marge.lights_on, director.fault, marge.brownout, night.frozen_count)
+	if director.ignition != "":
+		hud.show_gauges(false)
+		hud.set_aim("")
+		hud.prompt("[E]  Play June's tape" if director.ignition == "tape" else "[E]  Start Marge")
+		return
 	if player.frozen or (director.beat == "intro" and seated):
 		hud.prompt("")
 		hud.set_aim("")
@@ -298,7 +308,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("lights"):
+	if director.ignition != "" and event.is_action_pressed("interact"):
+		director.turn_key()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("lights"):
 		marge.set_lights(not marge.lights_on)
 	elif event.is_action_pressed("advance") and hud.talking():
 		hud.skip_line()

@@ -30,6 +30,11 @@ func run() -> void:
 			clear_bunk = false
 	check(clear_bunk, "Fixed cabin panels leave Wren's bunk opening clear")
 	await create_timer(3.7).timeout
+	check(game.director.ignition=="tape" and p.frozen and truck.speed==0., "Marge waits for the driver")
+	game.director.turn_key()
+	check(game.director.ignition=="key" and hud.current_who=="JUNE" and hud.portrait.visible,"Cassette starts before the engine")
+	game.director.turn_key()
+	check(not p.frozen and truck.driver=="player" and game.director.beat=="route","Ignition hands control to the driver")
 	p.interacted.emit("leave_seat")
 	p.interacted.emit("door_out")
 	p.yaw = 1.4
@@ -110,7 +115,7 @@ func run() -> void:
 	var target = pack.buggies[1]
 	var aim = target.pos + Vector3.UP*.9
 	for i in 3: pack.harpoon_hit(aim)
-	check(target.hp==1 and target.state=="chase" and target.smoke!=null, "Three hits leave a smoking Picker")
+	check(target.hp==1 and target.state=="chase" and target.smoke!=null and target.retreat>0. and pack.alive()==3, "Three hits leave a smoking Picker")
 	pack.harpoon_hit(aim)
 	check(target.state=="wreck" and pack.alive()==2, "Fourth hit wrecks a Picker")
 	var ram_time = pack._ram_timer
@@ -185,10 +190,10 @@ func run() -> void:
 	hud.clear_lines()
 	hud.wren_known = false
 	hud.say("WREN","Please... don't open it yet.")
-	check(hud._line_speaker.text=="HIDDEN VOICE","Bunk voice does not give away Wren's name")
+	check(hud._line_speaker.text=="HIDDEN VOICE" and not hud.portrait.visible,"Bunk voice does not give away Wren's name")
 	hud.clear_lines()
 	hud.say("WREN","First town. Okay. I'm Wren.")
-	check(hud._line_speaker.text=="WREN","Wren is named on her introduction")
+	check(hud._line_speaker.text=="WREN" and hud.portrait.visible,"Wren is named on her introduction")
 	hud.clear_lines()
 	game.director._flags.erase("trees")
 	game.director._explain_stilts()
@@ -208,5 +213,27 @@ func run() -> void:
 	check(hud._stilt_title.text=="LIGHTS CUT OUT" and hud._lights.text=="POWER LOST","Both light displays acknowledge an outage")
 	hud.show_stilts(false,true,false,false,0)
 	check(not hud._stilt_panel.visible,"Stilt guide clears outside Frostwood")
+	for actor in [game.dot_node,game.director._wren,game.director._van.get_node("Wally")]:
+		check(actor.skeleton!=null and actor.skeleton.find_bone("Neck")>=0,"Neck rig on "+str(actor.name))
+	truck.place_on_road(-242.)
+	truck.set_lights(false)
+	var stilt = game.night.stilts[0]
+	game.night._step(stilt,.32)
+	var stride_pose = stilt.pos
+	truck.brownout=false
+	truck.set_lights(true)
+	game.night._step(stilt,.32)
+	check(stilt.t>0. and stilt.t<1. and stilt.lit and stride_pose==stilt.pos,"Headlights stop the first crossing mid-stride")
+	truck.brownout=true
+	game.night._step(stilt,.32)
+	check(not stilt.lit and stride_pose!=stilt.pos,"The crossing resumes on power loss")
+	game.player.sit()
+	game.director.beat="route"
+	game.keepsakes.rest=0.
+	game.crew.pet_time=0.
+	game.night.night=0.
+	game.camera.global_position=truck.body.to_global(Vector3(0,2.86,-3.2))
+	for i in 350: game.keepsakes._dog(.02)
+	check(game.keepsakes.waypoint==3 and game.keepsakes.direction==-1,"Biscuit reaches the back of the cabin")
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))

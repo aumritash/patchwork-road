@@ -30,6 +30,13 @@ func _ready() -> void:
 		var knee := Vector3(s*.173,-.53,-.14)
 		Kit.limb(st,Vector3(.09*s,-.21,0),knee,.11,.086,8,leather)
 		Kit.limb(st,knee,Vector3(s*.152,-.69,.26),.088,.066,8,Color("242027"))
+	# Kite wears a slotted flight mask and a salvaged copper breathing hose.
+	for s in [-1,1]:
+		Kit.limb(st,Vector3(.072*s,.425,-.239),Vector3(.072*s,.425,-.273),.051,.045,10,Color("e7a930"))
+		Kit.limb(st,Vector3(.072*s,.425,-.273),Vector3(.072*s,.425,-.28),.034,.032,10,Color("234846"))
+		Kit.limb(st,Vector3(s*.22,.28,0),Vector3(s*.28,.19,-.11),.126,.108,7,Color("e49438"))
+		Kit.limb(st,Vector3(.065*s,.36,-.229),Vector3(.125*s,.22,-.265),.019,.021,8,Color("bb7542"))
+	Kit.limb(st,Vector3(0,.35,-.24),Vector3(0,.35,-.293),.076,.06,8,Color("343637"))
 	rider.mesh = Kit.finish(st)
 	add_child(rider)
 	hide()
