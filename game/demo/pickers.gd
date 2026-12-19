@@ -22,6 +22,8 @@ var last_kind := -1
 signal side_hit(right: bool)
 signal rammed(damage: float)
 signal wrecked(count_left: int)
+signal destroyed_at(position: Vector3)
+var struck_body: Node3D
 
 const MeshKit := preload("res://game/world/mesh_kit.gd")
 const Threats := preload("res://game/world/threats.gd")
@@ -38,9 +40,9 @@ const BRAKE_DECEL := 15.0
 const HIT_RADIUS := 2.0
 const HITS_TO_WRECK := 4
 const REINFORCE_DELAY := 1.35
-const RAM_DAMAGE := 9.0
+const RAM_DAMAGE := 7.0
 ## Where buggies like to sit, in Marge's frame: [metres right, metres behind].
-const SLOTS := [[-3.6, 9.0], [3.8, 12.0], [0.4, 17.0]]
+const SLOTS := [[-3.6, 9.0], [3.8, 12.0], [0.4, 17.0], [-4.1, 23.0], [4.2, 27.0]]
 
 var marge: MargeScript
 var solids: SolidGrid
@@ -134,6 +136,7 @@ func clear() -> void:
 
 ## A harpoon reaching `p`: does it hit a buggy? Returns true if it did.
 func harpoon_hit(p: Vector3) -> bool:
+	struck_body = null
 	if raid.hit(p) and (raid.rider.visible or p.distance_to(raid.anchor)>1.7):
 		raid.release_line(marge)
 		alert.emit("Line cut")
@@ -143,6 +146,7 @@ func harpoon_hit(p: Vector3) -> bool:
 			continue
 		var c: Vector3 = Vector3(b["pos"]) + Vector3(0.0, 0.9, 0.0)
 		if c.distance_to(p) < HIT_RADIUS:
+			struck_body = b.node
 			if raid.source == b: raid.release_line(marge)
 			var point := Basis(Vector3.UP,-float(b.yaw))*(p-Vector3(b.pos))
 			if absf(point.x)>.69 and point.y<1.18:
@@ -160,7 +164,7 @@ func harpoon_hit(p: Vector3) -> bool:
 			b["speed"] = float(b["speed"]) * 0.7
 			b["roll"] = 0.25
 			if b.hp == 1:
-				# Give a damaged driver one chance to break off without freeing a fourth slot.
+				# Give a damaged driver one chance to break off without freeing another slot.
 				if Seam.d(marge.position.x,marge.position.z)<-72.:
 					b.state = "chase"
 					b.retreated = true
@@ -188,9 +192,17 @@ func _physics_process(delta: float) -> void:
 		# Rotate through the roles. Skip an unavailable type instead of stalling.
 		for turn in 3:
 			var kind := (attack_kind+turn)%3
-			var index := buggies.find_custom(func(b): return b.kind==kind and b.state=="chase" and b.limp<=0. and b.retreat<=0. and b.pos.distance_to(marge.position)<32.)
+			var index := -1
+			var oldest := INF
+			for i in buggies.size():
+				var b := buggies[i]
+				if b.kind!=kind or b.state!="chase" or b.limp>0. or b.retreat>0.: continue
+				if b.pos.distance_to(marge.position)<32. and b.get("last_attack",-1.)<oldest:
+					index = i
+					oldest = b.get("last_attack",-1.)
 			if index<0: continue
 			var attacker := buggies[index]
+			attacker.last_attack = _clock
 			if radio_cool<=0. and last_kind != kind:
 				chatter.emit(CALLS[kind][0], CALLS[kind][1])
 				last_kind = kind
@@ -205,8 +217,8 @@ func _physics_process(delta: float) -> void:
 			_ram_timer = 4.55
 			break
 	if raid.advance(delta,marge):
-		marge.damage(8.)
-		rammed.emit(8.)
+		marge.damage(6.)
+		rammed.emit(6.)
 		alert.emit("Boarder tore off a hull plate")
 	for i in range(buggies.size()-1,-1,-1):
 		var b := buggies[i]
@@ -349,6 +361,7 @@ func _wreck(b: Dictionary) -> void:
 	var fire := Threats.make_puffs(Threats.FIRE, 1.0, 2.5, 0.6, 20, true)
 	fire.position = Vector3(0.0, 0.8, 0.0)
 	node.add_child(fire)
+	destroyed_at.emit(b.pos)
 	wrecked.emit(alive())
 
 

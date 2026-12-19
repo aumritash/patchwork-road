@@ -21,14 +21,14 @@ Act I of `docs/lore/story.md`, cut down to one drive of a target of 12 to 15 min
 
 | # | Beat | Where (Marge's road z) |
 |---|---|---|
-| 1 | Fade in on Route Nine, in the driver's seat. June's first Echo on the radio (SB-1). Dot in the passenger seat | start, z = 700 |
+| 1 | Play June's cassette (SB-1), then turn the key. Dot rides beside you | start, z = 700 |
 | 2 | Wally Pruitt's ice-cream van broken down on the shoulder. Pull over, get up, walk out the back door, talk, answer his suspicion, then choose how to help | van at z = 470 |
-| 3 | Port Nowhere on the left; June's second Echo (SB-2) | z < 360 |
-| 4 | The Pickers chase from behind. Get up and Dot steers ("I'm not driving. I'm steering."); climb the ladder to the roof and use June's harpoon gun. They ram; four hits wreck a buggy | z < 270, up to three active until the Seam |
-| 5 | The Kettle crossing: the art style changes, the Pickers brake at the pink. June's third Echo (SB-3) | the Seam, z ≈ −170 |
+| 3 | Port Nowhere on the left and the Ribs over the highway during June's second Echo (SB-2) | z < 402 after the quiet stretch |
+| 4 | The Pickers chase from behind. Get up and Dot steers ("I'm not driving. I'm steering."); climb the ladder to the roof and use June's harpoon gun. They ram; four hits wreck a buggy | z < 20, up to five active until the Seam |
+| 5 | The Kettle crossing: the art style changes, the Pickers brake at the pink. June's third Echo (SB-3) | the Seam, z ≈ −890 |
 | 6 | Frostwood at nightfall. Lights on (F): the Stilts freeze in light, and walk in and hit her when the lights are off | darkens from 40 to 300 m past the Seam |
-| 7 | Wren has three outcomes. If the bunk is still closed, a knock prompts the player | Available after the intro except during the chase and crossing. Knock at z < -443 and night > 0.45 |
-| 8 | The sign "WELCOME TO FROSTWOOD · LIGHTS ON AFTER DARK", fade, an end card listing your choices | z < −672 |
+| 7 | Wren has three outcomes. If the bunk is still closed, a knock prompts the player | Available after the intro except during the chase and crossing. Knock at z < -1163 and night > 0.45 |
+| 8 | The sign "WELCOME TO FROSTWOOD · LIGHTS ON AFTER DARK", fade, an end card listing your choices | z < −1392 |
 
 If Marge's hull hits zero: "MARGE IS DOWN", and you restart from the last checkpoint.
 
@@ -37,6 +37,10 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 ---
 
 ## 2. Status
+
+**Five Deep on road-art, 20 Dec.** The playable version adds 720 m of Sunbleach before the Seam. The short hook still uses the original boundary. The first five-Picker attack is after the ship and whale recording. Each vehicle takes four harpoons and a wreck frees its formation slot. A fixed-step chase run with Dot driving measured 77.7 seconds from chase to crossing, up from 38.2. A second run staying at the wheel without shooting took 59.6 seconds. Speed, stops, cable drag and damage change that time. All 91 gameplay checks and 16 automated Windows routes passed. The separate movie capture reported one resource still in use at shutdown. Debug start positions changed for repair (-790), night (-1050), ending (-1260) and the rendered voice check (-961).
+
+Run node tools/mouth.mjs after changing a mono 24 kHz float voice take. Godot interpolates aperture and lip rounding from the generated frames. The base heads must not include static lips. The new launch, latch, puncture, wreck and glove effects are in tools/foley.cjs. The petting animation tracks Biscuit's head in cabin space. Moving away, using the seat or opening a conversation releases the pose.
 
 **Voices on road-art, 20 Dec.** Dot, Wren and Wally use positional dialogue. The dashboard cassette, radio, curtain and raider intercom have separate filter settings on RoadDialogue. The mix limits distance loss on the roof and outside. Safety warnings interrupt dialogue and replay unfinished story sentences. Old recordings remain in the cast, with eight new takes numbered 76 through 83. Rebuild the growl with node tools/growl.mjs. The first Stilt reacts to actual light coverage. Players who miss the crossing still have the headlight guide. Leave the old voice files in place when rebuilding.
 
@@ -91,7 +95,7 @@ All demo code is in `game/demo/`. It reuses the world builders in `game/world/` 
 | `night.gd` | Darkness by distance past the Seam (sun, ambient, the ink shader's Frostwood sky and paper colours), Marge's roof light, and the six Stilts that walk in when her lights are off and strike when they reach her |
 | `director.gd` | The story beats in section 1, the conversations with Wally and Wren, Dot's barks, checkpoints and the "MARGE IS DOWN" restart, the end card with your choices |
 | `demo_props.gd` | Wally's van and Wally, Wren seated in the lower bunk and Wren at the radio, the Frostwood sign |
-| `bot.gd` | Plays the demo by itself from a scripted plan and saves screenshots to `out/demo/`. Plans: `walk` (parked: get up, walk out, back in, ladder, roof, turret, hatch), `tour` (the same after a drive), `drive`, `chase` (`--start=300`), `rammed` (`--start=300`), `night` (`--start=-330`) and `story` (the whole demo with choices). Steps can wait for a beat or a place, walk to things, answer questions and check story facts; the list is at the top of the file |
+| `bot.gd` | Plays the demo by itself from a scripted plan and saves screenshots to `out/demo/`. Plans: `walk` (parked: get up, walk out, back in, ladder, roof, turret, hatch), `tour` (the same after a drive), `drive`, `chase` (`--start=60`), `rammed` (`--start=60`), `night` (`--start=-1050`) and `story` (the whole demo with choices). Steps can wait for a beat or a place, walk to things, answer questions and check story facts; the list is at the top of the file |
 
 Shared code changed for the demo:
 

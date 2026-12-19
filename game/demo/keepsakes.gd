@@ -144,8 +144,8 @@ func _dog(dt: float) -> void:
 		var leg := dog_parts[part] as Node3D
 		leg.rotation.x = lerpf(leg.rotation.x,-gait if part=="RightHind" else gait,1.-exp(-dt*23.))
 	var snout := dog_parts["Snout"] as Node3D
-	snout.rotation.x = lerpf(snout.rotation.x,-.8 if nap else .24 if tense or pet else .055*sin(clock*2.3),1.-exp(-dt*4.))
-	snout.rotation.z = .22 if pet else .14*sin(clock*2.) if close else 0.
+	snout.rotation.x = lerpf(snout.rotation.x,-.8 if nap else .24+.074*sin(game.crew.pet_time*8.) if pet else .24 if tense else .055*sin(clock*2.3),1.-exp(-dt*4.))
+	snout.rotation.z = .14*sin(game.crew.pet_time*6.) if pet else .14*sin(clock*2.) if close else 0.
 	var tail := dog_parts["Tail"] as Node3D
 	tail.rotation.y = sin(clock*(13. if pet else 7.))*(.78 if pet else .42 if walking or close else .06)
 	tail.rotation.x = -.55 if tense else .63 if nap else 0.

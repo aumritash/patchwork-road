@@ -10,7 +10,7 @@ const Ground := preload("res://game/demo/ground.gd")
 const MargeScript := preload("res://game/demo/marge.gd")
 const PickerScript := preload("res://game/demo/pickers.gd")
 
-const SPEED := 95.0
+const SPEED := 57.0
 const DROP := 5.0
 const RELOAD := 0.75
 ## The barrel's tip, in the turret's frame.
@@ -25,15 +25,22 @@ var _cooldown := 0.0
 var _latched := true
 var _shots: Array[Dictionary] = []
 var _mesh: ArrayMesh
+var _flare: ArrayMesh
 
 
 func _ready() -> void:
 	var st := MeshKit.begin()
-	MeshKit.beam(st, Vector3(0, 0, 0.7), Vector3(0, 0, -0.6), 0.06, Color("3b3433"))
-	MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0, -0.6)), 0.09, 0.0, 0.35, 5, Color("b8322a"))
-	for a in [0.0, PI * 0.5]:
-		MeshKit.box(st, Transform3D(Basis(Vector3.BACK, a), Vector3(0, 0, 0.6)), Vector3(0.28, 0.02, 0.22), Color("f2c230"))
+	MeshKit.limb(st,Vector3(0,0,.88),Vector3(0,0,-.72),.048,.064,8,Color("914626"))
+	MeshKit.limb(st,Vector3(0,0,-.62),Vector3(0,0,-1.06),.145,.002,6,Color("d8c4a5"))
+	for s in [-1,1]:
+		MeshKit.limb(st,Vector3(0,0,-.88),Vector3(.22*s,0,-.48),.074,.008,5,Color("493334"))
 	_mesh = MeshKit.finish(st)
+	st = MeshKit.begin()
+	for a in [0., PI*.5]:
+		MeshKit.box(st,Transform3D(Basis(Vector3.BACK,a),Vector3(0,0,.67)),Vector3(.52,.061,.42),Color("ffb224"))
+	MeshKit.limb(st,Vector3(0,0,.94),Vector3(0,0,.82),.123,.118,8,Color("fffac7"))
+	MeshKit.limb(st,Vector3(0,0,.92),Vector3(0,0,3.8),.092,.005,6,Color("fff2a1"))
+	_flare = MeshKit.finish(st,MeshKit.glow())
 
 
 func reload_time() -> float:
@@ -52,12 +59,17 @@ func fire(view: Transform3D) -> bool:
 	_latched = false
 	var turret_xf: Transform3D = marge.turret.global_transform
 	var start := turret_xf * ((marge.turret.get_node("TurretMesh") as Node3D).transform * TIP)
-	var aim := view.origin - view.basis.z * 90.0
+	var aim := view.origin - view.basis.z * 32.0
 	var vel := (aim - start).normalized() * SPEED + marge.forward() * marge.speed
 	var m := MeshInstance3D.new()
 	m.mesh = _mesh
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(m)
+	var tracer := MeshInstance3D.new()
+	tracer.mesh = _flare
+	tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(tracer)
+	tracer.scale.z = .24
 	_shots.append({"node": m, "pos": start, "vel": vel, "life": 2.5, "stuck": false})
 	_place(m, start, vel)
 	fired.emit()
@@ -79,6 +91,12 @@ func _physics_process(delta: float) -> void:
 			continue
 		if s["stuck"]:
 			continue
+		var tracer := node.get_child(0) as MeshInstance3D
+		tracer.scale.z = minf(1.52,tracer.scale.z+delta*11.)
+		tracer.rotation.z += delta*10.
+		var size := clampf((2.5-float(s.life))*3.3,1.,1.8)
+		tracer.scale.x = size
+		tracer.scale.y = size
 		var p0: Vector3 = s["pos"]
 		var vel: Vector3 = Vector3(s["vel"]) + Vector3.DOWN * DROP * delta
 		var p1 := p0 + vel * delta
@@ -86,7 +104,17 @@ func _physics_process(delta: float) -> void:
 		s["pos"] = p1
 		if pickers != null and (pickers.harpoon_hit(p0.lerp(p1, 0.5)) or pickers.harpoon_hit(p1)):
 			hit.emit()
-			node.queue_free()
+			_sparks(p1,-vel.normalized())
+			var body := pickers.struck_body
+			if is_instance_valid(body):
+				# The collision sphere surrounds the cage. Sink the tip into the near panel.
+				var center := body.global_position+Vector3.UP*1.05
+				_place(node,center-vel.normalized()*1.8,vel)
+				tracer.queue_free()
+				node.reparent(body)
+				get_tree().create_timer(4.,false).timeout.connect(node.queue_free)
+			else:
+				node.queue_free()
 			_shots.remove_at(i)
 			continue
 		if breakables and breakables.shoot(p0,p1):
@@ -95,9 +123,26 @@ func _physics_process(delta: float) -> void:
 			_shots.remove_at(i)
 			continue
 		if p1.y < Ground.height(p1.x, p1.z):
+			tracer.queue_free()
 			s["stuck"] = true
 			s["life"] = 6.0
 		_place(node, p1, vel)
+
+
+func _sparks(at: Vector3, direction: Vector3) -> void:
+	var burst := preload("res://game/world/threats.gd").make_puffs(Color("ffe896"),.113,14.,.32,18,true)
+	burst.emitting = false
+	burst.preprocess = 0.
+	burst.one_shot = true
+	burst.explosiveness = 1.
+	burst.direction = direction
+	burst.spread = 84.
+	burst.gravity = Vector3.DOWN*18.
+	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(burst)
+	burst.global_position = at
+	burst.finished.connect(burst.queue_free)
+	burst.emitting = true
 
 
 func _place(node: Node3D, p: Vector3, vel: Vector3) -> void:

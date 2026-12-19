@@ -111,18 +111,23 @@ func run() -> void:
 	var pack = game.pickers
 	pack.clear()
 	pack.spawn_wave(6,55.)
-	check(pack.alive()==3, "No more than three active Pickers")
+	check(pack.alive()==5, "No more than five active Pickers")
+	var lanes = {}
+	for buggy in pack.buggies: lanes[str(buggy.slot)] = true
+	check(lanes.size()==5,"All five buggies have distinct formation targets")
+	check(game.director.CHASE_Z-game.director.Seam.boundary()>=900.,"Long chase covers at least 900 metres of road")
+	check(game.gun.SPEED*0.3<20.,"A bolt remains visible on a twenty metre shot")
 	var target = pack.buggies[1]
 	var aim = target.pos + Vector3.UP*.9
 	for i in 3: pack.harpoon_hit(aim)
-	check(target.hp==1 and target.state=="chase" and target.smoke!=null and target.retreat>0. and pack.alive()==3, "Three hits leave a smoking Picker")
+	check(target.hp==1 and target.state=="chase" and target.smoke!=null and target.retreat>0. and pack.alive()==5, "Three hits leave a smoking Picker")
 	pack.harpoon_hit(aim)
-	check(target.state=="wreck" and pack.alive()==2, "Fourth hit wrecks a Picker")
+	check(target.state=="wreck" and pack.alive()==4, "Fourth hit wrecks a Picker")
 	var ram_time = pack._ram_timer
-	check(not pack.reinforce(.4) and pack.reinforce(1.) and pack.alive()==3, "Replacement fills the open slot after a delay")
+	check(not pack.reinforce(.4) and pack.reinforce(1.) and pack.alive()==5, "Replacement fills the open slot after a delay")
 	check(pack.buggies.back().slot==target.slot and ram_time==pack._ram_timer,"Replacement preserves formation and ram timing")
 	pack.clear()
-	truck.place_on_road(-220.)
+	truck.place_on_road(-940.)
 	check(not pack.reinforce(2.) and pack.alive()==0, "No reinforcements in Frostwood")
 	truck.place_on_road(140.)
 	pack.spawn_wave(3,14.)
@@ -151,7 +156,7 @@ func run() -> void:
 	var night = game.night
 	var sentinel = night.stilts[3]
 	night.night = 1.
-	truck.place_on_road(-385.)
+	truck.place_on_road(-1105.)
 	truck.set_lights(false)
 	sentinel.wait = 0.
 	night._step(sentinel,.02)
@@ -235,11 +240,19 @@ func run() -> void:
 	check(not hud._stilt_panel.visible,"Stilt guide clears outside Frostwood")
 	for actor in [game.dot_node,game.director._wren,game.director._van.get_node("Wally")]:
 		check(actor.skeleton!=null and actor.skeleton.find_bone("Neck")>=0,"Neck rig on "+str(actor.name))
-	truck.place_on_road(-242.)
+	truck.place_on_road(-962.)
 	truck.set_lights(false)
 	var stilt = game.night.stilts[0]
 	game.night._step(stilt,.32)
 	var stride_pose = stilt.pos
+	for actor in [game.dot_node,game.director._wren,game.director._van.get_node("Wally")]:
+		check(actor.jaw.mesh.get_surface_count()==1 and actor.jaw.mesh.get_blend_shape_count()==2,"Articulated mouth on "+actor.role)
+		actor.jaw.pose(.25,Vector2(.8,.32))
+		check(actor.jaw.get_blend_shape_value(1)>.2 and actor.jaw.get_blend_shape_value(0)>.3,"Open and rounded vowels on "+actor.role)
+		actor.jaw.pose(.25,Vector2.ZERO)
+	for take in ["dot_76","wally_23","wren_81"]:
+		hud.speech.select_take(take)
+		check(hud.speech.frames.size()>24 and hud.speech.frames[0]==0,"Lip track has a silent onset for "+take)
 	var d = game.director
 	d.stilt_stage = "approach"
 	d._first_stilt()
@@ -285,5 +298,15 @@ func run() -> void:
 	game.camera.global_position=truck.body.to_global(Vector3(0,2.86,-3.2))
 	for i in 350: game.keepsakes._dog(.02)
 	check(game.keepsakes.waypoint==3 and game.keepsakes.direction==-1,"Biscuit reaches the back of the cabin")
+	p.stand_from_seat()
+	p.frozen = false
+	p.conversation_frame = null
+	game.camera.global_position = truck.body.get_global_transform_interpolated()*(game.biscuit.position+Vector3(.8,1.28,.02))
+	game.crew._interact("pet")
+	game.crew._stroke(.9)
+	check(game.crew.pet_hand.visible and game.crew.fingertips.size()==4,"Gloved hand reaches Biscuit at his second resting spot")
+	p.sit()
+	game.crew._stroke(.05)
+	check(not game.crew.pet_hand.visible and game.crew.pet_time==0.,"Returning to the wheel releases the petting pose")
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))

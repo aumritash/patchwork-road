@@ -49,10 +49,10 @@ func _ready() -> void:
 	var spots := Threats.stilt_positions()
 	# A lone crossing before the pack wakes. The light cone catches it
 	# part way across the road and the faulty fuse releases its stride.
-	spots[0] = Route.point(-293.) - Route.right(-293.)*8.4
+	spots[0] = Route.point(Seam.boundary()-123.) - Route.right(Seam.boundary()-123.)*8.4
 	spots[0].y = Ground.height(spots[0].x,spots[0].z)-.2
 	# A sentinel on the verge, silhouetted against the snow in the driver's sightline.
-	var verge := Route.point(-403.0) + Route.right(-403.0) * (Route.ROAD_HALF_WIDTH + .4)
+	var verge := Route.point(Seam.boundary()-233.) + Route.right(-403.0) * (Route.ROAD_HALF_WIDTH + .4)
 	verge.y = Ground.height(verge.x,verge.z)-0.2
 	spots[3] = verge
 	for i in spots.size():
@@ -123,7 +123,7 @@ func _step(s: Dictionary, delta: float) -> void:
 	if crossing and not lit and s.t>=1.:
 		s["steps"] = int(s.get("steps",0))+1
 		s["from"] = pos
-		s["to"] = pos+Route.right(-293.)*4.35
+		s["to"] = pos+Route.right(Seam.boundary()-123.)*4.35
 		s["t"] = 0.
 	var t: float = s["t"]
 	if t < 1.0:

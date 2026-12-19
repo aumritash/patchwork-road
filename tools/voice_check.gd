@@ -1,6 +1,6 @@
 extends SceneTree
 ## Run with a display, no physical audio device required.
-## godot --audio-driver Dummy --resolution 704x396 --script tools/voice_check.gd -- --start=-241
+## godot --audio-driver Dummy --resolution 704x396 --script tools/voice_check.gd -- --start=-961
 ## The headless driver skips voice playback, so gameplay checks alone cannot verify the mix.
 
 func _initialize() -> void:
@@ -8,8 +8,8 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	if DisplayServer.get_name()=="headless" or not OS.get_cmdline_user_args().has("--start=-241"):
-		push_error("Use a display and pass -- --start=-241 to start beside the crossing.")
+	if DisplayServer.get_name()=="headless" or not OS.get_cmdline_user_args().has("--start=-961"):
+		push_error("Use a display and pass -- --start=-961 to start beside the crossing.")
 		quit(1)
 		return
 	var game = preload("res://game/demo/demo.tscn").instantiate()

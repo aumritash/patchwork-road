@@ -8,7 +8,7 @@ extends Node3D
 ## (cabin_proxy.gd), the HUD, and the story (director.gd).
 ##
 ## User args (after `--`):
-##   --start=Z     start with Marge on the road at Z (the Seam is at about -170)
+##   --start=Z     start with Marge on the road at Z (the Seam is at about -890)
 ##   --bot=NAME    play by itself (bot.gd) and save captures to out/demo/
 
 const Stage := preload("res://game/world/stage.gd")
@@ -79,6 +79,7 @@ func _ready() -> void:
 	win.content_scale_size = Vector2i(1920, 1080)
 	get_tree().physics_interpolation = true
 
+	Seam.extra = Seam.EXTRA_ROAD
 	Stage.set_globals()
 	sun = Stage.build_environment(self)
 	Solids.clear()
@@ -216,6 +217,10 @@ func _ready() -> void:
 	if not director.cold_start: _controls_hint()
 
 
+func _exit_tree() -> void:
+	Seam.extra = 0.
+
+
 func _build_mirror() -> void:
 	mirror.size = Vector2i(432,150)
 	mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -251,7 +256,7 @@ func _process(_delta: float) -> void:
 		m.set_shader_parameter("home_inv", body_xf.affine_inverse())
 		m.set_shader_parameter("home_on", 1.0)
 	snow.global_position = camera.global_position - camera.global_transform.basis.z * 24.0
-	sand.emitting = director.beat=="chase" and marge.position.z < -106.
+	sand.emitting = director.beat=="chase" and marge.position.z < Seam.boundary()+64.
 	sand.global_position = marge.position+marge.forward()*17.
 	dust.global_position = marge.model.global_transform * Vector3(0.0, 0.4, 7.4)
 	dust.emitting = absf(marge.speed) > 3.0

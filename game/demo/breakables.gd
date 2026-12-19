@@ -51,7 +51,7 @@ func setup(scene: Node) -> void:
 	rng.seed = 701
 	for side: int in [-1,1]:
 		for k in 9:
-			var marker := _prop(Seam.Z+64-k*16,side,Route.ROAD_HALF_WIDTH+.36+.32*sin(k*5.6))
+			var marker := _prop(Seam.boundary()+64-k*16,side,Route.ROAD_HALF_WIDTH+.36+.32*sin(k*5.6))
 			var h := 1.36+.24*cos(k*2.5)
 			var c := Color("bf3140") if Seam.d(marker.position.x,marker.position.z)<0 else Color("40578c")
 			_piece(marker,Vector3.UP*h*.25,Vector3(.14,h*.5,.14),WOOD)
@@ -59,10 +59,10 @@ func setup(scene: Node) -> void:
 			_piece(marker,Vector3.UP*h,Vector3(.165,.28,.165),PAINT)
 			_piece(marker,Vector3(.23,h-.05,0),Vector3(.47,.14,.06),c,-.2)
 			_piece(marker,Vector3(.47,h-.24,0),Vector3(.12,.38,.05),c,.22)
-	for z in [644,566,402,335,230,152,75,12,-60,-251,-322,-458,-534,-594]:
+	for z in [644,566,402,335,230,152,75,12,-60,-251,-322,-458,-534,-594,-728,-922,-1010,-1190,-1320]:
 		var side := 1 if z%3==0 else -1
 		var rail := _prop(z,side,Route.ROAD_HALF_WIDTH-.24)
-		var stripe := Color("c84223") if z>Seam.Z else Color("214d75")
+		var stripe := Color("c84223") if z>Seam.boundary() else Color("214d75")
 		for x in [-.72,.72]:
 			_piece(rail,Vector3(x,.58,0),Vector3(.14,1.16,.14),WOOD)
 			_piece(rail,Vector3(x,.07,0),Vector3(.18,.14,.76),WOOD)

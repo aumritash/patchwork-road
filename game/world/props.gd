@@ -11,8 +11,8 @@ const Threats := preload("res://game/world/threats.gd")
 const SNOW_SHADER := preload("res://game/shaders/snow.gdshader")
 const Solids := preload("res://game/world/solids.gd")
 
-const SHIP_POS := Vector3(-105.0, -5.0, 215.0)
-const SHIP_SCALE := 1.7
+const SHIP_POS := Vector3(-65.0, -2.0, 152.0)
+const SHIP_SCALE := 1.33
 
 const WOOD := Color("5b4131")
 const ROCK := Color("c77445")
@@ -85,7 +85,7 @@ static func _poles_and_wires(st: SurfaceTool) -> void:
 	rng.seed = 3
 	var tops: Array = []
 	var z := Route.START_Z - 20.0
-	while z > Route.END_Z + 20.0:
+	while z > (Route.END_Z-Seam.extra) + 20.0:
 		var base := Route.point(z) + Route.right(z) * (26. if z>=530. else 8.5)
 		base.y = _ground(base.x, base.z) - 0.3
 		Solids.add(base.x, base.z, 0.3)
@@ -115,8 +115,8 @@ static func _wire(st: SurfaceTool, a: Vector3, b: Vector3, sag: float) -> void:
 static func _rocks_and_mesas(st: SurfaceTool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	for i in 220:
-		var z := rng.randf_range(-150.0, 700.0)
+	for i in (220+int(Seam.extra/4.)):
+		var z := rng.randf_range(-150.0, 700.0) if i<220 else rng.randf_range(Seam.boundary()+18.,-150.)
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
 		var x := Route.x_at(z) + side * rng.randf_range(14.0, 300.0)
 		if Seam.d(x, z) > -Seam.RAGGED - 4.0:
@@ -130,9 +130,9 @@ static func _rocks_and_mesas(st: SurfaceTool) -> void:
 		Solids.add(x, z, s * 1.2)
 	var placed := 0
 	var tries := 0
-	while placed < 18 and tries < 400:
+	while placed < 18+int(Seam.extra/80.) and tries < 400:
 		tries += 1
-		var z := rng.randf_range(-60.0, 720.0)
+		var z := rng.randf_range(-60.0-Seam.extra, 720.0)
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
 		var x := Route.x_at(z) + side * rng.randf_range(150.0, 620.0)
 		if Vector2(x, z).distance_to(Vector2(SHIP_POS.x, SHIP_POS.z)) < 260.0:
@@ -154,9 +154,9 @@ static func _frost_dressing(st: SurfaceTool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 13
 	# A sagging ranch fence on the left of the road.
-	var z := Seam.Z - 30.0
+	var z := Seam.boundary() - 30.0
 	var prev_top: Array = []
-	while z > -820.0:
+	while z > -820.0-Seam.extra:
 		var p := Route.point(z) - Route.right(z) * 11.0
 		if Seam.d(p.x, p.z) > Seam.RAGGED + 2.0:
 			p.y = _ground(p.x, p.z) - 0.2
@@ -175,7 +175,7 @@ static func _frost_dressing(st: SurfaceTool) -> void:
 		z -= 4.5
 	# Boulders with snow caps.
 	for i in 260:
-		var bz := rng.randf_range(-950.0, -150.0)
+		var bz := rng.randf_range(-950.0-Seam.extra, -150.0-Seam.extra)
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
 		var bx := Route.x_at(bz) + side * rng.randf_range(13.0, 220.0)
 		if Seam.d(bx, bz) < Seam.RAGGED + 3.0:
@@ -193,10 +193,10 @@ static func _mountains(st: SurfaceTool) -> void:
 	rng.seed = 9
 	var spots: Array[Vector2] = []
 	for i in 20:
-		spots.append(Vector2(lerpf(-1100.0, 1100.0, i / 19.0) + rng.randf_range(-50.0, 50.0), rng.randf_range(-1180.0, -1300.0)))
+		spots.append(Vector2(lerpf(-1100.0, 1100.0, i / 19.0) + rng.randf_range(-50.0, 50.0), rng.randf_range(-1180.0-Seam.extra, -1300.0-Seam.extra)))
 	for i in 12:
 		var side := 1.0 if i % 2 == 0 else -1.0
-		spots.append(Vector2(side * rng.randf_range(650.0, 900.0), rng.randf_range(-450.0, -1100.0)))
+		spots.append(Vector2(side * rng.randf_range(650.0, 900.0), rng.randf_range(-450.0-Seam.extra, -1100.0-Seam.extra)))
 	for s in spots:
 		var r := rng.randf_range(160.0, 280.0)
 		var h := rng.randf_range(200.0, 400.0)
@@ -257,7 +257,7 @@ static func _pines() -> Node3D:
 	var tries := 0
 	while xfs.size() < 2600 and tries < 60000:
 		tries += 1
-		var z := rng.randf_range(-1250.0, -130.0)
+		var z := rng.randf_range(-1250.0-Seam.extra, -130.0-Seam.extra)
 		var x := rng.randf_range(-900.0, 900.0)
 		if Seam.d(x, z) < Seam.RAGGED + 3.0:
 			continue
@@ -363,7 +363,7 @@ static func _ship() -> Node3D:
 	sign_label.rotation.y = PI * 0.5
 	root.add_child(sign_label)
 	root.transform = Transform3D(
-			Basis(Vector3.UP, deg_to_rad(-10.0)) * Basis(Vector3.FORWARD, deg_to_rad(9.0)) * Basis(Vector3.RIGHT, deg_to_rad(2.5)) * Basis.from_scale(Vector3.ONE * SHIP_SCALE),
+			Basis(Vector3.UP, deg_to_rad(-21.0)) * Basis(Vector3.FORWARD, deg_to_rad(9.0)) * Basis(Vector3.RIGHT, deg_to_rad(2.5)) * Basis.from_scale(Vector3.ONE * SHIP_SCALE),
 			SHIP_POS)
 	var u := -56.0
 	while u <= 66.0:
@@ -427,7 +427,7 @@ static func _seam_sign() -> Node3D:
 	var l := _label("SEAM\nAHEAD", 44, INK)
 	l.position = Vector3(0, 3.4, 0.2)
 	root.add_child(l)
-	var z := Seam.Z + 40.0
+	var z := Seam.boundary() + 40.0
 	var base := Route.point(z) + Route.right(z) * (TerrainBuilder.ROAD_HALF_WIDTH + 1.8)
 	base.y = 0.0
 	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-12.0)), base)

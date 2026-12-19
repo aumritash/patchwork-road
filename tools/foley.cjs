@@ -78,3 +78,34 @@ sound('load',4,t=>{
   return sin(p*1.5)*.27+sin(p*2)*.24+sin(p*3+.32)*.12+
     (.16+sin(p)*.07)*sin(p*4)+.9*bass+low*.76*exp(-6*(36*t%1))
 },true)
+
+// Pneumatic piston, cable rasp, departing shaft and spring latch.
+seed=171
+sound('throw',.65,(t,n)=>{
+ const piston=sin(tau*(69*t+2.7*(1-exp(-61*t))))*exp(-17*t)
+ const strike=(mid*2.1+n*.4)*exp(-95*t)+.36*sin(tau*912*t)*exp(-30*t)
+ const hiss=(mid-low)*min(1,t*65)*exp(-10*t)*1.58
+ const flight=sin(tau*(1570*t-1880*t*t))*.14*exp(-15*Math.abs(t-.106))
+ return piston+strike+hiss+flight+.3*sin(tau*297*t)*exp(-14*t)
+})
+sound('ratchet',.23,(t,n)=>{
+ const click=u=>u<0?0:(n*.62+sin(tau*1580*u)*.51+sin(tau*350*u))*exp(-57*u)
+ return click(t)+.48*click(t-.031)+.7*click(t-.092)+mid*.53*exp(-13*t)
+})
+sound('pierce',.52,(t,n)=>{
+ const ring=(sin(tau*1242*t)+.57*sin(tau*1981*t)+.7*sin(tau*735*t))*.36
+ return (ring+mid*.69)*exp(-9*t)+(n+1.21*sin(tau*166*t))*exp(-34*t)
+})
+// First panel tears, tank ignites, chassis folds, fragments bounce out.
+sound('ruin',2.25,(t,n)=>{
+ const u=max(0,t-.048),v=max(0,t-.19)
+ let x=(mid*2.8+.55*sin(1190*t))*exp(-21*t)
+ x+=min(1,u*120)*(bass*22+low*2.4+.65*sin(tau*(42*u+2.7*(1-exp(-24*u)))))*exp(-3.36*u)
+ x+=min(1,v*60)*(.56*sin(tau*94*v)+low*1.6)*exp(-10*v)
+ for(const [start,freq,level] of [[.11,431,.42],[.255,810,.37],[.39,258,.3],[.482,1353,.18],[.72,673,.13],[1.04,1351,.085],[1.17,1351,.045]]){
+   const a=t-start
+   if(a>0)x+=level*(mid*3.1+sin(tau*freq*a)*.54+sin(tau*freq*1.47*a)*.26)*exp(-17*a)
+ }
+ return x
+})
+sound('scritch',.56,(t,n)=>low*.64*sin(6*t)**2+mid*.14*sin(12*t)**4+.06*sin(tau*(95*t+sin(15*t)*.6))*sin(6*t)**2)

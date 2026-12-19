@@ -38,8 +38,11 @@ static func build_set(with_stilts := true) -> Node3D:
 	var glow := MeshKit.begin()
 	_wrecks(st)
 	_totem(st, Route.point(-8.0) + Route.right(-8.0) * 17.0)
-	_ribcage(st, -42.0, -84.0)
-	_frost_wreck(st, -262.0)
+	if with_stilts:
+		_ribcage(st, -42.0, -84.0)
+	else:
+		_ribcage(st, 248.0, 202.0)
+	_frost_wreck(st, -262.0-Seam.extra)
 	if with_stilts:
 		_stilts(st, glow)
 	_forest_eyes(glow)
@@ -400,7 +403,7 @@ const STILT_CLEARING := 7.0
 static func stilt_positions() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for s in STILT_SPOTS:
-		var z: float = s[0]
+		var z: float = s[0]-Seam.extra
 		var side: float = s[1]
 		var dist: float = s[2]
 		var p := Route.point(z) + Route.right(z) * side * dist
@@ -448,7 +451,7 @@ static func _forest_eyes(glow: SurfaceTool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
 	for i in 26:
-		var z := rng.randf_range(-560.0, -215.0)
+		var z := rng.randf_range(-560.0, -215.0)-Seam.extra
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
 		var p := Route.point(z) + Route.right(z) * side * rng.randf_range(22.0, 48.0)
 		p.y = _ground(p.x, p.z) + rng.randf_range(0.6, 1.8)

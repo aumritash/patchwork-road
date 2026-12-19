@@ -66,7 +66,24 @@ func locate(game, who: String) -> void:
 		AudioServer.set_bus_effect_enabled(voice_bus,1,raider)
 
 
-func mouth() -> float:
-	if not playing: return 0.
-	return smoothstep(-42,-11,maxf(AudioServer.get_bus_peak_volume_left_db(voice_bus,0),
-		AudioServer.get_bus_peak_volume_right_db(voice_bus,0)))
+const Movement := preload("res://assets/voices/mouth.gd")
+var frames := PackedByteArray()
+
+
+func select_take(take: String) -> void:
+	var data: String = Movement.FRAMES.get(take,"")
+	frames = data.hex_decode() if not data.is_empty() else PackedByteArray()
+
+
+func mouth() -> Vector2:
+	if not playing: return Vector2.ZERO
+	if frames.is_empty():
+		var peak := maxf(AudioServer.get_bus_peak_volume_left_db(voice_bus,0),
+			AudioServer.get_bus_peak_volume_right_db(voice_bus,0))
+		return Vector2(.7*smoothstep(-36,-11,peak),0)
+	var t := maxf(0.,get_playback_position()+AudioServer.get_time_since_last_mix()-.02)*Movement.FPS
+	var i := int(t)
+	if i>=frames.size(): return Vector2.ZERO
+	var a := frames[i]
+	var b := frames[mini(i+1,frames.size()-1)]
+	return Vector2(a>>4,a&15).lerp(Vector2(b>>4,b&15),t-i)/15.

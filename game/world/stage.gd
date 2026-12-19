@@ -9,7 +9,7 @@ const INK_POST := preload("res://game/shaders/ink_post.gdshader")
 
 ## Tells the shaders where the Seam is. Call once when a scene starts.
 static func set_globals() -> void:
-	RenderingServer.global_shader_parameter_set("seam_z", Seam.Z)
+	RenderingServer.global_shader_parameter_set("seam_z", Seam.boundary())
 	RenderingServer.global_shader_parameter_set("seam_width", Seam.STYLE_EDGE)
 
 

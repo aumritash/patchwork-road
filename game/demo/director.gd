@@ -25,12 +25,12 @@ const NightScript := preload("res://game/demo/night.gd")
 const Proxy := preload("res://game/demo/cabin_proxy.gd")
 
 const WALLY_Z := 470.0
-const ECHO2_Z := 360.0
-const CHASE_Z := 270.0
+const ECHO2_Z := 402.0
+const CHASE_Z := 20.0
 const CHASE_CRUISE := 12.0
-const STOWAWAY_Z := -443.0
-const SIGN_Z := -660.0
-const END_Z := -672.0
+const STOWAWAY_Z := -443.0-Seam.EXTRA_ROAD
+const SIGN_Z := -660.0-Seam.EXTRA_ROAD
+const END_Z := -672.0-Seam.EXTRA_ROAD
 
 const SB1 := [
 	"Fortieth summer. Hey, Kid. If Marge is running, I'm gone, and you've got about a hundred questions.",
@@ -121,7 +121,7 @@ func setup(w: Node3D, van: Node3D) -> void:
 		facts["wally"] = "passed"
 		beat = "pre_chase"
 		player.interactables.append(BUNK)
-		if marge.position.z < Seam.Z:
+		if marge.position.z < Seam.boundary():
 			beat = "frostwood"
 			_flags["crossed"] = true
 		return
@@ -246,7 +246,7 @@ func _physics_process(delta: float) -> void:
 			if player.mode != PlayerScript.Mode.WORLD:
 				_to_pre_chase()
 		"pre_chase":
-			if quiet_left<=0. and not _flags.has("wren_talk") and not _flags.has("rustle") and player.mode == PlayerScript.Mode.SEAT:
+			if quiet_left<=2.5 and not _flags.has("wren_talk") and not _flags.has("rustle") and player.mode == PlayerScript.Mode.SEAT:
 				_flags["rustle"] = true
 				world.sound.cue("knock")
 				hud.hint("A scrape behind the bunk curtain. Biscuit pricks up his ears.", 5.0)
@@ -255,7 +255,7 @@ func _physics_process(delta: float) -> void:
 				hud.hint("Radio signal   ·   Tapes saved in the pause menu", 4.0)
 				_echo(SB2)
 
-			if z < CHASE_Z:
+			if z < CHASE_Z and (not hud.talking() or hud.current_who!="JUNE" or z < CHASE_Z-55.):
 				_start_chase()
 		"chase":
 			_chase(delta)
@@ -273,7 +273,7 @@ func _physics_process(delta: float) -> void:
 
 func _to_pre_chase() -> void:
 	beat = "pre_chase"
-	quiet_left = 5.5
+	quiet_left = 4.5
 	hud.objective("Drive on to the Ribs")
 	hud.saved.clear()
 
@@ -282,7 +282,7 @@ func _start_chase() -> void:
 	beat = "chase"
 	_remove("bunk")
 	checkpoint_z = marge.position.z + 30.0
-	pickers.spawn_wave(3, 72.0)
+	pickers.spawn_wave(pickers.SLOTS.size(), 72.0)
 	hud.interrupt()
 	if player.mode == PlayerScript.Mode.SEAT:
 		hud.warn("Pickers! Give me the wheel. Take the ladder!")
@@ -304,7 +304,7 @@ func _chase(delta: float) -> void:
 		if not _flags.has("static"):
 			_flags["static"] = true
 			world.sound.cue("static")
-	if z < Seam.Z + 105 and not _flags.has("look"):
+	if z < Seam.boundary() + 105 and not _flags.has("look"):
 		_flags["look"] = true
 		hud.hint("The Kettle ahead   ·   Look across the pink", 5.0)
 	if player.mode == PlayerScript.Mode.SEAT:
@@ -336,7 +336,7 @@ func _crossing() -> void:
 	pickers.disengage()
 	interference = 0.
 	marge.set_lights(marge.lights_on)
-	checkpoint_z = Seam.Z - 25.0
+	checkpoint_z = Seam.boundary() - 25.0
 	hud.interrupt()
 	hud.objective("The Kettle   /   Watch the pink line")
 	world.sound.cue("seam")
@@ -368,7 +368,7 @@ func _first_stilt() -> void:
 	var distance := marge.position.distance_to(first.pos)
 	if marge.position.z < first.pos.z-7. and stilt_stage != "noticed":
 		hud.cancel_dark_warning()
-		if marge.position.z > -336. and not hud.talking():
+		if marge.position.z > Seam.boundary()-166. and not hud.talking():
 			hud.say("DOT", "Those tall creatures are Stilts. Our headlights freeze them. In the dark, they move again.")
 		stilt_stage = "done"
 		quiet_left = maxf(quiet_left,2.)
@@ -412,17 +412,17 @@ func _first_stilt() -> void:
 func _frostwood() -> void:
 	var z := marge.position.z
 	_first_stilt()
-	if stilt_stage == "done" and not _flags.has("last_tape") and quiet_left<=0. and not hud.talking() and not _flags.has("talking") and z > -339:
+	if stilt_stage == "done" and not _flags.has("last_tape") and quiet_left<=0. and not hud.talking() and not _flags.has("talking") and z > (Seam.boundary()-169.):
 		_flags["last_tape"] = true
 		_echo(SB3)
 		hud.say("DOT", "...She knew I'd be on this road.")
-	if z <= -339 and not _flags.has("last_tape"):
+	if z <= (Seam.boundary()-169.) and not _flags.has("last_tape"):
 		# Fast drivers can listen at the radio after the immediate danger.
 		_flags["last_tape"] = true
 		for line in SB3:
 			hud.tapes.append(line)
 			hud.archive.append("JUNE  /  " + line)
-	if z < -339 and not _flags.has("false_echo") and _flags.has("echo2"):
+	if z < (Seam.boundary()-169.) and not _flags.has("false_echo") and _flags.has("echo2"):
 		_flags["false_echo"] = true
 		hud.drop_queued_tape()
 		hud.say("TRANSMISSION", "Kid? It's cold out here. Can you stop a minute?", 3.1)
@@ -728,7 +728,7 @@ func _on_hull(hull: float) -> void:
 	marge.hull = 70.0
 	marge.hull_changed.emit(marge.hull)
 	if beat == "chase":
-		pickers.spawn_wave(3, 80.0)
+		pickers.spawn_wave(pickers.SLOTS.size(), 80.0)
 		interference = 0.
 		_flags.erase("static")
 		_flags.erase("reinforcements")

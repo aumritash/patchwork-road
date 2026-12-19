@@ -18,7 +18,8 @@ var head := Node3D.new()
 var spine := Node3D.new()
 var eyes := Node3D.new()
 var brows: Array[Node3D] = []
-var jaw := Node3D.new()
+const Mouth := preload("res://game/characters/mouth.gd")
+var jaw: Mouth
 var elbows: Array[Node3D] = []
 var arms: Array[Node3D] = []
 var role: String
@@ -125,11 +126,8 @@ func _init(who: String, stance: String) -> void:
 	head.add_child(eyes)
 	eyes.position.y = .12
 	mount(eyes,eye_mesh)
+	jaw = Mouth.new(who)
 	head.add_child(jaw)
-	jaw.position = Vector3(0,.032,-.151)
-	st = Kit.begin()
-	oval(st,Vector3.ZERO,Vector3(.039,.005,.009),Color("642f30"))
-	mount(jaw,st)
 	for side in [-1,1]:
 		var arm := Node3D.new()
 		arms.append(arm)
@@ -230,7 +228,7 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	mount(hinge,st)
 
 
-func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
+func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void:
 	clock += dt
 	var ease := 1.0-exp(-dt*6)
 	speech_weight = lerpf(speech_weight,float(speaking),ease)
@@ -247,8 +245,7 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
 		brows[i].rotation.z = (2*i-1)*(tension+sin(clock*2.8)*.082*speech_weight)
 		brows[i].position.y = .157+speech_weight*.006*(1.0+sin(clock*4.1+i*.4))
 	eyes.scale.y = clampf(absf(fmod(clock+blink_offset,3.71)-2.8)*18,.055,1)
-	jaw.scale.y = lerpf(jaw.scale.y,1+speech_weight*mouth*2.6,1.-exp(-dt*24.))
-	jaw.position.y = .032-.002*(jaw.scale.y-1.)
+	jaw.pose(dt,mouth if speaking else Vector2.ZERO)
 	head.rotation.z = lerp_angle(head.rotation.z, .025*sin(clock*1.3)+speech_weight*.045*sin(clock*2.2),ease)
 	if pose=="drive":
 		var sip := smoothstep(.0,1.,sin(clock*.89)) if busy and passenger and not alarm and not speaking else 0.

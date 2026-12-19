@@ -35,7 +35,7 @@ const PlayerScript := preload("res://game/demo/player.gd")
 const Proxy := preload("res://game/demo/cabin_proxy.gd")
 const Route := preload("res://game/world/route.gd")
 
-const WAIT_LIMIT := 150.0
+const WAIT_LIMIT := 210.0
 
 const FAST_SCALE := .25
 
@@ -93,7 +93,7 @@ const PLANS := {
 		[3.1, "use", "wally"], [3.2, "waitask"], [3.25, "choose", 2], [3.3, "waitask"], [3.4, "shot", "x01_wally"], [3.6, "choose", 1],
 		[3.7, "waitbeat", "wally_done"], [3.8, "expect", "wally", "blend"], [4.0, "quit"],
 	],
-	# Start at -540. Walk to the optional curtain and offer a ride to town.
+	# Start at -1260. Walk to the optional curtain and offer a ride to town.
 	"ending": [
 		[.1,"lights",true],[.2,"waitbeat","to_end"],[.3,"do","leave_seat"],[.35,"dot",7.0],
 		[.4,"walkto","bunk"],[.5,"use","bunk"],[.6,"waitask"],[.7,"shot","x02_wren"],
@@ -124,7 +124,7 @@ const PLANS := {
 	],
 	"menu": [[5.0,"pause_game"],[5.6,"shot","m01_book"],[6.0,"pause_game"],[6.3,"quit"]],
 	"repair": [
-		[0.2,"press","throttle"],[0.2,"autosteer",true],[0.3,"waitz",-140.0],
+		[0.2,"press","throttle"],[0.2,"autosteer",true],[0.3,"waitz",-860.0],
 		[0.5,"shot","r01_seam"],[0.6,"waitbeat","frostwood"],[0.7,"release","throttle"],
 		[0.7,"autosteer",false],[0.8,"do","leave_seat"],[1.0,"walkto","bench"],
 		[1.2,"shot","r02_bench"],[1.4,"use","bench"],[1.6,"expect","repair","player"],
@@ -149,7 +149,7 @@ const PLANS := {
 		[13.0, "do", "leave_turret"], [13.4, "aim", "hatch"], [13.8, "use", "hatch"], [14.2, "log"],
 		[14.4, "shot", "w06_back_inside"], [14.8, "quit"],
 	],
-	# Run it with --start=300: the Pickers, from the seat to June's gun, to the
+	# Run it with --start=60: the Pickers, from the seat to June's gun, to the
 	# Seam where they stop.
 	"chase": [
 		[0.2, "log"], [0.3, "press", "throttle"], [0.3, "autosteer", true],
@@ -160,14 +160,14 @@ const PLANS := {
 		[19.5, "waitbeat", "frostwood"], [19.6, "release", "fire"], [19.6, "track", false], [19.7, "log"],
 		[20.0, "expect_min", "wrecked", 1], [20.2, "quit"],
 	],
-	# Run it with --start=300: nobody shoots, so the Pickers ram her all the way
+	# Run it with --start=60: nobody shoots, so the Pickers ram her all the way
 	# to the Seam.
 	"rammed": [
 		[0.2, "log"], [0.3, "press", "throttle", 0.7], [0.3, "autosteer", true],
 		[5.0, "log"], [10.0, "log"], [15.0, "log"], [20.0, "log"], [25.0, "log"], [30.0, "log"],
 		[30.5, "expect_min", "hits", 1], [31.0, "quit"],
 	],
-	# Run it with --start=-330: dark, lights off, she stops near a Stilt and it
+	# Run it with --start=-1050: dark, lights off, she stops near a Stilt and it
 	# walks in and strikes; then lights on and they freeze.
 	"night": [
 		[0.2, "log"], [0.3, "press", "throttle", 0.5], [0.3, "autosteer", true], [0.4, "lights", false],
@@ -477,7 +477,7 @@ func _aim_at_picker() -> void:
 			best = b
 	if best.is_empty():
 		return
-	var t := best_d / 95.0
+	var t := best_d / float(demo.gun.SPEED)
 	var yaw: float = best["yaw"]
 	var bvel := Vector3(-sin(yaw), 0.0, -cos(yaw)) * float(best["speed"])
 	var mvel: Vector3 = Vector3(marge.call("forward")) * float(marge.get("speed"))

@@ -50,7 +50,7 @@ static func height(x: float, z: float) -> float:
 
 static func build_terrain() -> MeshInstance3D:
 	var xs := _axis(0.0, 120.0, 4.0, -950.0, 950.0, 1.07, 45.0, 1.25)
-	var zs := _axis(-300.0, 470.0, 4.0, -1350.0, 1320.0, 1.07)
+	var zs := _axis(-300.0-Seam.extra*.5, 470.0+Seam.extra*.5, 4.0, -1350.0-Seam.extra, 1320.0, 1.07)
 	var nx := xs.size()
 	var nz := zs.size()
 	var hs := PackedFloat32Array()
@@ -88,7 +88,7 @@ static func build_road(z_start := Route.START_Z) -> MeshInstance3D:
 	var step := 2.0
 	var z := z_start
 	var dist := 0.0
-	while z > Route.END_Z:
+	while z > (Route.END_Z-Seam.extra):
 		var z1 := z - step
 		var a := Route.point(z) + Vector3(0.0, ROAD_Y, 0.0)
 		var b := Route.point(z1) + Vector3(0.0, ROAD_Y, 0.0)

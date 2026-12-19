@@ -4,7 +4,15 @@ extends RefCounted
 ## ragged edge of up to RAGGED metres either side; props keep clear of it.
 ## hook_scene.gd pushes Z and STYLE_EDGE to the shader globals.
 
+# Keep the short marketing route separate from the driveable demo.
 const Z := -170.0
+const EXTRA_ROAD := 720.0
+static var extra := 0.0
+
+
+static func boundary() -> float:
+	return Z - extra
+
 ## Softness of the art-style edge drawn by the shaders, in metres.
 const STYLE_EDGE := 2.0
 ## Distance over which the ground shape blends from dunes to hills.
@@ -18,7 +26,7 @@ static func wobble(x: float) -> float:
 
 
 static func z_at(x: float) -> float:
-	return Z + wobble(x)
+	return boundary() + wobble(x)
 
 
 ## Metres past the Seam: negative in Sunbleach, positive in Frostwood.

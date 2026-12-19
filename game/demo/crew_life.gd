@@ -5,7 +5,11 @@ var facts: Dictionary
 var mugs: Node3D
 var meal: Node3D
 var badges: Array[Node3D] = []
+const PET_LENGTH := 2.55
 var pet_time := 0.
+var pet_hand := Node3D.new()
+var fingertips: Array[Node3D] = []
+var pet_eye := Vector3.ZERO
 var chat := 0
 var last_chat := -1
 var radio_index := 0
@@ -34,6 +38,7 @@ func setup(scene: Node) -> void:
 	game = scene
 	facts = game.director.facts
 	var cabin: Node3D = game.marge.body
+	_make_glove(cabin)
 	_target("coffee",Vector3(-.93,2.51,1.),"Brew coffee for the crew")
 	_target("share",Vector3(-.94,2.43,2.24),"Share a meal")
 	_target("pet",Vector3(-.72,1.95,3.65),"Pet Biscuit",2.16)
@@ -99,7 +104,7 @@ func _process(dt: float) -> void:
 	scan_wait = maxf(0.,scan_wait-dt)
 	last_ping = maxf(0.,last_ping-dt)
 	if pet_time > 0.:
-		pet_time = maxf(0.,pet_time-dt)
+		_stroke(dt)
 
 	badges[0].visible = facts.has("relay_kit")
 	badges[1].visible = facts.has("dispatch")
@@ -134,10 +139,13 @@ func _interact(id: String) -> void:
 			hud.hint("Plate fitted   ·   Hull %d%%" % int(truck.hull))
 		"pet":
 			if pet_time > 0.: return
-			pet_time = 2.
+			pet_time = PET_LENGTH
+			var offset: Vector3 = game.marge.body.get_global_transform_interpolated().affine_inverse()*game.camera.global_position-game.biscuit.position
+			offset.y = 0.
+			if offset.length()<.2: offset = game.biscuit.basis*Vector3.FORWARD
+			pet_eye = game.biscuit.position+offset.normalized()*.97+Vector3.UP*1.19
 			facts["biscuit"] = "petted"
-			game.sound.cue("step")
-			hud.hint("Biscuit leans into your hand.",2.4)
+			game.sound._layer("scritch",-17.,.81)
 		"coffee":
 			if mugs.visible:
 				hud.hint("The coffee is still hot.")
@@ -178,3 +186,73 @@ func _interact(id: String) -> void:
 			var line: String = messages[radio_index%messages.size()]
 			radio_index += 1
 			hud.caption("TRANSMISSION",line)
+
+
+func _make_glove(cabin: Node3D) -> void:
+	cabin.add_child(pet_hand)
+	pet_hand.hide()
+	pet_hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var st := Kit.begin()
+	var leather := Color("673e2a")
+	var seam := Color("c28a4b")
+	var cuff := Color("322a2b")
+	var wrist := Vector3(.023,.0,.091)
+	var elbow := Vector3(.43,-.23,.48)
+	Kit.limb(st,wrist,elbow,.056,.092,10,Color("43524b"))
+	for t in [.08,.15,.31,.34]:
+		var r: float = .061+t*.042
+		Kit.limb(st,wrist.lerp(elbow,t),wrist.lerp(elbow,t+.04),r,r,10,cuff if t<.2 else seam)
+	Kit.limb(st,wrist,Vector3(0,0,-.039),.042,.054,10,leather)
+	Kit.box(st,Transform3D(Basis(),Vector3(.007,.041,.012)),Vector3(.075,.019,.058),cuff)
+	Kit.box(st,Transform3D(Basis(),Vector3(.007,.052,.012)),Vector3(.058,.006,.035),seam)
+	Kit.limb(st,Vector3(-.019,0,.033),Vector3(-.068,-.02,-.01),.024,.019,8,leather)
+	Kit.limb(st,Vector3(-.068,-.02,-.01),Vector3(-.072,-.034,-.045),.019,.014,8,cuff)
+	_mesh(st,pet_hand)
+	for j in 4:
+		var finger := Node3D.new()
+		finger.position = Vector3((j-1.5)*.025,0,-.027)
+		pet_hand.add_child(finger)
+		fingertips.append(finger)
+		var length: float = [.086,.098,.089,.07][j]
+		var knuckle := Vector3((j-1.5)*.003,-.009,-length*.51)
+		var tip := Vector3(knuckle.x*2,-.032,-length)
+		st = Kit.begin()
+		Kit.limb(st,Vector3.ZERO,knuckle,.016,.014,8,leather)
+		Kit.limb(st,knuckle,tip,.014,.011,8,cuff)
+		Kit.limb(st,knuckle*.72,knuckle*.88,.015,.015,8,seam)
+		_mesh(st,finger)
+
+
+func _stroke(dt: float) -> void:
+	var p = game.player
+	var body: Node3D = game.marge.body
+	var dog: Node3D = game.biscuit
+	var cam: Camera3D = game.camera
+	var view: Transform3D = body.get_global_transform_interpolated()
+	var offset: Vector3 = view.affine_inverse()*cam.global_position-dog.position
+	if p.mode!=p.Mode.RIG or p.frozen or p.conversation_frame or offset.length()>2.65 or Input.get_vector("move_left","move_right","move_forward","move_back").length()>.1:
+		pet_hand.hide()
+		pet_time = 0.
+		return
+	var old := pet_time
+	pet_time = maxf(0.,old-dt)
+	var t := PET_LENGTH-pet_time
+	var weight := smoothstep(.0,.44,t)*smoothstep(.0,.41,pet_time)
+	var gaze := dog.position+Vector3.UP*.63
+	var look := Basis.looking_at(gaze-pet_eye)
+	if not p.reduce_shake:
+		var shot := view*Transform3D(look,pet_eye)
+		cam.global_transform = cam.global_transform.interpolate_with(shot.orthonormalized(),weight)
+	var reach := smoothstep(.12,.63,t)*smoothstep(.0,.45,pet_time)
+	pet_hand.visible = reach>.001
+	var phase := (t-.62)*TAU/.78
+	var snout: Node3D = game.keepsakes.dog_parts["Snout"]
+	var crown := dog.transform*snout.transform*Vector3(-.035+.02*sin(phase),.326,-.102+.07*cos(phase))
+	var pull := Vector3(.39,-.35,-.22)
+	var start := view.affine_inverse()*cam.global_transform*pull
+	pet_hand.position = start.lerp(crown,reach)+Vector3.UP*.12*sin(PI*reach)
+	pet_hand.basis = Basis(Vector3.UP,look.get_euler().y)*Basis(Vector3.RIGHT,-.08+.11*cos(phase))
+	for i in 4:
+		fingertips[i].rotation.x = -.19+.22*sin(phase*2.+i*.46)
+	for tick in [1.96,1.18,.40]:
+		if old>tick and pet_time<=tick: game.sound._layer("scritch",-12.,randf_range(.9,1.13))

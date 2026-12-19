@@ -62,7 +62,7 @@ var active_line := {}
 var pause_after := .24
 
 
-func mouth_open() -> float:
+func mouth_open() -> Vector2:
 	return speech.mouth()
 
 
@@ -436,6 +436,7 @@ func _next_line() -> void:
 			var track: AudioStream = load(file)
 			_line_left = track.get_length()+pause_after
 			if DisplayServer.get_name() != "headless" and menu.voices:
+				speech.select_take(take)
 				speech.stream = track
 				waiting_for_voice = not scripted
 				speech.play()

@@ -21,7 +21,7 @@ func setup(scene: Node) -> void:
 		var limiter := AudioEffectHardLimiter.new()
 		limiter.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0,limiter,0)
-	for file in ["growl","load","pressure","air","cab","tape","bunk","counter","diesel","tyres","pines","pursuit","van","hit","start","seam","crash","static","relay","step","knock","bolt","horn"]:
+	for file in ["throw","pierce","ruin","ratchet","scritch","growl","load","pressure","air","cab","tape","bunk","counter","diesel","tyres","pines","pursuit","van","hit","start","seam","crash","static","relay","step","knock","bolt","horn"]:
 		bank[file] = load("res://assets/foley/" + file + ".wav")
 	for id in ["impact_metal_heavy_000","impact_metal_heavy_003","impact_wood_heavy_001","impact_metal_light_002","footstep_wood_001","footstep_wood_003"]:
 		bank[id] = load("res://assets/impact/" + id + ".ogg")
@@ -64,10 +64,10 @@ func setup(scene: Node) -> void:
 		add_child(track)
 		music[title] = track
 	game.gun.fired.connect(_launch)
-	game.gun.latched.connect(func(): _layer("impact_metal_light_002",-10,.77))
+	game.gun.latched.connect(func(): _layer("ratchet",-13,randf_range(.93,1.05)))
 	game.hud.speaking.connect(_speaker)
-	game.gun.hit.connect(func(): _layer("impact_metal_heavy_003",-10,.80))
-	game.pickers.wrecked.connect(func(_n): cue("crash"))
+	game.gun.hit.connect(func(): _layer("pierce",-9,randf_range(.88,1.08)))
+	game.pickers.destroyed_at.connect(_destroy)
 	game.pickers.rammed.connect(func(_n): cue("crash"))
 	game.night.struck.connect(func(_n): cue("crash"))
 	game.marge.crashed.connect(func(_n): cue("crash"))
@@ -172,9 +172,22 @@ func growl() -> void:
 
 
 func _launch() -> void:
-	_layer("pressure", -7.0,randf_range(.91,1.02))
-	_layer("impact_metal_heavy_000",-11,.7)
-	_layer("bolt",-11,.74)
+	_layer("throw",-5.-breath*3.,randf_range(.94,1.035))
+	_layer("impact_metal_heavy_000",-14.,.71)
+
+
+func _destroy(at: Vector3) -> void:
+	if silent: return
+	var wreck := AudioStreamPlayer3D.new()
+	add_child(wreck)
+	wreck.global_position = at
+	wreck.stream = bank.ruin
+	wreck.unit_size = 18.
+	wreck.max_db = -4.
+	wreck.volume_db = -4.-breath*4.
+	wreck.pitch_scale = randf_range(.83,1.08)
+	wreck.finished.connect(wreck.queue_free)
+	wreck.play()
 
 
 

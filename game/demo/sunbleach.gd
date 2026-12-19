@@ -11,7 +11,7 @@ static func build() -> MeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9042
 	# Each grouping frames an approach. Leave the view of the liner and ribs open.
-	for group in [[620,-54,17],[568,44,23],[510,-67,29],[403,58,21],[278,75,28],[115,-73,27],[42,59,16],[-67,-49,14]]:
+	for group in [[620,-54,17],[568,44,23],[510,-67,29],[403,58,21],[278,75,28],[115,-147,27],[42,59,16],[-67,-49,14],[-219,65,32],[-345,-110,48],[-532,72,24],[-628,-71,36],[-770,91,42]]:
 		var z := float(group[0])
 		var offset := float(group[1])
 		for i in 4:
@@ -46,7 +46,7 @@ static func build() -> MeshInstance3D:
 			Kit.limb(st,p,tip,.115,.005,4,Color("425749") if k%2 else Color("777747"))
 	var node := MeshInstance3D.new()
 	node.mesh = Kit.finish(st)
-	for site in [[660,28],[533,-26],[432,30],[243,-35],[80,34],[-35,-32]]:
+	for site in [[660,28],[533,-26],[432,30],[243,35],[80,34],[-35,-32],[-281,34],[-601,-36]]:
 		var pump := preload("res://assets/models/windpump.glb").instantiate() as Node3D
 		var p := Route.point(site[0])+Route.right(site[0])*float(site[1])
 		p.y = Ground.height(p.x,p.z)-.6

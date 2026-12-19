@@ -80,11 +80,10 @@ for who in ('dot','wren','wally'):
             oval((x,.102,.093+.018*math.cos(5*a)),(.038,.156,.046),'361f20',.22*a)
 
     for s in (-1,1):
-        # Lower lids, upper lashes, cheek creases, nostrils and asymmetrical lips.
+        # Lower lids, upper lashes, cheek creases, nostrils. Godot drives the mouth with blend shapes.
         thread([(s*.032,.118,-.143),(s*.048,.132,-.142),(s*.067,.132,-.137),(s*.083,.124,-.125)],.0023,ink)
         thread([(s*.034,.114,-.143),(s*.055,.108,-.14),(s*.079,.115,-.125)],.0019,dark)
         oval((s*.014,.075,-.182),(.005,.003,.003),dark)
-        rod((0,.039,-.153),(s*.04,.034+s*.002,-.146),.0045,'793535',.002)
         if not kid:
             for i in range(3):
                 rod((s*.082,.114+i*.006,-.121),(s*.106,.103+i*.01,-.093),.0017,dark,.0005)
@@ -107,7 +106,6 @@ for who in ('dot','wren','wally'):
                 rod((x,.21,-.075+i*.016),(x*.95,.023-rng.random()*.087,-.096+i*.02),.014,rng.choice(['532824','331e21','793e2b']),.001)
             for i in range(4):
                 rod((.199*s,.09,.014-i*.01),(.199*s,.128,.014-i*.01),.002,brass)
-    oval((0,.024,-.151),(.03,.004,.004),'a55149')
     if dot:
         for i in range(23):
             a=i*math.tau/23
