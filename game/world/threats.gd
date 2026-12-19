@@ -431,7 +431,8 @@ static func stilt_node(pos: Vector3, watch: Vector3, size: float) -> Node3D:
 	var xf := Transform3D(Basis.looking_at(look.normalized(), Vector3.UP).scaled(Vector3.ONE * size), pos)
 	var root := Node3D.new()
 	root.name = "StagedStilt"
-	var creature := preload("res://assets/models/stilt.glb").instantiate() as Node3D
+	var creature := preload("res://game/characters/stilt.gd").new()
+	creature.name = "Skeleton"
 	creature.transform = xf
 	root.add_child(creature)
 	for side in [-1.0,1.0]:

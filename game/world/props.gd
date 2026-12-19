@@ -245,7 +245,7 @@ static func _pine_mesh() -> ArrayMesh:
 	return MeshKit.finish(st)
 
 
-static func _pines() -> MultiMeshInstance3D:
+static func _pines() -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	var groves := FastNoiseLite.new()
@@ -278,16 +278,26 @@ static func _pines() -> MultiMeshInstance3D:
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.25), s))
 		xfs.append(Transform3D(b, Vector3(x, _ground(x, z) - 0.3, z)))
 		Solids.add(x, z, 0.8 * s)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _pine_mesh()
-	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "Pines"
-	mmi.multimesh = mm
-	return mmi
+	# Cull whole stands behind the player instead of drawing the entire forest.
+	var forest := Node3D.new()
+	forest.name = "Pines"
+	var mesh := _pine_mesh()
+	var stands := {}
+	for xf in xfs:
+		var cell := Vector2i(floori(xf.origin.x/160.),floori(xf.origin.z/160.))
+		if not stands.has(cell): stands[cell] = []
+		stands[cell].append(xf)
+	for trees: Array in stands.values():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = trees.size()
+		for i in trees.size():
+			mm.set_instance_transform(i,trees[i])
+		var stand := MultiMeshInstance3D.new()
+		stand.multimesh = mm
+		forest.add_child(stand)
+	return forest
 
 
 ## Glowing cross-stitches sewn along the Seam: the world is literally patched together.

@@ -29,9 +29,12 @@ var _prompt: Label
 var _objective: Label
 var _hint: Label
 var _hint_left := 0.0
+var _hint_key := ""
 var _gauges: Control
 var _speed: Label
 var _hull_bar: ProgressBar
+var _condition: Label
+var _skip: Label
 var _lights: Label
 var _crosshair: Control
 var _reticle: Control
@@ -143,7 +146,12 @@ func _ready() -> void:
 	_line_box.add_child(v)
 	_line_speaker = _label(25, INK, false)
 	_line_speaker.add_theme_font_override("font", TITLE_FONT)
-	v.add_child(_line_speaker)
+	var heading := HBoxContainer.new()
+	v.add_child(heading)
+	_line_speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(_line_speaker)
+	_skip = _label(21,INK,false)
+	heading.add_child(_skip)
 	_line_text = _label(31, INK, false)
 	_line_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line_text.custom_minimum_size = Vector2(1000, 0)
@@ -161,7 +169,7 @@ func _ready() -> void:
 	# Gauges, bottom right: speed, hull and the headlight tell-tale.
 	_gauges = PanelContainer.new()
 	_gauges.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_gauges.position = Vector2(-300, -150)
+	_gauges.position = Vector2(-308, -193)
 	_gauges.custom_minimum_size = Vector2(260, 0)
 	_gauges.add_theme_stylebox_override("panel", _box(PAPER, INK))
 	var g := VBoxContainer.new()
@@ -180,7 +188,9 @@ func _ready() -> void:
 	_hull_bar.add_theme_stylebox_override("fill", fill)
 	_hull_bar.add_theme_stylebox_override("background", bg)
 	g.add_child(_hull_bar)
-	_lights = _label(18, INK, false)
+	_condition = _label(22, INK, false)
+	g.add_child(_condition)
+	_lights = _label(22, INK, false)
 	g.add_child(_lights)
 	root.add_child(_gauges)
 
@@ -216,6 +226,7 @@ func _process(delta: float) -> void:
 	hit_left = maxf(0, hit_left - delta)
 	_clock += delta
 	if _line_box.visible:
+		_skip.text = "BACK   Skip" if pad else "ENTER   Skip"
 		_line_left -= delta
 		if _line_left <= 0.0 and not waiting_for_voice:
 			_next_line()
@@ -231,7 +242,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var p := not get_tree().paused
 		get_tree().paused = p
 		menu.open_book(p)
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p or asking() else Input.MOUSE_MODE_CAPTURED
 		pause_toggled.emit(p)
 		get_viewport().set_input_as_handled()
 		return
@@ -312,6 +323,7 @@ func _next_line() -> void:
 	_line_speaker.text = {"JUNE":"ECHO   /   JUNE'S TAPE","DOT":"DOT   /   CAB","WALLY":("WALLY   /   ICE CREAM VAN" if wally_known else "VAN DRIVER"),"WREN":("WREN" if wren_known else "VOICE   /   BUNKS"),"TRANSMISSION":"UNKNOWN   /   LIVE RADIO"}.get(who, who)
 	_line_speaker.add_theme_color_override("font_color", RADIO if radio else SPEAKERS.get(who, INK))
 	_line_text.add_theme_color_override("font_color", Color("d8ffe8") if radio else INK)
+	_skip.add_theme_color_override("font_color", RADIO if radio else INK)
 	_line_text.text = l["text"]
 	if who == "WALLY" and _line_text.text.begins_with("I'm Wally"): wally_known = true
 	_line_left = l["time"]
@@ -345,7 +357,13 @@ func objective(text: String) -> void:
 	_objective.text = ("▸ " + text) if text != "" else ""
 
 
-func hint(text: String, seconds := 5.0) -> void:
+func clear_hint(key: String) -> void:
+	if _hint_key == key:
+		hint("",0.0)
+
+
+func hint(text: String, seconds := 5.0, key := "") -> void:
+	_hint_key = key
 	_hint.text = text.replace("[E]", "[X]").replace("[F]", "[Y]").replace("Click", "RT") if pad else text
 	_hint_left = seconds
 	_hint.modulate.a = 1.0
@@ -355,10 +373,14 @@ func show_gauges(on: bool) -> void:
 	_gauges.visible = on
 
 
-func set_gauges(speed_ms: float, hull: float, lights_on: bool) -> void:
-	_speed.text = "%d km/h" % int(round(absf(speed_ms) * 3.6))
+func set_gauges(speed_ms: float, hull: float, lights_on: bool, fault := false) -> void:
+	var gear := "R   " if speed_ms < -.13 else ""
+	_speed.text = "%s%d km/h" % [gear,roundi(absf(speed_ms)*3.6)]
 	_hull_bar.value = hull
-	_lights.text = "LIGHTS ON" if lights_on else ("lights off  [Y]" if pad else "lights off  [F]")
+	_condition.text = "HULL   %d%%" % roundi(hull)
+	_condition.modulate = Color("9a170c") if hull < 35 else Color.WHITE
+	var key := "[Y]" if pad else "[F]"
+	_lights.text = "RELAY FAULT" if fault and lights_on else ("LIGHTS ON" if lights_on else "Lights off   "+key)
 
 
 ## "dot" for walking, "reticle" for the harpoon gun, "" for none.
@@ -387,13 +409,20 @@ func ask(options: Array[String]) -> void:
 		c.queue_free()
 	_choice_count = options.size()
 	for i in options.size():
-		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", _box(PAPER, INK))
-		var l := _label(26, INK, false)
-		l.text = "%s   %s" % [(["↑","→","↓"][i] if pad else str(i + 1)), options[i]]
-		p.add_child(l)
-		_choices.add_child(p)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_size_override("font_size",26)
+		for state in ["normal","hover","pressed"]:
+			var colour_key := "font_color" if state == "normal" else "font_%s_color" % state
+			button.add_theme_color_override(colour_key,INK)
+			button.add_theme_stylebox_override(state,_box(PAPER if state=="normal" else Color("ffb84d"),INK))
+		button.text = "%s   %s" % [(["↑","→","↓"][i] if pad else str(i + 1)), options[i]]
+		button.pressed.connect(_pick.bind(i))
+		_choices.add_child(button)
+	if not scripted:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func asking() -> bool:
@@ -401,6 +430,8 @@ func asking() -> bool:
 
 
 func _pick(i: int) -> void:
+	if not asking() or get_tree().paused: return
+	if not scripted: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_choice_count = 0
 	for c in _choices.get_children():
 		c.queue_free()
@@ -494,18 +525,20 @@ func stop_guide(show_it: bool, distance: float, speed: float, parked: bool) -> v
 	var brake := "LT" if pad else "S"
 	var stand := "X" if pad else "E"
 	var title := "ICE CREAM VAN     /     %d m" % maxi(0,roundi(distance))
-	var action := "Optional stop    ·    Hold [%s] to brake" % brake
+	var action := "Optional stop    ·    [%s] Brake" % brake
 	var colour := Color("154b4a")
 	if parked:
 		title = "PARKED    /    MEET THE DRIVER"
 		action = "[%s] Stand up, then follow EXIT" % stand
+	elif distance < -5 and speed < -.13:
+		action = "Reversing   ·   %d m back to the van" % roundi(-distance)
 	elif distance < -5:
 		title = "VAN BEHIND YOU"
 		action = "Stop and tap [%s] again to reverse" % brake
 	elif distance < speed*speed/20.0 + absf(speed)*1.15 + 10 and speed > .5:
 		colour = Color("962e1c")
 		action = "Hold [%s] now to stop here" % brake
-	elif speed < .5:
+	elif absf(speed) < .5:
 		action = "Roll closer to the pink van"
 	stop_label.text = title + "\n" + action
 	if stop_box.get_meta("colour",Color.BLACK) != colour:

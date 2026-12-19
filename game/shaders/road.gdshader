@@ -32,9 +32,13 @@ void fragment() {
 	asphalt = mix(asphalt, vec3(0.98, 0.78, 0.2), centre*paint);
 	asphalt = mix(asphalt, vec3(0.93, 0.9, 0.84), edge*paint);
 
-	vec3 snow = vec3(0.88, 0.91, 0.98);
-	float track = step(abs(across - 0.2), 0.055);
-	vec3 frost = mix(snow, vec3(0.56, 0.62, 0.74), track * 0.75);
+	// Four compressed grooves and a salt-stained verge stay visible under headlights.
+	float groove = 1.0-smoothstep(.016,.052,ruts+.011*(grit-.5)*fade);
+	float shoulder = smoothstep(.402,.475,across+.019*(seam_noise(wp.xz)-.5));
+	vec3 frost = mix(vec3(.62,.683,.763),vec3(.315,.39,.485),groove);
+	frost = mix(frost, vec3(.84,.87,.92),shoulder);
+	frost *= .94 + .09*seam_noise(wp.xz*1.7) + .1*fade*(grit-.5);
+	frost = mix(frost,vec3(.79,.58,.28),centre*paint*.53);
 
 	ALBEDO = mix(asphalt, frost, t);
 }

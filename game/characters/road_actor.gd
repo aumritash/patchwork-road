@@ -15,6 +15,7 @@ var pose: String
 var clock := 0.0
 var speech_weight := 0.0
 var guarded := true
+var blink_offset := 0.0
 var passenger := false
 
 # Elliptic cross sections, each defined by height, breadth, depth and fore/aft offset.
@@ -43,6 +44,7 @@ func mount(parent: Node3D, st: SurfaceTool) -> void:
 
 func _init(who: String, stance: String) -> void:
 	role = who
+	blink_offset = 1.27 if who == "WALLY" else .53 if who == "WREN" else 0.0
 	pose = stance
 	var w := who == "WALLY"
 	var kid := who == "WREN"
@@ -150,7 +152,7 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
 	var ease := 1.0-exp(-dt*6)
 	speech_weight = lerpf(speech_weight,float(speaking),ease)
 	var nervous := role == "WREN" and guarded
-	var gaze := to_local(target)-spine.position-head.position
+	var gaze := spine.to_local(target)-head.position
 	var turn := clampf(atan2(-gaze.x,-gaze.z),-.88,.88)
 	if role == "DOT" and not speaking: turn = -.16 if passenger else 0
 	head.rotation.y = lerp_angle(head.rotation.y,turn*.82+sin(clock*1.7)*.042,ease)
@@ -161,8 +163,10 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: float) -> void:
 		var tension := -.26 if nervous else -.08 if role=="WALLY" else .035
 		brows[i].rotation.z = (2*i-1)*(tension+sin(clock*2.8)*.082*speech_weight)
 		brows[i].position.y = .157+speech_weight*.006*(1.0+sin(clock*4.1+i*.4))
-	eyes.scale.y = clampf(absf(fmod(clock,3.71)-2.8)*18,.055,1)
-	jaw.scale.y = 1+speech_weight*mouth*3.2
+	eyes.scale.y = clampf(absf(fmod(clock+blink_offset,3.71)-2.8)*18,.055,1)
+	jaw.scale.y = lerpf(jaw.scale.y,1+speech_weight*mouth*2.6,1.-exp(-dt*24.))
+	jaw.position.y = .032-.002*(jaw.scale.y-1.)
+	head.rotation.z = lerp_angle(head.rotation.z, .025*sin(clock*1.3)+speech_weight*.045*sin(clock*2.2),ease)
 	if pose=="drive":
 		for arm in arms:
 			arm.rotation.x = lerpf(arm.rotation.x,-.83 if passenger else 0.0,ease)

@@ -38,7 +38,9 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
-**Local art pass on road-art.** The playable demo now combines 17 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
+**Local gameplay polish on road-art.** The Windows export passed 11 bot routes. All 16 local interaction checks passed. Rendered checks covered the tour, chase and Frostwood.
+
+**Local art pass on road-art.** The playable demo now combines 20 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
 
 **0.5 is an internal playtest candidate.** Start with [the implementation and test notes](V05.md). The owner wants the truck to remain central, crew and weapons to develop individually, and stops to be optional. Current priorities are believable reactions, emotional performances, legibility and physical consequences. For release planning see [KETTLE_RUN.md](KETTLE_RUN.md).
 
@@ -142,6 +144,8 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
+Verify the full route on physical controls, including gamepad, and listen for dialogue and engine balance. Local rendered tests used dummy audio.
+
 Review the new cab, character close-ups and night contrast on a real drive. Profile the denser geometry on Steam Deck before setting a performance target.
 
 Start by replaying both conversations, the moving Stilt warning and the breakables using [the 0.5 checklist](V05.md#verification). Watch the owner play before extending the story.
@@ -151,6 +155,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+19 Dec 2026, Codex. Revised driving, gauges, doors, dialogue input, turret aim, checkpoint recovery and night prompts. Added articulated Stilt legs, snow tracks and interaction regression checks. Run Godot with `--headless --fixed-fps 30 --quit-after 720 --script tools/play_checks.gd`.
 
 19 Dec 2026, Codex. Added original model assets, weathered surfaces, lower sun, distance haze, broken ridgelines and a longer approach behind the spawn. Inspected staged Godot renders and ran all 11 bot routes on the exported Windows executable with zero reported failures. No new Linux or handheld verification.
 

@@ -27,8 +27,8 @@ uniform vec3 paper_b : source_color = vec3(0.86, 0.89, 0.95);
 // Old Marge's cabin, in her body's local space. Seen from inside, the cabin
 // keeps her own warm ink whatever Patch is outside the windows.
 uniform mat4 home_inv = mat4(1.0);
-uniform vec3 home_min = vec3(-1.235, 1.33, -4.77);
-uniform vec3 home_max = vec3(1.235, 4.06, 4.56);
+uniform vec3 home_min = vec3(-1.305, 1.33, -4.77);
+uniform vec3 home_max = vec3(1.305, 4.11, 4.815);
 uniform float home_on = 0.0;
 
 // Pixel size of the ink, halftone and hatching. 1 at 1080p; the capsule
@@ -178,7 +178,7 @@ void fragment() {
 	// The torn edge itself gets a line, so the Seam reads at any distance.
 	if (!is_sky) {
 		float tear = 1.0 - smoothstep(1.0 * px_scale, 2.2 * px_scale, abs(sd) / max(fwidth(sd), 0.0001));
-		res = mix(res, tear_colour, tear * fade * (1.0 - home));
+		res = mix(res, tear_colour, tear * (1.0 - smoothstep(4.0, 10.0, abs(sd))) * fade * (1.0 - home));
 	}
 
 	// Paper grain everywhere.

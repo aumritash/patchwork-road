@@ -103,6 +103,19 @@ static func build(modules: Array = MODULES_HERO) -> Node3D:
 	rig.add_child(body)
 	body.add_child(preload("res://assets/models/cabin.glb").instantiate())
 	body.add_child(preload("res://assets/models/cockpit.glb").instantiate())
+	var steering := preload("res://assets/models/steering.glb").instantiate()
+	steering.name = "Steering"
+	body.add_child(steering)
+	var dials := Node3D.new()
+	dials.name = "Dials"
+	dials.transform = _at(4.02,2.37,-.55,Basis(Vector3.RIGHT,-.45))
+	body.add_child(dials)
+	for i in 3:
+		var needle := MeshKit.begin()
+		MeshKit.limb(needle, Vector3.ZERO, Vector3.UP*.058,.005,.002,6,Color("ff9831"))
+		var pointer := _node("Pointer%d" % i, MeshKit.finish(needle,MeshKit.glow()))
+		pointer.position = Vector3((i-1)*.195,0,.081)
+		dials.add_child(pointer)
 	body.add_child(preload("res://assets/models/marge_armour.glb").instantiate())
 	body.add_child(_node("Glow", MeshKit.finish(glow, MeshKit.glow())))
 	var n := 0
@@ -430,11 +443,13 @@ static func _antenna(st: SurfaceTool, glow: SurfaceTool) -> void:
 static func _turret(modules: Array) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.name = "Turret"
-	pivot.add_child(preload("res://assets/models/winch.glb").instantiate())
 	pivot.position = _p(1.55, ROOF_V + 0.08, 0.0)
 	var st := MeshKit.begin()
 	MeshKit.cylinder(st, Transform3D(), 0.5, 0.45, 0.3, 8, IRON)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 0.55, 0)), Vector3(0.55, 0.5, 0.7), PLATE)
+	# Only the launcher pivots in elevation. Keep the pedestal on the deck.
+	pivot.add_child(_node("Pedestal", MeshKit.finish(st)))
+	st = MeshKit.begin()
 	# Harpoon launcher.
 	var barrel := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5 + 0.08), Vector3(0, 0.72, -0.2))
 	MeshKit.cylinder(st, barrel * Transform3D(Basis(), Vector3(0, 1.9, 0)), 0.1, 0.0, 0.35, 6, JERRY)
@@ -455,7 +470,9 @@ static func _turret(modules: Array) -> Node3D:
 	if "crew" in modules:
 		var gunner := FigureKit.outfit(Color("55634a"), Color("3d3a33"), Color("a8714f"), Color("8c8c8c"), {"mask": Color("3b3433"), "hood": true})
 		FigureKit.figure(st, Transform3D(Basis(), Vector3(0, 0.0, 0.95)), gunner, "turret")
-	pivot.add_child(_node("TurretMesh", MeshKit.finish(st)))
+	var cradle := _node("TurretMesh", MeshKit.finish(st))
+	cradle.add_child(preload("res://assets/models/winch.glb").instantiate())
+	pivot.add_child(cradle)
 	return pivot
 
 

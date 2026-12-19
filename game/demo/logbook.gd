@@ -143,7 +143,7 @@ func _turn(amount: int) -> void:
 func _close() -> void:
 	get_tree().paused = false
 	visible = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if hud.asking() else Input.MOUSE_MODE_CAPTURED
 	hud.pause_toggled.emit(false)
 
 

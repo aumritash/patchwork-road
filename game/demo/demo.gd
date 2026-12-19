@@ -113,7 +113,9 @@ func _ready() -> void:
 	snow = Props.make_snow()
 	snow.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(snow)
-	dust = Threats.make_puffs(Threats.DUST, 1.4, 2.2, 1.3, 50)
+	dust = Threats.make_puffs(Threats.DUST, .84, 1.22, .88, 32)
+	dust.layers = 2
+	rear.set_cull_mask_value(2,false)
 	dust.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(dust)
 
@@ -209,7 +211,7 @@ func _build_mirror() -> void:
 
 func _controls_hint() -> void:
 	await get_tree().create_timer(4.0, false).timeout
-	if director.beat not in ["route","intro"]:
+	if director.beat not in ["route","intro"] or player.mode != PlayerScript.Mode.SEAT:
 		return
 	hud.hint("RT  Drive     LT  Brake     Left stick  Steer     X  Let Dot drive" if hud.pad else "W  Drive     S  Brake     A / D  Steer     E  Let Dot drive", 9.0)
 
@@ -233,17 +235,19 @@ func _process(_delta: float) -> void:
 	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if glass.visible else SubViewport.UPDATE_DISABLED
 	if glass.visible:
 		rear.global_transform = body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,5.4))
-	if player.frozen:
+	if player.frozen or (director.beat == "intro" and seated):
 		hud.prompt("")
 		hud.set_aim("")
 		hud.show_gauges(false)
 		return
 	hud.show_gauges(seated or player.mode == PlayerScript.Mode.TURRET)
-	hud.set_gauges(marge.speed, marge.hull, marge.lights_on)
+	hud.set_gauges(marge.speed, marge.hull, marge.lights_on,director.fault)
 	hud.set_aim("reticle" if player.mode == PlayerScript.Mode.TURRET else ("" if seated else "dot"))
 	var f: Dictionary = player.focus
 	if not f.is_empty():
 		var action := String(f["prompt"])
+		if f.id == "door_out" and absf(marge.speed) > .5:
+			action = "Ask Dot to pull over" if marge.driver == "dot" and marge.autopilot_speed > 0 else "Stopping…"
 		if f.id == "bench":
 			action = "Replace light fuse" if director.fault else ("Check repair kit" if gun.improved else "Upgrade harpoon   /   Faster reload")
 		hud.prompt("[E]  " + action)
@@ -255,7 +259,7 @@ func _physics_process(_delta: float) -> void:
 	if player.mode == PlayerScript.Mode.WORLD:
 		_follow_ground_tile()
 	if player.mode == PlayerScript.Mode.TURRET and not player.frozen and Input.is_action_pressed("fire") and gun.ready_to_fire():
-		marge.turret.rotation.y = player.yaw
+		player.sync_launcher()
 		gun.fire(player.view_transform())
 
 
@@ -264,7 +268,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		marge.set_lights(not marge.lights_on)
 	elif event.is_action_pressed("advance") and hud.talking():
 		hud.skip_line()
-	elif event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not _paused:
+	elif event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not _paused and not hud.asking():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -279,12 +283,12 @@ func _interactables() -> Array[Dictionary]:
 		{"id":"marks","frame":"rig","pos":Vector3(1.14,2.78,4.12),"prompt":"Read June's pencil marks","reach":1.85,"modes":["RIG"]},
 		{"id":"bench","frame":"rig","pos":Vector3(.58,2.42,.36),"prompt":"Fit return spring","reach":1.8,"modes":["RIG"]},
 		{"id":"radio","frame":"rig","pos":Vector3(-.84,2.72,-1.98),"prompt":"Replay tapes","reach":1.7,"modes":["RIG"]},
-		{"id": "seat", "frame": "rig", "pos": Vector3(-0.55, 2.4, -3.2), "prompt": "Take the wheel", "reach": 2.0, "modes": ["RIG"]},
-		{"id": "ladder", "frame": "rig", "pos": Vector3(-0.75, 2.7, 0.38), "prompt": "Climb to the roof", "reach": 1.9, "modes": ["RIG"]},
+		{"id": "seat", "radius":.72, "frame": "rig", "pos": Vector3(-0.55, 2.4, -3.2), "prompt": "Take the wheel", "reach": 2.0, "modes": ["RIG"]},
+		{"id": "ladder", "radius":.63, "frame": "rig", "pos": Vector3(-0.75, 2.7, 0.38), "prompt": "Climb to the roof", "reach": 1.9, "modes": ["RIG"]},
 		{"id": "hatch", "frame": "rig", "pos": Vector3(-0.75, roof + 0.05, 0.7), "prompt": "Climb down", "reach": 2.3, "modes": ["RIG"]},
 		{"id": "turret", "frame": "rig", "pos": Vector3(0.0, roof + 1.12, 3.25), "prompt": "Man June's harpoon gun", "reach": 3.0, "modes": ["RIG"]},
-		{"id": "door_out", "frame": "rig", "pos": Vector3(-0.07, 2.5, 4.75), "prompt": "Step outside", "reach": 1.8, "modes": ["RIG"]},
-		{"id": "door_in", "frame": "rig", "pos": Vector3(-0.07, 2.2, 4.95), "prompt": "Climb aboard", "reach": 2.6, "modes": ["WORLD"]},
+		{"id": "door_out", "radius":.72, "frame": "rig", "pos": Vector3(-0.07, 2.5, 4.75), "prompt": "Step outside", "reach": 1.8, "modes": ["RIG"]},
+		{"id": "door_in", "radius":.82, "frame": "rig", "pos": Vector3(-0.07, 2.2, 4.95), "prompt": "Climb aboard", "reach": 2.6, "modes": ["WORLD"]},
 	]
 
 
@@ -294,7 +298,7 @@ func _on_interact(id: String) -> void:
 			player.sit()
 		"leave_seat":
 			player.stand_from_seat()
-			if absf(marge.speed) > 1.5:
+			if marge.speed > 1.5:
 				marge.driver = "dot"
 				marge.autopilot_speed = maxf(marge.speed, 10.0)
 				hud.reaction("DOT", "Got her. Go on.")
@@ -304,18 +308,23 @@ func _on_interact(id: String) -> void:
 			player.climb_to_roof()
 		"hatch":
 			player.climb_down()
+			hud.hint("",0.0)
 		"turret":
 			player.man_turret()
+			hud.hint("Click to fire   ·   [E] Leave gun", 5.0)
 		"leave_turret":
 			player.leave_turret()
+			hud.hint("",0.0)
 		"door_out":
-			if absf(marge.speed) > 1.0:
+			if absf(marge.speed) > .5 or (marge.driver == "dot" and marge.autopilot_speed > 0):
 				if marge.driver == "dot":
 					marge.autopilot_speed = 0.0
 					hud.reaction("DOT", "Pulling over. Hang on.")
 				else:
 					hud.hint("She's still rolling.", 3.0)
 			else:
+				marge.driver = "none"
+				marge.speed = 0.0
 				player.step_outside()
 		"door_in":
 			player.step_inside()

@@ -12,6 +12,7 @@ extends Node3D
 signal struck(damage: float)
 signal stilt_moving(distance: float)
 
+const Stilt := preload("res://game/characters/stilt.gd")
 const Threats := preload("res://game/world/threats.gd")
 const Seam := preload("res://game/world/seam.gd")
 const Route := preload("res://game/world/route.gd")
@@ -106,6 +107,10 @@ func _step(s: Dictionary, delta: float) -> void:
 		var ahead := -to_marge.normalized().dot(marge.forward())
 		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(32.0)) and dist < LIT_CONE)
 	s["lit"] = lit
+	# Establish the spawn pose even if the first frame is already lit.
+	if lit and s.has("posed"):
+		return
+	s["posed"] = true
 	var t: float = s["t"]
 	if t < 1.0:
 		# Mid-stride. Light stops it dead, wherever its foot is.
@@ -113,14 +118,14 @@ func _step(s: Dictionary, delta: float) -> void:
 			t = minf(t + delta / (STRIDE_TIME * 0.55), 1.0)
 			s["t"] = t
 			pos = Vector3(s["from"]).lerp(Vector3(s["to"]), smoothstep(0.0, 1.0, t))
-			pos.y = Ground.height(pos.x, pos.z) - 0.2 + sin(t * PI) * 0.5
+			pos.y = Ground.height(pos.x, pos.z) - 0.2 + sin(t * PI) * .24
 	elif night > 0.45 and dist < 80.0 and not lit and (node.name != "Stilt3" or dist < 31.0):
 		s["wait"] = float(s["wait"]) - delta
 		if float(s["wait"]) <= 0.0:
 			s["wait"] = STRIDE_TIME * 0.45
 			var home: Vector3 = s["home"]
 			var next := pos + to_marge.normalized() * minf(STRIDE, maxf(dist - (REACH - 1.5), 0.0))
-			if Vector2(next.x - home.x, next.z - home.z).length() <= WANDER:
+			if next.distance_squared_to(pos) > .001 and Vector2(next.x - home.x, next.z - home.z).length() <= WANDER:
 				s["from"] = pos
 				s["to"] = next
 				s["t"] = 0.0
@@ -135,5 +140,15 @@ func _step(s: Dictionary, delta: float) -> void:
 		s["to"] = pos - to_marge.normalized() * 6.0
 		s["t"] = 0.0
 	var look := to_marge if dist > 0.5 else Vector3.FORWARD
-	var lean := 0.06 if float(s["t"]) < 1.0 else 0.0
+	var phase := float(s["t"])
+	var lean := .045*sin(PI*phase)
 	node.global_transform = Transform3D(Basis.looking_at(look.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -lean), pos)
+	var legs := node.get_node("Skeleton") as Stilt
+	# Each foot spends half the move planted. The other arcs over the ground.
+	for i in 2:
+		var swing := clampf(phase*2.-i,0.,1.)
+		var step_center := Vector3(s["from"]).lerp(Vector3(s["to"]),smoothstep(0.,1.,swing))
+		var lateral := Vector3(-.74 if i==0 else .74,0,-.28)
+		var foot := step_center + node.global_basis * (lateral*legs.scale.x)
+		foot.y = Ground.height(foot.x,foot.z)-.06+.93*sin(PI*swing)
+		legs.plant(i,legs.to_local(foot))

@@ -151,6 +151,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _failing or beat == "end":
 		return
+	if marge.lights_on:
+		hud.clear_hint("lights")
 	if fault:
 		surge = fposmod(surge - delta, 2.6)
 		marge.brownout = surge < 0.42
@@ -167,17 +169,19 @@ func _physics_process(delta: float) -> void:
 				hud.objective("Stop for the van or drive on")
 		"wally_near":
 			var d := marge.position.distance_to(_van.global_position)
-			if d >= 32.0 and _flags.has("wally_stop") and not _flags.has("wally_talk"):
+			if d >= 32.0 and player.mode != PlayerScript.Mode.WORLD and _flags.has("wally_stop") and not _flags.has("wally_talk"):
 				_flags.erase("wally_stop")
 				_remove("wally")
 				hud.objective("Stop for the van or drive on")
-			if d < 32.0 and absf(marge.speed) < 0.6 and not _flags.has("wally_stop"):
+			var on_foot := player.mode == PlayerScript.Mode.WORLD
+			var walked_to_van := on_foot and player.global_position.distance_to(_van.global_position) < 12.0
+			if (d < 32.0 or walked_to_van) and absf(marge.speed) < 0.6 and not _flags.has("wally_stop"):
 				_flags["wally_stop"] = true
-				hud.objective("Meet the driver   /   Follow EXIT to the back door")
+				hud.objective("Meet the driver under the striped awning" if on_foot else "Meet the driver   /   Follow EXIT to the back door")
 				world.sound.cue("air")
-				if player.mode != PlayerScript.Mode.WORLD:
-					hud.hint("Get up [E], walk to the back door, and step outside", 6.0)
-				player.interactables.append({"id": "wally", "frame": "world", "pos": _van.global_transform * Vector3(2.0, 1.6, 0.9), "prompt": "Talk to the driver", "reach": 3.0, "modes": ["WORLD"]})
+				if player.mode == PlayerScript.Mode.RIG:
+					hud.hint("",0.0)
+				player.interactables.append({"id": "wally", "frame": "world", "pos": (_van.get_node("Wally") as Node3D).global_position + Vector3.UP*1.34, "radius":.65, "prompt": "Talk to the driver", "reach": 3.0, "modes": ["WORLD"]})
 			if z < WALLY_Z - 45.0 and not _flags.has("wally_talk"):
 				hud.say("DOT", "All right. Keep going.")
 				_remove("wally")
@@ -186,7 +190,7 @@ func _physics_process(delta: float) -> void:
 			if player.mode != PlayerScript.Mode.WORLD:
 				_to_pre_chase()
 		"pre_chase":
-			if not _flags.has("rustle"):
+			if not _flags.has("rustle") and player.mode == PlayerScript.Mode.SEAT:
 				_flags["rustle"] = true
 				world.sound.cue("knock")
 				hud.hint("A scrape behind the bunk curtain. Biscuit pricks up his ears.", 5.0)
@@ -242,6 +246,9 @@ func _chase(delta: float) -> void:
 		if _seat_nag > 7.0 and not _flags.has("look"):
 			_seat_nag = -12.0
 			hud.hint("Get up [E] and Dot steers. The ladder to the roof is in the middle of the cabin.", 6.0)
+	if player.mode != PlayerScript.Mode.TURRET and _flags.has("on_gun"):
+		_flags.erase("on_gun")
+		hud.objective("Climb to the harpoon or outrun the Pickers")
 	if player.mode == PlayerScript.Mode.TURRET and not _flags.has("on_gun"):
 		_flags["on_gun"] = true
 		hud.objective("Keep the Pickers off her")
@@ -299,7 +306,7 @@ func _frostwood() -> void:
 		_flags["dusk"] = true
 		if not marge.lights_on:
 			world.sound.cue("relay")
-			hud.hint("[F] Lights. Lights on after dark: the Stilts freeze in light.", 7.0)
+			hud.hint("[F] Turn on the headlights to freeze the Stilts", 7.0,"lights")
 	if beat == "frostwood" and z < STOWAWAY_Z and night.night > 0.45:
 		beat = "to_end"
 		if fault:
@@ -337,12 +344,27 @@ func _fix_relay(who: String) -> void:
 
 func _on_interact(id: String) -> void:
 	match id:
+		"leave_seat":
+			if beat == "wally_near":
+				hud.hint("",0.0)
+			elif beat == "chase":
+				hud.hint("Yellow ladder to the roof",4.0)
+			elif beat in ["intro","route"]:
+				hud.hint("",0.0)
 		"door_out":
 			if beat == "wally_near" and player.mode == PlayerScript.Mode.WORLD:
-				hud.objective("Walk around Marge to the pink van")
+				# Clear the rear corner first so the truck does not hide the counter.
+				var target := (_van.get_node("Wally") as Node3D).global_position
+				var local := marge.to_local(target)
+				if local.z < 5.1:
+					target = marge.to_global(Vector3(2.8 if local.x >= 0 else -2.8,0,5.4))
+				var direction := target - player.global_position
+				player.yaw = atan2(-direction.x,-direction.z)
+				hud.objective("Meet the driver under the striped awning")
 				hud.hint("Look at the driver and press [E] to talk", 7.0)
 		"door_in":
 			if beat in ["wally_near", "wally_done"]:
+				hud.objective("Return to the wheel")
 				hud.hint("Walk to CAB and press [E] at the wheel", 6.0)
 		"marks":
 			if not _flags.has("marks"):
@@ -377,6 +399,8 @@ func _wally_talk() -> void:
 	_flags["wally_talk"] = true
 	_remove("wally")
 	player.frozen = true
+	hud.objective("")
+	hud.hint("",0.0)
 	hud.interrupt()
 	var foot: Vector3 = _van.get_node("Wally").position
 	var side := clampf(_van.to_local(world.camera.global_position).z-foot.z,-1.0,1.0)
@@ -428,8 +452,11 @@ func _wren_talk() -> void:
 		marge.autopilot_speed = minf(marge.autopilot_speed, 7.0)
 	_remove("bunk")
 	player.frozen = true
-	if hud.talking(): await hud.lines_done
+	hud.objective("")
+	hud.hint("Listen at the curtain",2.5)
 	await player.frame_speaker(marge.body,Vector3(-.39,2.76,3.11),Vector3(.48,2.47,3.59))
+	if hud.talking(): await hud.lines_done
+	hud.hint("",0.0)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color("ffcb88")
 	lamp.light_energy = 1.1
@@ -554,6 +581,7 @@ func _on_hull(hull: float) -> void:
 		pickers.spawn_wave(3, 80.0)
 		_flags.erase("wave2")
 	player.sit()
+	world._show_crew()
 	hud.card("", "")
 	hud.fade(0.0, 1.5)
 	player.frozen = false
@@ -576,14 +604,19 @@ func _on_wrecked(_left: int) -> void:
 func _on_struck(_dmg: float) -> void:
 	facts["struck"] = int(facts["struck"]) + 1
 	player.shake(1.0)
+	if not _failing and not marge.safe:
+		if marge.lights_on:
+			hud.hint("Stilt strike   ·   Repair the light relay", 4.0)
+		else:
+			hud.hint("Stilt strike   ·   [F] Turn on the headlights", 4.0,"lights")
 	_bark("What was THAT? Lights! Lights!", true)
 
 
 func _on_stilt_moving(distance: float) -> void:
-	if distance < 70.0 and not _flags.has("pursuit") and not _flags.has("talking") and beat in ["frostwood","to_end"]:
+	if distance < 70.0 and not marge.lights_on and not _flags.has("pursuit") and not _flags.has("talking") and beat in ["frostwood","to_end"]:
 		_flags["pursuit"] = true
 		world.sound.cue("hit")
-		hud.hint("A Stilt is closing in. Keep the headlights steady. [F] Lights", 5.0)
+		hud.hint("Stilt approaching   ·   [F] Headlights", 5.0,"lights")
 		hud.drop_queued_tape()
 		hud.warn("That one's coming after us! Watch the lights!")
 

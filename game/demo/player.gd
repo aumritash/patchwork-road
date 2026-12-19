@@ -76,7 +76,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and not conversation_frame:
 		var m := event as InputEventMouseMotion
 		_look(-m.relative.x * mouse_sensitivity, -m.relative.y * mouse_sensitivity * (-1.0 if invert_y else 1.0))
 	elif event.is_action_pressed("interact") and not frozen:
@@ -90,14 +90,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _look(dyaw: float, dpitch: float) -> void:
-	yaw = wrapf(yaw + dyaw, -PI, PI)
+	yaw = yaw + dyaw if mode == Mode.SEAT else wrapf(yaw + dyaw, -PI, PI)
 	pitch += dpitch
 	match mode:
 		Mode.SEAT:
 			yaw = clampf(yaw, deg_to_rad(-115.0), deg_to_rad(115.0))
 			pitch = clampf(pitch, deg_to_rad(-55.0), deg_to_rad(50.0))
 		Mode.TURRET:
-			pitch = clampf(pitch, deg_to_rad(-22.0), deg_to_rad(30.0))
+			pitch = clampf(pitch, deg_to_rad(-34.0), deg_to_rad(30.0))
 		_:
 			pitch = clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
 
@@ -115,7 +115,7 @@ func shake(amount: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var stick := Vector2(Input.get_axis("look_right", "look_left"), Input.get_axis("look_down", "look_up"))
-	if stick.length() > 0.05:
+	if stick.length() > 0.05 and not conversation_frame:
 		_look(stick.x * stick_speed * delta, stick.y * stick_speed * delta * (-1.0 if invert_y else 1.0))
 	match mode:
 		Mode.SEAT:
@@ -191,15 +191,19 @@ func view_transform() -> Transform3D:
 			return Transform3D(look, get_global_transform_interpolated().origin + Vector3(0.0, EYE, 0.0))
 
 
-func _process(delta: float) -> void:
-	if marge == null or camera == null:
-		return
+func sync_launcher() -> void:
 	if mode == Mode.TURRET:
 		marge.turret.rotation.y = yaw
 		var cradle := marge.turret.get_node("TurretMesh") as Node3D
 		cradle.rotation.x = clampf(pitch,-.8,.65)
 		var hinge := Vector3(0,.82,0)
 		cradle.position = hinge - cradle.basis * hinge
+
+
+func _process(delta: float) -> void:
+	if marge == null or camera == null:
+		return
+	sync_launcher()
 	var xf := view_transform()
 	if head_bob and (mode == Mode.RIG or mode == Mode.WORLD):
 		xf.origin += xf.basis * Vector3(cos(_bob_t * 0.5) * 0.02, absf(sin(_bob_t)) * 0.035, 0.0)
@@ -246,6 +250,7 @@ func stand_from_seat() -> void:
 	mode = Mode.RIG
 	_place(Proxy.at(2.0, 1.42, -0.2))
 	yaw = PI
+	pitch = -.12
 
 
 func climb_to_roof() -> void:
@@ -259,6 +264,7 @@ func climb_down() -> void:
 	mode = Mode.RIG
 	_place(Proxy.at(-0.05, 1.42, -0.5))
 	yaw = PI
+	pitch = -.12
 
 
 func man_turret() -> void:
@@ -270,21 +276,26 @@ func man_turret() -> void:
 func leave_turret() -> void:
 	mode = Mode.RIG
 	_place(Proxy.at(0.2, Proxy.ROOF + 0.02, 0.0))
-	yaw = PI
+	# Look at the hatch instead of keeping the last gun elevation.
+	var to_hatch := Vector3(-.95, .03-EYE, .7)
+	yaw = atan2(-to_hatch.x,-to_hatch.z)
+	pitch = atan2(to_hatch.y,Vector2(to_hatch.x,to_hatch.z).length())
 
 
-## Out of the back door onto the ground, facing the way you were facing.
+## Out of the back door onto the ground.
 func step_outside() -> void:
 	var p: Vector3 = marge.global_transform * Vector3(0.6, 0.0, 6.1)
 	p.y = Ground.height(p.x, p.z) + 0.05
-	yaw = wrapf(yaw + marge.yaw, -PI, PI)
+	yaw = wrapf(PI + marge.yaw, -PI, PI)
+	pitch = -.08
 	mode = Mode.WORLD
 	_place(p)
 
 
 ## In through the back door.
 func step_inside() -> void:
-	yaw = wrapf(yaw - marge.yaw, -PI, PI)
+	yaw = 0.0
+	pitch = -.10
 	mode = Mode.RIG
 	_place(Proxy.at(-4.1, 1.42, -0.2))
 
@@ -317,7 +328,8 @@ func _pick_focus() -> void:
 		if dist > float(it.get("reach", 1.8)):
 			continue
 		var facing := dir.normalized().dot(to / maxf(dist, 0.001))
-		var need := cos(clampf(0.45 / maxf(dist, 0.3), 0.18, 0.9))
+		var radius := float(it.get("radius",.45))
+		var need := cos(clampf(radius / maxf(dist, 0.3), 0.18, 0.9))
 		if facing > need and facing > best:
 			best = facing
 			focus = it

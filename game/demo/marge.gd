@@ -55,6 +55,9 @@ var solids: SolidGrid
 
 var model: Node3D
 var body: Node3D
+var steering: Node3D
+var hands: Node3D
+var pointers: Array[Node3D] = []
 var turret: Node3D
 var wheels: Array[Node3D] = []
 var headlights: Array[SpotLight3D] = []
@@ -74,6 +77,10 @@ func _ready() -> void:
 	model.name = "Model"
 	add_child(model)
 	body = model.get_node("Body")
+	steering = body.get_node("Steering")
+	hands = body.get_node("FPArms")
+	for pointer in body.get_node("Dials").get_children():
+		pointers.append(pointer)
 	# The turret rides the body too, so everything you stand on sways together.
 	turret = model.get_node("Turret")
 	model.remove_child(turret)
@@ -106,6 +113,13 @@ func place_on_road(z: float) -> void:
 	position = Route.point(z)
 	speed = 0.0
 	steer = 0.0
+	steer_in = 0.0
+	throttle = 0.0
+	power = 0.0
+	_yaw_rate = 0.0
+	_prev_speed = 0.0
+	_sway = Vector3.ZERO
+	_sway_v = Vector3.ZERO
 	_settle(1.0)
 	reset_physics_interpolation()
 
@@ -175,7 +189,11 @@ func _drive(delta: float) -> void:
 		speed -= signf(speed) * minf(drag * delta, absf(speed))
 	# Steering gets heavier with speed, and the wheel comes back by itself.
 	var lock := lerpf(MAX_STEER, 0.12, clampf(absf(speed) / 22.0, 0.0, 1.0))
-	steer = move_toward(steer, steer_in * lock, 1.05 * delta)
+	# Smaller initial keyboard corrections at speed, quick return to centre.
+	var response := 1.05
+	if driver == "player" and absf(steer_in) > .01 and steer*steer_in >= 0:
+		response = lerpf(1.05,.64,smoothstep(4.,17.,absf(speed)))
+	steer = move_toward(steer, steer_in * lock, response * delta)
 	# Bicycle model about the rear axles, so she pivots like a long truck.
 	var rear := position + forward() * REAR_U
 	rear += forward() * speed * delta
@@ -244,6 +262,14 @@ func _h(offset: Vector3) -> float:
 
 
 func _animate(delta: float) -> void:
+	# Wheel and gloves were authored in body space. Rotate about the sloping column.
+	var axis := Basis(Vector3.RIGHT,-.64).z
+	var turn := Basis(axis, -steer*.91)
+	steering.transform = Transform3D(turn,RigBuilder.WHEEL_C-turn*RigBuilder.WHEEL_C)
+	hands.transform = steering.transform
+	pointers[0].rotation.z = lerpf(2.35,-2.35,power)
+	pointers[1].rotation.z = lerpf(2.35,-2.35,clampf(absf(speed)/TOP_SPEED,0,1))
+	pointers[2].rotation.z = lerpf(2.35,-2.35,hull/HULL_MAX)
 	_spin -= speed * delta / RigBuilder.WHEEL_R
 	for i in wheels.size():
 		var w := wheels[i]

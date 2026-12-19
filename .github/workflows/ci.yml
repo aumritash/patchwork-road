@@ -41,6 +41,12 @@ jobs:
             exit 1
           fi
 
+      - name: Check controls, checkpoints and Stilt movement
+        run: |
+          godot --headless --fixed-fps 30 --script tools/play_checks.gd 2>&1 | tee play.log
+          grep -q "Play checks finished with 0 failures" play.log
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load" play.log; then exit 1; fi
+
       # The bot plays the demo by itself (game/demo/bot.gd) and exits with 1
       # if a step fails. Headless, each plan takes seconds.
       - name: Demo bot plans
