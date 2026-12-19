@@ -29,6 +29,10 @@ const MargeScript := preload("res://game/demo/marge.gd")
 const PlayerScript := preload("res://game/demo/player.gd")
 const HudScript := preload("res://game/demo/hud.gd")
 const BotScript := preload("res://game/demo/bot.gd")
+const PickerScript := preload("res://game/demo/pickers.gd")
+const HarpoonGun := preload("res://game/demo/harpoon_gun.gd")
+const NightScript := preload("res://game/demo/night.gd")
+const Director := preload("res://game/demo/director.gd")
 
 ## Where the demo starts: on Route Nine, well north of Port Nowhere.
 const START_Z := 700.0
@@ -47,6 +51,10 @@ var solids: SolidGrid
 var dot_node: Node3D
 var biscuit: Node3D
 var dust: CPUParticles3D
+var pickers: PickerScript
+var gun: HarpoonGun
+var night: NightScript
+var director: Director
 
 var _ground_tile: StaticBody3D
 var _tile_center := Vector3(INF, 0.0, INF)
@@ -117,6 +125,32 @@ func _ready() -> void:
 	add_child(hud)
 	hud.pause_toggled.connect(_on_pause)
 
+	pickers = PickerScript.new()
+	pickers.name = "Pickers"
+	pickers.marge = marge
+	pickers.solids = solids
+	add_child(pickers)
+	gun = HarpoonGun.new()
+	gun.name = "HarpoonGun"
+	gun.marge = marge
+	gun.pickers = pickers
+	add_child(gun)
+	night = NightScript.new()
+	night.name = "Night"
+	night.sun = sun
+	night.env = (get_node("WorldEnvironment") as WorldEnvironment).environment
+	night.post = _mat(post)
+	add_child(night)
+	night.setup(marge)
+	director = Director.new()
+	director.name = "Director"
+	director.marge = marge
+	director.player = player
+	director.hud = hud
+	director.pickers = pickers
+	director.night = night
+	add_child(director)
+
 	var bot := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bot="):
@@ -128,6 +162,13 @@ func _ready() -> void:
 		add_child(b)
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# After the bot, so a bot plan's first frame already sees the story set up.
+	director.setup(self)
+	_controls_hint()
+
+
+func _controls_hint() -> void:
+	await get_tree().create_timer(4.0).timeout
 	hud.hint("W/S drive and brake · A/D steer · Space handbrake · F lights · E get up · Esc pause", 9.0)
 
 
@@ -155,6 +196,9 @@ func _process(_delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if player.mode == PlayerScript.Mode.WORLD:
 		_follow_ground_tile()
+	if player.mode == PlayerScript.Mode.TURRET and not player.frozen and Input.is_action_pressed("fire") and gun.ready_to_fire():
+		if gun.fire(player.view_transform()):
+			player.shake(0.25)
 
 
 func _unhandled_input(event: InputEvent) -> void:

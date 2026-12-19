@@ -27,10 +27,10 @@ const NIGHT_PAPER := Color("303a5e")
 ## Night falls over this stretch of road past the Seam (metres).
 const DUSK_FROM := 40.0
 const DUSK_TO := 300.0
-const STRIDE := 2.4
-const STRIDE_TIME := 1.1
+const STRIDE := 5.0
+const STRIDE_TIME := 0.9
 const REACH := 6.5
-const WANDER := 34.0
+const WANDER := 42.0
 const LIT_NEAR := 42.0
 const LIT_CONE := 70.0
 

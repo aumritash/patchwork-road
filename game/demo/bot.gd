@@ -12,13 +12,30 @@ extends Node
 ##   aim ID                    look straight at an interactable
 ##   use ID                    press interact; fails unless ID is in focus
 ##   do ID                     trigger an interaction directly
-##   shot NAME                 save a screenshot
+##   shot NAME                 save a screenshot (skipped when headless)
 ##   log                       print where everything is
+##   choose N                  pick choice N (1-3) of the question on screen
+##   lights ON                 Marge's lights on or off
+##   track ON                  keep the gun's aim on the nearest Picker, with lead
+##   expect KEY VALUE          fail unless the director's beat or a story fact
+##                             (wally, wren) equals VALUE
+##   expect_min KEY N          fail unless a story fact (wrecked, hits) is >= N
 ##   quit
+## Steps that wait: the plan's clock stops until they're true (or 150 s pass,
+## which fails the run):
+##   waitz Z                   Marge is past road position Z (z < Z)
+##   waitspeed V               Marge is slower than V m/s
+##   waitbeat NAME             the story has reached beat NAME
+##   waitask                   a question is on screen
+##   walkto ID                 walk up to an interactable (inside or outside)
+##   walkrig X Z               on foot outside: walk to this point in Marge's
+##                             frame (X right, Z back), to go round her
 
 const PlayerScript := preload("res://game/demo/player.gd")
 const Proxy := preload("res://game/demo/cabin_proxy.gd")
 const Route := preload("res://game/world/route.gd")
+
+const WAIT_LIMIT := 150.0
 
 const PLANS := {
 	# Drive, get up and walk to the back, step out, look at her, climb back in,
@@ -52,6 +69,54 @@ const PLANS := {
 		[13.0, "do", "leave_turret"], [13.4, "aim", "hatch"], [13.8, "use", "hatch"], [14.2, "log"],
 		[14.4, "shot", "w06_back_inside"], [14.8, "quit"],
 	],
+	# Run it with --start=300: the Pickers, from the seat to June's gun, to the
+	# Seam where they stop.
+	"chase": [
+		[0.2, "log"], [0.3, "press", "throttle"], [0.3, "autosteer", true],
+		[0.4, "waitbeat", "chase"], [0.5, "log"], [3.0, "autosteer", false], [3.0, "release", "throttle"],
+		[3.1, "do", "leave_seat"], [3.3, "walkto", "ladder"], [3.4, "use", "ladder"], [3.6, "log"],
+		[3.8, "aim", "turret"], [4.0, "use", "turret"], [4.1, "track", true], [4.1, "press", "fire"],
+		[5.0, "shot", "c01_gun"], [9.0, "log"], [9.5, "shot", "c02_gun"], [14.0, "log"], [19.0, "log"],
+		[19.5, "waitbeat", "frostwood"], [19.6, "release", "fire"], [19.6, "track", false], [19.7, "log"],
+		[20.0, "expect_min", "wrecked", 1], [20.2, "quit"],
+	],
+	# Run it with --start=300: nobody shoots, so the Pickers ram her all the way
+	# to the Seam.
+	"rammed": [
+		[0.2, "log"], [0.3, "press", "throttle", 0.7], [0.3, "autosteer", true],
+		[5.0, "log"], [10.0, "log"], [15.0, "log"], [20.0, "log"], [25.0, "log"], [30.0, "log"],
+		[30.5, "expect_min", "hits", 1], [31.0, "quit"],
+	],
+	# Run it with --start=-330: dark, lights off, she stops near a Stilt and it
+	# walks in and strikes; then lights on and they freeze.
+	"night": [
+		[0.2, "log"], [0.3, "press", "throttle", 0.5], [0.3, "autosteer", true], [0.4, "lights", false],
+		[3.0, "log"], [6.0, "log"], [6.5, "release", "throttle"], [6.5, "press", "brake"], [8.5, "release", "brake"],
+		[9.0, "log"], [12.0, "log"], [15.0, "log"], [18.0, "log"], [18.5, "shot", "n01_dark"],
+		[19.0, "expect_min", "struck", 1], [19.0, "lights", true], [21.0, "shot", "n02_lit"],
+		[21.5, "log"], [30.0, "log"], [30.5, "quit"],
+	],
+	# The whole demo with choices: Wally, the chase on the gun, the crossing,
+	# the night with the lights on, Wren in the bunk, the end card.
+	"story": [
+		[0.2, "log"], [6.0, "press", "throttle"], [6.0, "autosteer", true],
+		[6.1, "waitz", 500.0], [6.2, "release", "throttle"], [6.2, "press", "brake"], [6.3, "waitspeed", 0.3],
+		[6.4, "release", "brake"], [6.4, "autosteer", false], [6.5, "log"], [7.0, "do", "leave_seat"],
+		[7.2, "walkto", "door_out"], [7.3, "use", "door_out"], [7.4, "walkrig", 3.6, 6.5], [7.5, "walkto", "wally"], [7.6, "log"],
+		[7.7, "use", "wally"], [7.8, "waitask"], [8.0, "shot", "s01_wally"], [8.2, "choose", 2],
+		[8.3, "waitbeat", "wally_done"], [8.35, "walkrig", 3.6, 7.0], [8.4, "walkto", "door_in"], [8.5, "use", "door_in"],
+		[8.6, "walkto", "seat"], [8.7, "use", "seat"], [8.8, "log"],
+		[9.0, "press", "throttle"], [9.0, "autosteer", true], [9.1, "waitbeat", "chase"],
+		[12.0, "autosteer", false], [12.0, "release", "throttle"], [12.1, "do", "leave_seat"],
+		[12.3, "walkto", "ladder"], [12.4, "use", "ladder"], [12.6, "aim", "turret"], [12.8, "use", "turret"],
+		[12.9, "track", true], [12.9, "press", "fire"], [13.0, "log"],
+		[13.1, "waitbeat", "frostwood"], [13.2, "release", "fire"], [13.2, "track", false], [13.3, "log"],
+		[14.0, "lights", true], [14.1, "waitbeat", "to_end"], [14.2, "log"],
+		[14.3, "do", "leave_turret"], [14.5, "aim", "hatch"], [14.7, "use", "hatch"], [14.8, "walkto", "bunk"],
+		[14.9, "use", "bunk"], [15.0, "waitask"], [15.2, "shot", "s02_wren"], [15.4, "choose", 2],
+		[15.5, "waitbeat", "end"], [19.0, "shot", "s03_end"], [19.1, "log"],
+		[19.2, "expect", "wally", "rosa"], [19.2, "expect", "wren", "stay"], [19.3, "quit"],
+	],
 	# Drive the whole road with nobody touching anything but the wheel.
 	"drive": [
 		[0.2, "log"], [0.5, "press", "throttle"], [0.5, "autosteer", true],
@@ -64,7 +129,12 @@ var plan := ""
 var _steps: Array = []
 var _t := 0.0
 var _autosteer := false
+var _track := false
 var _failures := 0
+var _blocked := false
+var _wait := 0.0
+var _walking := false
+var _headless := DisplayServer.get_name() == "headless"
 
 
 func _ready() -> void:
@@ -77,10 +147,28 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_t += delta
+	if _blocked:
+		_wait += delta
+		if _wait > WAIT_LIMIT:
+			printerr("bot: FAIL waited %d s for %s" % [int(WAIT_LIMIT), str(_steps[0])])
+			_failures += 1
+			_blocked = false
+			_log()
+			_run([0.0, "quit"])
+			return
+	else:
+		_t += delta
 	while not _steps.is_empty() and float(_steps[0][0]) <= _t:
-		var s: Array = _steps.pop_front()
+		var s: Array = _steps[0]
+		if String(s[1]).begins_with("wait") or String(s[1]).begins_with("walk"):
+			_blocked = not _done(s)
+			if _blocked:
+				break
+			_wait = 0.0
+		_steps.pop_front()
 		_run(s)
+	if _track:
+		_aim_at_picker()
 	if _autosteer:
 		var marge: Node3D = demo.marge
 		var fwd: Vector3 = marge.call("forward")
@@ -116,16 +204,134 @@ func _run(s: Array) -> void:
 				printerr("bot: FAIL wanted focus on %s, have %s" % [s[2], f.get("id", "nothing")])
 				_failures += 1
 			else:
-				demo.call("_on_interact", s[2])
+				player.emit_signal("interacted", s[2])
 		"do":
-			demo.call("_on_interact", s[2])
+			player.emit_signal("interacted", s[2])
 		"shot":
 			_shot(String(s[2]))
 		"log":
 			_log()
+		"choose":
+			var hud: Node = demo.hud
+			if not hud.call("asking"):
+				printerr("bot: FAIL no question to answer")
+				_failures += 1
+			else:
+				hud.call("_pick", int(s[2]) - 1)
+		"lights":
+			demo.marge.call("set_lights", bool(s[2]))
+		"track":
+			_track = s[2]
+		"expect":
+			var got := _fact(String(s[2]))
+			if got != String(s[3]):
+				printerr("bot: FAIL expected %s = %s, got %s" % [s[2], s[3], got])
+				_failures += 1
+		"expect_min":
+			var n := int(_fact(String(s[2])))
+			if n < int(s[3]):
+				printerr("bot: FAIL expected %s >= %d, got %d" % [s[2], int(s[3]), n])
+				_failures += 1
 		"quit":
 			print("bot: done, %d failure(s)" % _failures)
 			get_tree().quit(1 if _failures > 0 else 0)
+
+
+## Whether a waiting step is done. `walkto` walks while it isn't.
+func _done(s: Array) -> bool:
+	var marge: Node3D = demo.marge
+	match String(s[1]):
+		"waitz":
+			return marge.position.z < float(s[2])
+		"waitspeed":
+			return absf(float(marge.get("speed"))) < float(s[2])
+		"waitbeat":
+			return String(demo.director.get("beat")) == String(s[2])
+		"waitask":
+			return bool(demo.hud.call("asking"))
+		"walkrig":
+			var marge3: Node3D = demo.marge
+			var goal: Vector3 = marge3.global_transform * Vector3(float(s[2]), 0.0, float(s[3]))
+			var eye: Vector3 = (demo.player.call("view_transform") as Transform3D).origin
+			var to := goal - eye
+			demo.player.set("yaw", atan2(-to.x, -to.z))
+			demo.player.set("pitch", 0.0)
+			if Vector2(to.x, to.z).length() < 0.8:
+				Input.action_release("move_forward")
+				_walking = false
+				return true
+			if not _walking:
+				Input.action_press("move_forward")
+				_walking = true
+			return false
+		"walkto":
+			var it := _find(String(s[2]))
+			if it.is_empty():
+				return false
+			_aim(String(s[2]))
+			var gap := _gap(it)
+			var reach: float = it.get("reach", 1.8)
+			var focused: bool = (demo.player.get("focus") as Dictionary).get("id", "") == s[2]
+			if gap < reach * 0.6 or (focused and gap < reach * 0.85):
+				if _walking:
+					Input.action_release("move_forward")
+					_walking = false
+				return true
+			if not _walking:
+				Input.action_press("move_forward")
+				_walking = true
+			return false
+	return true
+
+
+func _find(id: String) -> Dictionary:
+	for it: Dictionary in demo.player.get("interactables"):
+		if it["id"] == id:
+			return it
+	return {}
+
+
+## Distance from your eye to an interactable, ignoring height.
+func _gap(it: Dictionary) -> float:
+	var view: Transform3D = demo.player.call("view_transform")
+	var target: Vector3 = Vector3(it["pos"])
+	if it["frame"] == "rig":
+		target = (demo.marge.get("body") as Node3D).global_transform * target
+	var d := target - view.origin
+	return Vector2(d.x, d.z).length()
+
+
+func _fact(key: String) -> String:
+	if key == "beat":
+		return String(demo.director.get("beat"))
+	return str((demo.director.get("facts") as Dictionary).get(key, ""))
+
+
+## Aim June's gun at the nearest live Picker, leading it and allowing for drop.
+func _aim_at_picker() -> void:
+	var player: Node = demo.player
+	var marge: Node3D = demo.marge
+	var view: Transform3D = player.call("view_transform")
+	var best: Dictionary = {}
+	var best_d := INF
+	for b: Dictionary in demo.pickers.get("buggies"):
+		if b["state"] == "wreck":
+			continue
+		var d: float = view.origin.distance_to(Vector3(b["pos"]))
+		if d < best_d:
+			best_d = d
+			best = b
+	if best.is_empty():
+		return
+	var t := best_d / 95.0
+	var yaw: float = best["yaw"]
+	var bvel := Vector3(-sin(yaw), 0.0, -cos(yaw)) * float(best["speed"])
+	var mvel: Vector3 = Vector3(marge.call("forward")) * float(marge.get("speed"))
+	var target: Vector3 = Vector3(best["pos"]) + Vector3(0.0, 0.9, 0.0) + (bvel - mvel) * t + Vector3.UP * 2.5 * t * t
+	var body_xf: Transform3D = (marge.get("body") as Node3D).global_transform
+	var d := body_xf.basis.inverse() * (target - view.origin)
+	player.set("yaw", atan2(-d.x, -d.z))
+	player.set("pitch", asin(clampf(d.normalized().y, -1.0, 1.0)))
 
 
 ## Point the view at an interactable.
@@ -151,6 +357,8 @@ func _aim(id: String) -> void:
 
 
 func _shot(shot_name: String) -> void:
+	if _headless:
+		return
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var path := "res://out/demo/%s.png" % shot_name
@@ -161,7 +369,14 @@ func _shot(shot_name: String) -> void:
 func _log() -> void:
 	var marge: Node3D = demo.marge
 	var player: Node3D = demo.player
-	print("bot: t=%.1f marge z=%.1f x-road=%.1f speed=%.1f hull=%.0f driver=%s | player mode=%s pos=%s focus=%s" % [
+	print("bot: t=%.1f marge z=%.1f x-road=%.1f speed=%.1f hull=%.0f driver=%s lights=%s | player mode=%s pos=%s focus=%s" % [
 		_t, marge.position.z, marge.position.x - Route.x_at(marge.position.z), float(marge.get("speed")),
-		float(marge.get("hull")), marge.get("driver"), PlayerScript.Mode.keys()[int(player.get("mode"))],
+		float(marge.get("hull")), marge.get("driver"), marge.get("lights_on"), PlayerScript.Mode.keys()[int(player.get("mode"))],
 		str(player.global_position.snapped(Vector3.ONE * 0.01)), (player.get("focus") as Dictionary).get("id", "-")])
+	var night: Node = demo.night
+	var near := INF
+	for st: Dictionary in night.get("stilts"):
+		near = minf(near, Vector3(st["pos"]).distance_to(marge.position))
+	print("bot:   beat=%s facts=%s pickers=%d night=%.2f nearest-stilt=%.0f" % [
+		demo.director.get("beat"), str(demo.director.get("facts")), int(demo.pickers.call("alive")),
+		float(night.get("night")), near])

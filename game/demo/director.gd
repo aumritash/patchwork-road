@@ -56,7 +56,7 @@ var night: NightScript
 var world: Node3D
 
 var beat := "intro"
-var facts := {"wally": "passed", "wrecked": 0, "wren": "", "hits": 0}
+var facts := {"wally": "passed", "wrecked": 0, "wren": "", "hits": 0, "struck": 0}
 var checkpoint_z := 700.0
 var _van: Node3D
 var _wren: Node3D
@@ -157,7 +157,11 @@ func _physics_process(delta: float) -> void:
 			_frostwood()
 		"to_end":
 			_frostwood()
-			if z < END_Z:
+			if _flags.has("talking"):
+				# Dot pulls up short of the sign rather than end mid-conversation.
+				if marge.driver == "dot" and z < END_Z + 25.0:
+					marge.autopilot_speed = 0.0
+			elif z < END_Z:
 				_ending()
 
 
@@ -235,7 +239,7 @@ func _frostwood() -> void:
 		if player.mode == PlayerScript.Mode.SEAT:
 			hud.hint("Get up [E]. Dot will steer.", 5.0)
 		player.interactables.append({"id": "bunk", "frame": "rig", "pos": Vector3(0.75, 2.2, 3.7), "prompt": "Pull back the curtain", "reach": 2.2, "modes": ["RIG"]})
-	if beat == "to_end" and facts["wren"] == "" and z < END_Z + 40.0 and not _flags.has("wren_talk"):
+	if beat == "to_end" and facts["wren"] == "" and z < END_Z + 120.0 and not _flags.has("wren_talk"):
 		# Wren gives herself up before the end, whether you looked or not.
 		_wren_talk()
 
@@ -284,6 +288,9 @@ func _wren_talk() -> void:
 	if _flags.has("wren_talk"):
 		return
 	_flags["wren_talk"] = true
+	_flags["talking"] = true
+	if marge.driver == "dot":
+		marge.autopilot_speed = minf(marge.autopilot_speed, 7.0)
 	_remove("bunk")
 	_wren.position = Vector3(0.0, RigBuilder.FLOOR_V, 3.2)
 	# She turns to face you, wherever you are in the cabin.
@@ -317,6 +324,9 @@ func _wren_talk() -> void:
 	_wren.visible = false
 	_wren_radio.visible = true
 	player.frozen = false
+	_flags.erase("talking")
+	if marge.driver == "dot":
+		marge.autopilot_speed = 10.0
 	hud.objective("Find the edge of the woods")
 
 
@@ -386,6 +396,7 @@ func _on_wrecked(_left: int) -> void:
 
 
 func _on_struck(_dmg: float) -> void:
+	facts["struck"] = int(facts["struck"]) + 1
 	player.shake(1.0)
 	_bark("What was THAT? Lights! Lights!", true)
 

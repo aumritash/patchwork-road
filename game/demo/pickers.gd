@@ -25,7 +25,7 @@ const TOP := 27.0
 const ACCEL := 9.0
 const BRAKE_DECEL := 15.0
 const HIT_RADIUS := 2.0
-const RAM_DAMAGE := 7.0
+const RAM_DAMAGE := 9.0
 ## Where buggies like to sit, in Marge's frame: [metres right, metres behind].
 const SLOTS := [[-3.6, 9.0], [3.8, 12.0], [0.4, 17.0], [-4.2, 22.0], [4.4, 26.0]]
 
@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	_ram_timer -= delta
 	if _ram_timer <= 0.0:
-		_ram_timer = randf_range(4.5, 8.0)
+		_ram_timer = randf_range(3.5, 6.5)
 		var chasing: Array[Dictionary] = []
 		for b in buggies:
 			if b["state"] == "chase":
