@@ -211,10 +211,14 @@ func _process(_delta: float) -> void:
 	hud.set_gauges(marge.speed, marge.hull, marge.lights_on)
 	hud.set_aim("reticle" if player.mode == PlayerScript.Mode.TURRET else ("" if seated else "dot"))
 	var f: Dictionary = player.focus
-	if not f.is_empty():
+	if hud.card_showing() or player.frozen:
+		hud.prompt("")
+	elif not f.is_empty():
 		hud.prompt("[E]  " + String(f["prompt"]))
 	else:
-		hud.prompt("[E]  Get up" if seated else "")
+		# Only offer to get up when she's nearly stopped; the hint and Dot
+		# say how while you're driving.
+		hud.prompt("[E]  Get up" if seated and absf(marge.speed) < 2.0 else "")
 
 
 func _physics_process(_delta: float) -> void:

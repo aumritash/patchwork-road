@@ -73,7 +73,7 @@ All demo code is in `game/demo/`. It reuses the world builders in `game/world/` 
 | `demo_props.gd` | Wally's van and Wally, Wren standing and Wren at the radio, the Frostwood sign |
 | `pause_menu.gd` | The pause menu and settings; loads and saves `user://settings.cfg`. The scene applies settings when `settings_changed` fires |
 | `sound.gd` | Every sound, synthesised in code: the bed (engine, wind, radio static) into an AudioStreamGenerator, one-shots and Wally's jingle rendered to AudioStreamWAVs at startup |
-| `bot.gd` | Plays the demo by itself from a scripted plan and saves screenshots to `out/demo/`. Plans: `walk` (parked: get up, walk out, back in, ladder, roof, turret, hatch), `tour` (the same after a drive), `drive`, `chase` (`--start=300`), `rammed` (`--start=300`), `night` (`--start=-330`) and `story` (the whole demo with choices). Steps can wait for a beat or a place, walk to things, answer questions and check story facts; the list is at the top of the file |
+| `bot.gd` | Plays the demo by itself from a scripted plan and saves screenshots to `out/demo/`. Plans: `walk` (parked: get up, walk out, back in, ladder, roof, turret, hatch), `tour` (the same after a drive), `drive`, `chase` (`--start=300`), `rammed` (`--start=300`), `night` (`--start=-330`), `story` (the whole demo with choices), `wally` (`--start=540`), `ending` (`--start=-540`), `menu`, and `clip_gun` (`--start=255`, for recording a clip with `--hq` and `--write-movie`). Steps can wait for a beat or a place, walk to things, answer questions and check story facts; the list is at the top of the file |
 
 Shared code changed for the demo:
 
@@ -145,7 +145,8 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 5. ~~Sound~~ done; the owners need to listen to it in a build.
 6. ~~The demo as the main scene~~ done.
 7. ~~Playable builds~~ done: check the first CI run's `builds` job and its two artifacts. Artifacts on a public repo can be downloaded by any signed-in GitHub user; ask the owners before publishing a public Release.
-8. **Docs:** README (what exists, commands, the demo in "Where things stand"), the plan (v0.14 note: demo first, Steamworks later), a row in the sprint log, then send the owners captures and a clip, and say how to play it.
+8. **Docs:** ~~README~~ done, and `docs/PLAYING_THE_DEMO.md` for the owners (download, controls, what to report). Still to do: a row in the sprint log, then send the owners captures and say how to play it.
+9. **After the owners play it:** act on their feedback (driving feel, walking comfort, difficulty, sound, dialogue edits). Known rough edges: Stilts slide between strides rather than walk; Picker buggies don't steer round obstacles; no controller rumble; no save (the demo is one sitting); the Windows build is unsigned; untested on Steam Deck; a harmless "ObjectDB instances leaked" warning when the bot quits.
 
 ---
 
@@ -159,3 +160,4 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 | 19 Dec | Walking aboard tested end to end with the new `walk` bot plan: 0 failures. Next: wiring M3 and M4 |
 | 19 Dec | Pickers, gun, night and director wired into `demo.gd`. New bot steps (wait for a beat or a place, walk to things, choose, track the nearest buggy with the gun, expect story facts) and plans `chase`, `rammed`, `night`, `story`. All pass headless (seconds each). Next: rendered captures of every beat |
 | 19 Dec | Pause menu and settings, procedural sound, the demo as main scene, export presets, CI bot plans and build artifacts. Stilts stop beside the truck. All bot plans pass headless; the exported Linux build passes `story` |
+| 19 Dec | Looked at rendered captures of every beat and fixed what was wrong: the fade hid the title and end cards; Wally had his back to you; the choices covered faces; Wren was out of sight if you were driving; "[E] Get up" sat mid-screen while driving; the end card said "0 buggies". CI's first build run passed: Windows and Linux artifacts. `docs/PLAYING_THE_DEMO.md` added for the owners |

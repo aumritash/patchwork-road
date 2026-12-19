@@ -60,6 +60,9 @@ jobs:
           run_plan --start=300 --bot=rammed
           run_plan --start=-330 --bot=night
           run_plan --bot=story
+          run_plan --start=540 --bot=wally
+          run_plan --start=-540 --bot=ending
+          run_plan --bot=menu
 
   builds:
     name: Windows and Linux builds

@@ -100,7 +100,7 @@ func _ready() -> void:
 
 	_choices = VBoxContainer.new()
 	_choices.set_anchors_preset(Control.PRESET_CENTER)
-	_choices.position = Vector2(-380, 90)
+	_choices.position = Vector2(-380, 170)
 	_choices.custom_minimum_size = Vector2(760, 0)
 	_choices.add_theme_constant_override("separation", 8)
 	root.add_child(_choices)
@@ -151,6 +151,8 @@ func _ready() -> void:
 	_fade.color = Color(INK, 0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_fade)
+	# Title and end cards sit above the fade, so they read over black.
+	root.move_child(_card, -1)
 
 
 func _process(delta: float) -> void:
@@ -181,6 +183,10 @@ func say(speaker: String, text: String, seconds := 0.0) -> void:
 	_lines.append({"speaker": speaker, "text": text, "time": t})
 	if not _line_box.visible:
 		_next_line()
+
+
+func card_showing() -> bool:
+	return _card.visible and _card_title.text + _card_sub.text != ""
 
 
 func talking() -> bool:

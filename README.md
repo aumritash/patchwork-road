@@ -7,6 +7,7 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 **Picking up the work?** Read [docs/HANDOFF.md](docs/HANDOFF.md): what's being built right now, how far it got, and the next steps. Keep it updated as you go.
 
 - [Handoff](docs/HANDOFF.md): the work in progress, its status and next steps.
+- [Playing the demo](docs/PLAYING_THE_DEMO.md): for the owners. Download the latest build, controls, and what feedback helps most.
 - [Game plan](docs/GAME_PLAN.md): concept, design, art, tech, marketing and roadmap. The source of truth for design.
 - [15-day marketing sprint](docs/MARKETING_SPRINT.md): the day-by-day plan and a progress log.
 - [Steam page draft](docs/STEAM_PAGE.md): descriptions, Early Access answers, tags, requirements, image order and a submission checklist.

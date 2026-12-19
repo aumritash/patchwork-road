@@ -19,6 +19,9 @@ extends Node
 ##   track ON                  keep the gun's aim on the nearest Picker, with lead
 ##   face stilt                look at the nearest Stilt's head
 ##   menu ON                   open or close the pause menu
+##   dot SPEED                 Dot takes the wheel at SPEED m/s
+## With `--hq` after `--`, every frame renders at full size (for recording
+## clips with --write-movie); otherwise frames between shots render small.
 ##   expect KEY VALUE          fail unless the director's beat or a story fact
 ##                             (wally, wren) equals VALUE
 ##   expect_min KEY N          fail unless a story fact (wrecked, hits) is >= N
@@ -124,6 +127,28 @@ const PLANS := {
 		[15.5, "waitbeat", "end"], [19.0, "shot", "s04_end"], [19.1, "log"],
 		[19.2, "expect", "wally", "rosa"], [19.2, "expect", "wren", "stay"], [19.3, "quit"],
 	],
+	# Run it with --start=540: the title card, then stop for Wally and talk.
+	"wally": [
+		[1.5, "shot", "x00_title"], [2.0, "press", "throttle"], [2.0, "autosteer", true],
+		[2.1, "waitz", 500.0], [2.2, "release", "throttle"], [2.2, "press", "brake"], [2.3, "waitspeed", 0.3],
+		[2.4, "release", "brake"], [2.4, "autosteer", false], [2.5, "do", "leave_seat"],
+		[2.7, "walkto", "door_out"], [2.8, "use", "door_out"], [2.9, "walkrig", 3.6, 6.5], [3.0, "walkto", "wally"],
+		[3.1, "use", "wally"], [3.2, "waitask"], [3.4, "shot", "x01_wally"], [3.6, "choose", 1],
+		[3.7, "waitbeat", "wally_done"], [3.8, "expect", "wally", "blend"], [4.0, "quit"],
+	],
+	# Run it with --start=-540: Wren gives herself up, then the end card.
+	"ending": [
+		[0.3, "lights", true], [0.5, "press", "throttle", 0.6], [0.5, "autosteer", true],
+		[0.6, "waitask"], [0.8, "shot", "x02_wren"], [1.0, "choose", 3], [1.1, "waitbeat", "end"],
+		[5.5, "shot", "x03_end_card"], [5.6, "expect", "wren", "town"], [5.8, "quit"],
+	],
+	# For a clip (record with --hq and --write-movie), run with --start=255:
+	# straight onto June's gun with Dot steering, the Pickers closing in.
+	"clip_gun": [
+		[0.1, "do", "leave_seat"], [0.12, "dot", 14.0], [0.15, "do", "ladder"], [0.2, "do", "turret"],
+		[0.3, "track", true], [5.5, "press", "fire"], [7.0, "release", "fire"], [8.5, "press", "fire"],
+		[10.0, "release", "fire"], [11.0, "press", "fire"], [13.0, "release", "fire"], [13.5, "log"], [14.0, "quit"],
+	],
 	# The pause menu, open and closed again.
 	"menu": [
 		[1.0, "menu", true], [1.6, "shot", "m01_pause_menu"], [2.0, "menu", false], [2.4, "quit"],
@@ -155,7 +180,7 @@ func _ready() -> void:
 		push_error("bot: no plan named " + plan)
 		get_tree().quit(1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://out/demo"))
-	if not _headless:
+	if not _headless and not OS.get_cmdline_user_args().has("--hq"):
 		get_viewport().scaling_3d_scale = FAST_SCALE
 
 
@@ -237,6 +262,9 @@ func _run(s: Array) -> void:
 			_track = s[2]
 		"face":
 			_face_stilt()
+		"dot":
+			demo.marge.set("driver", "dot")
+			demo.marge.set("autopilot_speed", float(s[2]))
 		"menu":
 			if bool(s[2]):
 				demo.menu.call("open")
@@ -401,7 +429,8 @@ func _shot(shot_name: String) -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
-	vp.scaling_3d_scale = FAST_SCALE
+	if not OS.get_cmdline_user_args().has("--hq"):
+		vp.scaling_3d_scale = FAST_SCALE
 	var path := "res://out/demo/%s.png" % shot_name
 	img.save_png(ProjectSettings.globalize_path(path))
 	print("bot: shot ", path)

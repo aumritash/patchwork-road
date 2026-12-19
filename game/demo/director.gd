@@ -257,6 +257,11 @@ func _wally_talk() -> void:
 		return
 	_flags["wally_talk"] = true
 	_remove("wally")
+	# He turns to face you. His figure is built turned 0.6 PI in its node.
+	var wally := _van.get_node_or_null("Wally") as Node3D
+	if wally != null:
+		var to := player.global_position - wally.global_position
+		wally.global_rotation = Vector3(0.0, atan2(-to.x, -to.z) - PI * 0.6, 0.0)
 	player.frozen = true
 	hud.say("WALLY", "Afternoon! Don't mind the music. She's been stuck on that tune since the Promenade.")
 	hud.say("WALLY", "Stuck in second gear, too. Fifteen miles an hour across the whole Run. You'd be amazed what you see at fifteen.")
@@ -293,6 +298,11 @@ func _wren_talk() -> void:
 		marge.autopilot_speed = minf(marge.autopilot_speed, 7.0)
 	_remove("bunk")
 	_wren.position = Vector3(0.0, RigBuilder.FLOOR_V, 3.2)
+	if player.mode == PlayerScript.Mode.SEAT:
+		# You're at the wheel: she comes up the aisle, and you turn round.
+		_wren.position = Vector3(-0.1, RigBuilder.FLOOR_V, 1.0)
+		player.yaw = PI
+		player.pitch = deg_to_rad(-4.0)
 	# She turns to face you, wherever you are in the cabin.
 	var you := player.global_position - Proxy.ORIGIN - _wren.position
 	_wren.rotation.y = atan2(-you.x, -you.z) if player.mode == PlayerScript.Mode.RIG else 0.0
@@ -341,7 +351,8 @@ func _ending() -> void:
 	await get_tree().create_timer(2.2).timeout
 	var road := PackedStringArray()
 	road.append({"blend": "You gave Wally Pruitt a can of blend.", "rosa": "You promised Wally you'd look out for Rosa.", "luck": "You wished Wally luck.", "passed": "You drove past the ice-cream van."}[facts["wally"]])
-	road.append("You wrecked %d Picker buggies." % int(facts["wrecked"]) if int(facts["wrecked"]) != 1 else "You wrecked one Picker buggy.")
+	var wrecked := int(facts["wrecked"])
+	road.append("You didn't wreck a single Picker buggy." if wrecked == 0 else ("You wrecked one Picker buggy." if wrecked == 1 else "You wrecked %d Picker buggies." % wrecked))
 	road.append("Old Marge made it with her hull at %d%%." % int(marge.hull))
 	road.append({"asked": "Wren told you her name, and not much else.", "stay": "You let Wren stay.", "town": "Wren is staying until the first town. She says."}.get(facts["wren"], "Wren is still in the bunk."))
 	hud.card("PATCHWORK ROAD", "\n".join(road) + "\n\nThat's the end of the demo. Thanks for driving Old Marge.\nWishlist Patchwork Road on Steam (coming soon).\n\nR: drive it again    Q: quit")
