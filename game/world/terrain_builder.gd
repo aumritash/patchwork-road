@@ -38,6 +38,8 @@ static func height(x: float, z: float) -> float:
 		var shoulder := smoothstep(5.,12.,absf(x-Route.spur_x(z)))
 		var pad := smoothstep(3.9,10.,Vector2(x-Route.spur_x(610.)-7.8,z-610.).length())
 		corridor *= minf(shoulder,pad)
+	if Seam.extra>0. and absf(z-3200.)<41.:
+		corridor *= smoothstep(23.,41.,absf(z-3200.))
 	var spread := 1.0 + dx / 110.0
 	var ridge := 1.0 - absf(_dune.get_noise_2d(x * 0.55, z * 1.3))
 	var dune := ridge * ridge * 8.0
@@ -51,6 +53,23 @@ static func height(x: float, z: float) -> float:
 static func build_terrain() -> MeshInstance3D:
 	var xs := _axis(0.0, 120.0, 4.0, -950.0, 950.0, 1.07, 45.0, 1.25)
 	var zs := _axis(-300.0-Seam.extra*.5, 470.0+Seam.extra*.5, 4.0, -1350.0-Seam.extra, 1320.0, 1.07)
+	# Extend the playable approach in cullable strips. Share each border row.
+	if Seam.extra>0.:
+		while zs[-1]>730.: zs.resize(zs.size()-1)
+		var land := _strip(xs,zs)
+		var edge := zs[-1]
+		while edge<6850.:
+			var rows := PackedFloat32Array()
+			for j in 65: rows.append(edge+j*5.)
+			var patch := _strip(xs,rows)
+			patch.visibility_range_end = 1350.
+			land.add_child(patch)
+			edge = rows[-1]
+		return land
+	return _strip(xs,zs)
+
+
+static func _strip(xs: PackedFloat32Array,zs: PackedFloat32Array) -> MeshInstance3D:
 	var nx := xs.size()
 	var nz := zs.size()
 	var hs := PackedFloat32Array()

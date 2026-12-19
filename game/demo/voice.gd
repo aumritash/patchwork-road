@@ -36,7 +36,7 @@ func locate(game, who: String) -> void:
 	var at: Vector3 = game.marge.body.to_global(Vector3(-.84,3.16,-2.06))
 	var ceiling := 18000.
 	var floor_hz := 70.
-	var raider := who in ["BULL","SNARE","KITE"]
+	var raider := who in ["ROOK","BULL","SNARE","KITE"]
 	match who:
 		"DOT":
 			at = game.dot_node.global_position + Vector3.UP*1.22
@@ -51,10 +51,14 @@ func locate(game, who: String) -> void:
 			at = game.marge.body.to_global(Vector3(0,2.24,-4.10))
 			ceiling = 7100.
 			floor_hz = 115.
+		"WEATHER","CALLER":
+			at = game.stop.to_global(game.stop.PHONE if who=="CALLER" else game.stop.RADIO)
+			ceiling = 3400. if who=="CALLER" else 4700.
+			floor_hz = 310.
 		"TRANSMISSION":
 			ceiling = 5500.
 			floor_hz = 210.
-		"BULL","SNARE","KITE":
+		"ROOK","BULL","SNARE","KITE":
 			ceiling = 4200.
 			floor_hz = 300.
 	global_position = at

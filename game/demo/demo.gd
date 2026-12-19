@@ -34,8 +34,8 @@ const NightScript := preload("res://game/demo/night.gd")
 const Director := preload("res://game/demo/director.gd")
 
 ## Where the demo starts: on Route Nine, well north of Port Nowhere.
-const START_Z := 700.0
-const ROAD_START := 760.0
+const START_Z := 6200.0
+const ROAD_START := START_Z+60.
 ## How far from the road solid things get colliders for walking (metres).
 const COLLIDER_REACH := 140.0
 
@@ -65,6 +65,7 @@ var inspection := preload("res://game/demo/checkpoint.gd").new()
 var sound := preload("res://game/demo/soundscape.gd").new()
 var keepsakes := preload("res://game/demo/keepsakes.gd").new()
 var run := preload("res://game/demo/journey.gd").new()
+var stop := preload("res://game/demo/last_stop.gd").new()
 var wake := preload("res://game/demo/road_wake.gd").new()
 var manual_mirror := false
 var mirror := SubViewport.new()
@@ -94,6 +95,7 @@ func _ready() -> void:
 	var van := preload("res://game/demo/demo_props.gd").wally_van(Director.WALLY_Z)
 	add_child(spur)
 	add_child(inspection)
+	add_child(preload("res://game/demo/approach.gd").build())
 	solids = SolidGrid.new(Solids.circles)
 	_build_colliders()
 	add_child(Proxy.build())
@@ -199,7 +201,7 @@ func _ready() -> void:
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# After the bot, so a bot plan's first frame already sees the story set up.
-	director.cold_start = start_z == START_Z and bot in ["","ignition"]
+	director.cold_start = (start_z == START_Z and bot=="") or bot=="ignition"
 	director.setup(self,van)
 	add_child(sound)
 	sound.setup(self)
@@ -218,6 +220,8 @@ func _ready() -> void:
 	run.setup(self)
 	add_child(wake)
 	wake.setup(marge)
+	add_child(stop)
+	stop.setup(self)
 	gun.fired.connect(player.kick)
 	gun.hit.connect(func(): hud.hit_left = 0.23)
 	pickers.side_hit.connect(func(right): hud.hint("Impact   ▸   RIGHT" if right else "LEFT   ◂   Impact", 1.2))

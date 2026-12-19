@@ -40,6 +40,20 @@ const WAIT_LIMIT := 210.0
 const FAST_SCALE := .25
 
 const PLANS := {
+	"longdrive": [
+		[.1,"waitbeat","route"],[.2,"press","throttle"],[.2,"autosteer",true],
+		[.3,"waitz",3260.],[.4,"log"],[.5,"waitz",720.],[.6,"log"],
+		[.7,"expect","phone","passed"],[.8,"waitbeat","wally_near"],[.9,"quit"]
+	],
+	"station": [
+		[.1,"waitbeat","route"],[.2,"do","leave_seat"],[.4,"walkto","door_out"],[.6,"use","door_out"],
+		[.8,"walkstop",-12.,13.],[1.,"walkto","fuel_can"],[1.3,"use","fuel_can"],
+		[1.5,"walkstop",-10.,14.],[1.6,"walkstop",0.,6.],[1.8,"walkstop",0.,2.4],
+		[2.,"walkstop",3.2,1.55],[2.2,"walkto","payphone"],[2.5,"use","payphone"],
+		[2.8,"expect","phone","answered"],[3.,"waitquiet"],[3.2,"walkstop",0.,2.5],
+		[3.4,"walkstop",0.,6.],[3.6,"walkstop",-10.,14.],[3.8,"walkto","door_in"],[4.,"use","door_in"],
+		[4.2,"log"],[4.5,"quit"]
+	],
 	"ignition": [
 		[2.9,"shot","film_empty"],[4.4,"shot","film_tape"],[4.6,"key"],[6.1,"shot","film_june"],
 		[6.4,"key"],[6.7,"press","throttle"],[6.8,"autosteer",true],[9.2,"shot","film_drive"],
@@ -226,6 +240,9 @@ func _ready() -> void:
 		mix = AudioEffectCapture.new()
 		AudioServer.add_bus_effect(0,mix)
 	_steps = PLANS.get(plan, []).duplicate(true)
+	if plan=="longstory":
+		_steps = PLANS.story.duplicate(true)
+		_steps.insert(3,[6.05,"waitz",3450.])
 	if plan == "silhouettes":
 		_steps = PLANS.chase.duplicate(true)
 		_steps = _steps.filter(func(s): return s[1] != "expect_min" and (s[1] != "press" or s[2] == "throttle"))
@@ -416,9 +433,12 @@ func _done(s: Array) -> bool:
 				return true
 			Input.action_press("move_forward")
 			return false
-		"walkrig":
+		"waitquiet":
+			return not demo.hud.talking()
+		"walkrig","walkstop":
 			var marge3: Node3D = demo.marge.model
 			var goal: Vector3 = marge3.global_transform * Vector3(float(s[2]), 0.0, float(s[3]))
+			if s[1]=="walkstop": goal = demo.stop.to_global(Vector3(s[2],0,s[3]))
 			var eye: Vector3 = (demo.player.call("view_transform") as Transform3D).origin
 			var to := goal - eye
 			demo.player.set("yaw", atan2(-to.x, -to.z))
@@ -558,6 +578,7 @@ func _shot(shot_name: String) -> void:
 func _log() -> void:
 	var marge: Node3D = demo.marge
 	var player: Node3D = demo.player
+	print("bot: elapsed ",Engine.get_physics_frames()/60.0," fuel ",demo.marge.fuel)
 	print("bot: t=%.1f marge z=%.1f x-road=%.1f speed=%.1f hull=%.0f driver=%s lights=%s | player mode=%s pos=%s focus=%s" % [
 		_t, marge.position.z, marge.position.x - Route.x_at(marge.position.z), float(marge.get("speed")),
 		float(marge.get("hull")), marge.get("driver"), marge.get("lights_on"), PlayerScript.Mode.keys()[int(player.get("mode"))],

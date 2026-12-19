@@ -24,6 +24,12 @@ void fragment() {
 	sand *= .86+.22*seam_noise(wp.xz*.93)+detail*.13*(seam_noise(wp.xz*17.)-.5);
 	sand *= 1.0 - detail*.11*smoothstep(.76,.87,ripples);
 	sand *= mix(.72,1.0,smoothstep(.52,.98,(INV_VIEW_MATRIX * vec4(NORMAL,0.0)).y));
+	// Layers of iron-rich silt under the dried lake bed.
+	float strata = .5+.5*sin(wp.y*3.4+n*5.+wp.x*.068);
+	float bank = smoothstep(.21,.8,wp.y);
+	sand *= mix(vec3(1.),mix(vec3(.83,.66,.57),vec3(1.12,1.02,.91),strata),bank*.48);
+	float salt = smoothstep(.54,.78,n)*smoothstep(3300.,3940.,wp.z)*(1.-smoothstep(4150.,4520.,wp.z));
+	sand = mix(sand,vec3(.88,.79,.67),.62*salt);
 	vec3 snow = mix(snow_a, snow_b, step(0.62, n));
 	ALBEDO = mix(sand, snow, t);
 }

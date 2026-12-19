@@ -512,12 +512,18 @@ func _identify(who: String, text: String, take: String) -> void:
 			paper = Color("132133")
 			ink = Color("e0f6ff")
 			accent = Color("85d8ff")
-		"BULL","SNARE","KITE":
-			source = "PICKER RADIO"
+		"WEATHER","CALLER":
+			source = "STATION RADIO" if who=="WEATHER" else "PAYPHONE"
+			speaker = "FORECAST" if who=="WEATHER" else "UNKNOWN"
+			paper = Color("132133")
+			ink = Color("e0f6ff")
+			accent = Color("85d8ff")
+		"ROOK","BULL","SNARE","KITE":
+			source = "PICKER CAPTAIN" if who=="ROOK" else "PICKER RADIO"
 			paper = Color("351a19")
 			ink = Color("ffe0bb")
 			accent = Color("ffab65")
-	var remote := who in ["JUNE","TRANSMISSION","BULL","SNARE","KITE"]
+	var remote := who in ["WEATHER","CALLER","ROOK","JUNE","TRANSMISSION","BULL","SNARE","KITE"]
 	var box := _box(paper,accent)
 	box.border_width_left = 12
 	_line_box.add_theme_stylebox_override("panel",box)

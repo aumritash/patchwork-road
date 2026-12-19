@@ -5,11 +5,11 @@ import {StyleTextToSpeech2Model,AutoTokenizer} from '@huggingface/transformers'
 import {KokoroTTS} from 'kokoro-js'
 const out = process.argv[3] || 'assets/voices'
 fs.mkdirSync(out,{recursive:true})
-const cast={BULL:'am_fenrir',SNARE:'af_river',KITE:'am_puck',JUNE:'af_heart', DOT:'af_kore', WALLY:'am_michael', WREN:'af_bella', TRANSMISSION:'am_echo'}
+const cast={ROOK:'am_onyx',WEATHER:'bf_emma',CALLER:'af_heart',BULL:'am_fenrir',SNARE:'af_river',KITE:'am_puck',JUNE:'af_heart', DOT:'af_kore', WALLY:'am_michael', WREN:'af_bella', TRANSMISSION:'am_echo'}
 const only = new Set(process.argv.slice(4))
 const lines = new Map()
 const add = (who,text)=>lines.set(text,who)
-for(const file of ['director','demo']){
+for(const file of ['director','demo','last_stop']){
  const src=fs.readFileSync('game/demo/'+file+'.gd','utf8')
  for(const [,who,text] of src.matchAll(/hud[.](?:say|reaction)[(]"([A-Z]+)", "([^"]+)"/g))add(who,text)
  for(const [,text] of src.matchAll(/hud[.]warn[(]"([^"]+)"/g))add('DOT',text)
@@ -30,6 +30,9 @@ const model=process.argv[2]==="--manifest" ? null : new KokoroTTS(
 const prior=fs.readFileSync('assets/voices/cast.gd','utf8')
 const known=JSON.parse(prior.slice(prior.indexOf('{')))
 const entries=Object.entries(known)
+for(const [text,id] of entries){
+ if(/^(rook|caller|weather)_/.test(id)||/^dot_(9[3-9]|1[01][0-9])$/.test(id))add(id.split('_')[0].toUpperCase(),text)
+}
 for(const [text,who] of lines){
  const falseEcho=text.startsWith("Kid? It's cold")
  const id=known[text]??who.toLowerCase()+'_'+String(entries.length+1).padStart(2,'0')
@@ -48,8 +51,8 @@ for(const [text,who] of lines){
  // Give hesitations real room and let the last consonant decay.
  const reflective=id==="dot_92"||/Forty years|My wife|kept the van|I'm gone|Neither am I|You mean it|past the woods|wasn't turning|don't open|First town|on this road/.test(text)
  const alarm=/coming after|Brace yourself|Pickers!|Floor it|ramming|Hold on/.test(text)
- const pace=({BULL:.96,SNARE:1.06,KITE:1.14})[who]??({dot_92:.79,dot_12:.97,dot_45:1.10,dot_64:1.08,dot_76:.87,dot_77:1.13,dot_78:.91,dot_79:.88,dot_80:1.12,wren_81:.9,dot_82:1.09,dot_83:.92})[id]??(reflective?.84:alarm?1.12:who==='WREN'?.96:speed)
- const phrases=id==='dot_12'?spoken.split(/(?<=[.]) +/):spoken.split(/\s*\.{3}\s*/).filter(Boolean)
+ const pace=({ROOK:.91,WEATHER:.94,CALLER:.85,BULL:.96,SNARE:1.06,KITE:1.14})[who]??({dot_95:.92,dot_92:.79,dot_12:.97,dot_45:1.10,dot_64:1.08,dot_76:.87,dot_77:1.13,dot_78:.91,dot_79:.88,dot_80:1.12,wren_81:.9,dot_82:1.09,dot_83:.92})[id]??(reflective?.84:alarm?1.12:who==='WREN'?.96:speed)
+ const phrases=['dot_12','rook_101'].includes(id)?spoken.split(/(?<=[.]) +/):spoken.split(/\s*\.{3}\s*/).filter(Boolean)
  const clips=[]
  for(const part of phrases)clips.push(await model.generate(part,{voice,speed:pace}))
  const clip=clips[0]
@@ -69,7 +72,7 @@ for(const [text,who] of lines){
  const pcm=new Float32Array(end-start+(reflective?9600:3600))
  for(let i=start;i<end;i++){
   let v=a[i]
-  if(['JUNE','TRANSMISSION','KITE','BULL','SNARE'].includes(who)){
+  if(['ROOK','WEATHER','CALLER','JUNE','TRANSMISSION','KITE','BULL','SNARE'].includes(who)){
    lp+=.65*(v-lp);base+=.04*(v-base);v=(lp-base)*1.22
   }
   pcm[i-start]=.91*Math.tanh(v*gain)*Math.min(1,(i-start)/120,(end-i)/240)

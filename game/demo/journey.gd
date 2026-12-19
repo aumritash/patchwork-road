@@ -217,7 +217,8 @@ func _physics_process(dt: float) -> void:
 		return
 	var metres := absf(m.speed)*dt
 	distance += metres
-	m.fuel = maxf(0.,m.fuel-metres*(.028+.007*m.power))
+	var rate_per_metre := .0086 if m.position.z>700. else .016
+	m.fuel = maxf(0.,m.fuel-metres*rate_per_metre*(.78+.22*m.power))
 	var rate := .82 if absf(m.speed)>4 else .05
 	if m.lights_on: rate -= 1.25 if not m.floods else 1.76
 	if d.facts.wren=="stay" and m.lights_on: rate += .41
@@ -247,6 +248,6 @@ func _process(dt: float) -> void:
 	var post: ShaderMaterial = game.post.mesh.material
 	post.set_shader_parameter("squall_power",storm)
 	post.set_shader_parameter("pale",game.director.whiteout)
-	var signal_level: float = 1. if game.hud.current_who in ["JUNE","TRANSMISSION","BULL","SNARE","KITE"] else .08
+	var signal_level: float = 1. if game.hud.current_who in ["JUNE","TRANSMISSION","BULL","SNARE","KITE","ROOK"] else .08
 	dial.get_node("Needle").rotation.z = -.92+signal_level*(1.08+.43*sin(elapsed*19.)+.22*sin(elapsed*8.))
 	game.hud.stores.text = "FUEL %d   BAT %d   •   %d SCRAP" % [ceil(m.fuel),ceil(m.charge),scrap]

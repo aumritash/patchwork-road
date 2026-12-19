@@ -19,6 +19,7 @@ const CALLS := [
 ]
 var radio_cool := 0.
 var last_kind := -1
+signal captain_fled
 signal side_hit(right: bool)
 signal rammed(damage: float)
 signal wrecked(count_left: int)
@@ -118,6 +119,58 @@ func spawn_wave(count: int, back: float) -> void:
 		})
 
 
+# Give the captain one of the five slots. Twin brass horns, a white prow
+# and a crown of aerials make his car readable through the dust.
+func lead_wave(back: float) -> void:
+	_seed += posmod(1-_seed,3)
+	spawn_wave(SLOTS.size(),back)
+	var boss := buggies[2]
+	boss["rook"] = true
+	boss.kind = 0
+	var body: Node3D = boss.node.get_node("Body")
+	# Keep the breakable fenders. Hide the ordinary sail or winch on the flagship.
+	for key in ["LeftKit","RightKit"]:
+		var frame: Node3D = body.get_node(key)
+		frame.get_child(0).hide()
+		var plate := MeshKit.begin()
+		MeshKit.box(plate,Transform3D(Basis(Vector3.RIGHT,-.17),Vector3(0,.05,-.25)),Vector3(.75,.19,2.18),Color("b64a29"))
+		var panel := MeshInstance3D.new()
+		panel.mesh = MeshKit.finish(plate)
+		frame.add_child(panel)
+	var st := MeshKit.begin()
+	var amber := MeshKit.begin()
+	var cream := Color("f8dda2")
+	var soot := Color("262331")
+	var copper := Color("cb6232")
+	for s: float in [-1.,1.]:
+		var bow := Transform3D(Basis(Vector3.UP,s*.34),Vector3(s*.68,1.,-2.56))
+		MeshKit.box(st,bow,Vector3(1.42,1.08,.24),cream)
+		for j in 4:
+			MeshKit.beam(st,bow*Vector3(j*.29-.53,-.48,-.14),bow*Vector3(j*.29-.28,.49,-.14),.131,soot)
+		var base := Vector3(s*.83,1.6,-1.58)
+		var tip := Vector3(s*1.76,2.05,-1.27)
+		MeshKit.limb(st,base,tip,.26,.16,8,copper)
+		MeshKit.limb(st,tip,Vector3(s*1.9,2.96,-1.46),.16,.02,8,cream)
+		MeshKit.limb(st,Vector3(s*.75,1.,1.4),Vector3(s*.98,3.3,1.56),.16,.12,9,soot)
+		MeshKit.limb(st,Vector3(s*.79,2.56,.15),Vector3(s*.79,2.52,-.81),.11,.36,12,copper)
+		MeshKit.limb(st,Vector3(s*.79,2.52,-.81),Vector3(s*.79,2.52,-.82),.31,.31,12,soot)
+		MeshKit.beam(st,Vector3(s*.9,1.4,1.48),Vector3(s*1.42,4.7,1.89),.054,cream)
+	MeshKit.box(st,Transform3D(Basis(),Vector3(0,2.88,.21)),Vector3(1.57,.32,.48),soot)
+	for j in 5:
+		MeshKit.box(st,Transform3D(Basis(),Vector3(.34*(j-2),3.16,.2)),Vector3(.19,.36,.46),cream)
+		MeshKit.box(amber,Transform3D(Basis(),Vector3(.31*(j-2),2.89,-.072)),Vector3(.233,.156,.14),Color("ffa632"))
+	var crest := MeshInstance3D.new()
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://game/shaders/patina.gdshader")
+	finish.set_shader_parameter("enamel",.86)
+	crest.mesh = MeshKit.finish(st,finish)
+	crest.name = "Crown"
+	body.add_child(crest)
+	var lamps := MeshInstance3D.new()
+	lamps.mesh = MeshKit.finish(amber,MeshKit.glow())
+	crest.add_child(lamps)
+
+
 func alive() -> int:
 	var n := 0
 	for b in buggies:
@@ -185,7 +238,13 @@ func harpoon_hit(p: Vector3) -> bool:
 				smoke.position = Vector3(0,1.2,1.4)
 				b.node.add_child(smoke)
 				b.smoke = smoke
-			if int(b["hp"]) <= 0:
+			if int(b.hp)<=0 and b.get("rook",false):
+				b.state = "escape"
+				b.age = 0.
+				_throw_part(b.node.get_node_or_null("Body/Crown"),1.,b.speed)
+				alert.emit("Rook is breaking off")
+				captain_fled.emit()
+			elif int(b["hp"]) <= 0:
 				player_wreck = true
 				_wreck(b)
 				player_wreck = false
@@ -216,13 +275,14 @@ func _physics_process(delta: float) -> void:
 			if index<0: continue
 			var attacker := buggies[index]
 			attacker.last_attack = _clock
-			if radio_cool<=0. and last_kind != kind:
+			if radio_cool<=0. and last_kind != kind and not attacker.get("rook",false):
 				chatter.emit(CALLS[kind][0], CALLS[kind][1])
 				last_kind = kind
 				radio_cool = 4.
 			if kind==0:
 				attacker.state = "ram"
-				attacker.ram = 3.4
+				attacker.ram = 4.1 if attacker.get("rook",false) else 3.4
+				if attacker.get("rook",false): alert.emit("Rook is lining up a ram!")
 			else:
 				raid.launch(attacker,marge)
 				alert.emit("Boarder! Shoot the rider or cable" if kind==2 else "Tow cable! Shoot the line to break free")
@@ -235,6 +295,19 @@ func _physics_process(delta: float) -> void:
 		alert.emit("Boarder tore off a hull plate")
 	for i in range(buggies.size()-1,-1,-1):
 		var b := buggies[i]
+		if b.state=="escape":
+			b.age += delta
+			b.yaw -= delta*minf(1.65,maxf(0.,3.15-b.age*1.5))
+			b.speed = move_toward(b.speed,14.,delta*5.)
+			b.pos += Vector3.FORWARD.rotated(Vector3.UP,b.yaw)*b.speed*delta
+			b.pos.y = Ground.height(b.pos.x,b.pos.z)
+			b.node.position = b.pos
+			b.node.rotation.y = b.yaw
+			for wheel in b.wheels: wheel.rotation.x -= b.speed*delta/.51
+			if b.age>10. or b.pos.distance_squared_to(marge.position)>165.*165.:
+				b.node.queue_free()
+				buggies.remove_at(i)
+			continue
 		_step(b, delta)
 		if b.state == "wreck":
 			b.age += delta
@@ -282,7 +355,7 @@ func _step(b: Dictionary, delta: float) -> void:
 				want = marge.speed*.37
 			elif b.retreated and not b.returned and gap<5. and b.limp<=0.:
 				b.returned = true
-				if radio_cool<=0.:
+				if radio_cool<=0. and not b.get("rook",false):
 					chatter.emit(CALLS[b.kind][0],CALLS[b.kind][2])
 					radio_cool = 4.
 			if state == "ram" and _touching_marge(pos):
@@ -317,7 +390,7 @@ func _step(b: Dictionary, delta: float) -> void:
 		for s in solids.query(pos.x, pos.z, 1.3):
 			var d := Vector2(pos.x - s.x, pos.z - s.y)
 			if d.length() < s.z + 1.3:
-				if speed > 9.0:
+				if speed > 9.0 and not b.get("rook",false):
 					state = "wreck"
 					b["spin"] = 3.0
 					_wreck(b)

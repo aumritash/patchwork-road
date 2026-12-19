@@ -28,6 +28,12 @@ void fragment() {
 	float fade = 1.-smoothstep(8.,42.,distance(wp,CAMERA_POSITION_WORLD));
 	float split = abs(seam_noise(wp.xz*1.4+.12*grit)-.52);
 	asphalt *= .93+.15*seam_noise(wp.xz*2.)+fade*(.36*(grit-.5)-.32*(1.-smoothstep(.0,.021,split)));
+	// Faded tar repairs and broken edges in the wheel lanes.
+	float seam = abs(fract(UV.y*.041+.07*seam_noise(wp.xz*1.72))-.5);
+	float tar = (1.-smoothstep(.003,.008,seam))*fade;
+	asphalt *= 1.-.39*tar;
+	float shoulder_gravel = smoothstep(.42,.495,across)*fade;
+	asphalt = mix(asphalt,vec3(.49,.335,.22),shoulder_gravel*smoothstep(.37,.74,grit));
 	float paint = .78-.52*fade*smoothstep(.48,.71,grit);
 	float centre = step(across * road_width, 0.14) * step(fract(UV.y / 9.0), 0.5);
 	float edge = step(abs(across - 0.4565) * road_width, 0.115);

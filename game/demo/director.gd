@@ -108,6 +108,11 @@ func setup(w: Node3D, van: Node3D) -> void:
 	pickers.chatter.connect(func(who: String, line: String):
 		if beat=="chase" and not hud.talking() and not _failing:
 			hud.say(who,line))
+	pickers.captain_fled.connect(func():
+		facts.rook = "fled"
+		world.run.scrap += 1
+		world.run.recovered += 1
+		if beat=="chase" and marge.position.z>Seam.boundary()+90.: world.stop.say("rook_109"))
 	pickers.alert.connect(func(text: String): hud.hint(text,2.4))
 	pickers.rammed.connect(_on_rammed)
 	pickers.wrecked.connect(_on_wrecked)
@@ -170,7 +175,7 @@ func turn_key() -> void:
 func _begin_road() -> void:
 	if not cold_start: _echo(SB1)
 	if not cold_start: hud.say("DOT", "June left that tape under your seat. She made me promise to leave it there.")
-	hud.objective("Drive Route Nine to the Ribs")
+	hud.objective("Follow Route Nine to the Last Stop" if marge.position.z>3200. else "Drive Route Nine to the Ribs")
 	beat = "route"
 	player.interactables.append(BUNK)
 
@@ -286,7 +291,12 @@ func _start_chase() -> void:
 	beat = "chase"
 	_remove("bunk")
 	checkpoint_z = marge.position.z + 30.0
-	pickers.spawn_wave(pickers.SLOTS.size(), 72.0)
+	pickers.lead_wave(72.)
+	facts.rook = "pursuit"
+	_flags.erase("rook_intro")
+	_flags.erase("rook_tape")
+	_flags.erase("rook_order")
+	_flags.erase("rook_warning")
 	hud.interrupt()
 	if player.mode == PlayerScript.Mode.SEAT:
 		hud.warn("Pickers! Give me the wheel. Take the ladder!")
@@ -300,6 +310,24 @@ func _start_chase() -> void:
 
 func _chase(delta: float) -> void:
 	var z := marge.position.z
+	var remaining := z-Seam.boundary()
+	if remaining<114. and not _flags.has("rook_warning"):
+		_flags.rook_warning = true
+		hud.say("ROOK", "That's enough! Everybody back! I'm not losing anyone else to that line.")
+	elif not hud.talking() and remaining>150.:
+		if not _flags.has("rook_intro"):
+			_flags.rook_intro = true
+			world.stop.say("rook_101")
+			world.stop.say("dot_102")
+		elif z< -162. and not _flags.has("rook_tape"):
+			_flags.rook_tape = true
+			if facts.get("phone")=="answered": world.stop.say("rook_106")
+			world.stop.say("rook_103")
+		elif z< -412. and not _flags.has("rook_order"):
+			_flags.rook_order = true
+			world.stop.say("rook_104")
+			pickers.attack_kind = 1
+			pickers._ram_timer = 2.7
 	interference = smoothstep(-58.,0.,Seam.d(marge.position.x,z))
 	if interference > 0.:
 		var blink := sin(z*1.1)>.69 and not player.reduce_shake
@@ -750,6 +778,9 @@ func _ending() -> void:
 	world.sound.stop_all()
 	var road: Array[String] = []
 	road.append({"blend": "You gave Wally Pruitt a can of blend.", "rosa": "You promised Wally you'd look out for Rosa.", "luck": "You wished Wally luck.", "passed": "You drove past the ice-cream van."}[facts["wally"]])
+	if facts.has("phone"):
+		road.append({"answered":"You took the call at the Last Stop.","ignored":"You left the phone ringing.","passed":"You passed the Last Stop."}[facts.phone])
+	if facts.has("rook"): road.append("Rook fled with his radio still on." if facts.rook=="fled" else "Rook stopped at the pink line.")
 	var wrecked := int(facts["wrecked"])
 	road.append("You didn't wreck a single Picker buggy." if wrecked == 0 else ("You wrecked one Picker buggy." if wrecked == 1 else "You wrecked %d Picker buggies." % wrecked))
 	road.append("Old Marge made it with her hull at %d%%." % int(marge.hull))
@@ -804,7 +835,8 @@ func _on_hull(hull: float) -> void:
 	marge.hull = 70.0
 	marge.hull_changed.emit(marge.hull)
 	if beat == "chase":
-		pickers.spawn_wave(pickers.SLOTS.size(), 80.0)
+		pickers.lead_wave(80.)
+		facts.rook = "pursuit"
 		interference = 0.
 		_flags.erase("static")
 		_flags.erase("reinforcements")

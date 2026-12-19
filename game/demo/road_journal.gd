@@ -51,7 +51,7 @@ func _draw() -> void:
 		draw_line(pt,pt+Vector2(29,-6),Color("bf5860"),8.)
 	draw_polyline(road,Ink,14.,true)
 	draw_polyline(road,Color("d4984a"),6.,true)
-	for data in [[0,"SAL'S YARD"],[2,"WALLY"],[3,"THE RIBS"],[5,"THE SEAM"],[7,"FROSTWOOD"]]:
+	for data in [[0,"SAL'S YARD"],[1,"LAST STOP"],[2,"WALLY"],[3,"THE RIBS"],[5,"THE SEAM"],[7,"FROSTWOOD"]]:
 		var at := road[data[0]]
 		draw_circle(at,14.,Ink)
 		draw_circle(at,8.,Rust if data[0]==7 else Paper)
@@ -61,7 +61,7 @@ func _draw() -> void:
 	var y := 232
 	for note in notes:
 		label_at(984,y,note,22)
-		y+=43
+		y+=mini(43,360/maxi(1,notes.size()-1))
 	draw_rect(Rect2(976,619,741,209),Ink)
 	label_at(1002,666,"LAST SIGNAL     /     UNKNOWN ORIGIN",22,Color("efa569"))
 	label_at(1000,732,"FORTY-FIRST SUMMER",42,Paper,Title)

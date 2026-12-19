@@ -415,5 +415,42 @@ func run() -> void:
 	wake._physics_process(.016)
 	check(wake.written==old_marks+2,"Checkpoint jumps do not draw long tracks")
 	check(wake.tracks.instance_count==216,"Tire track memory is bounded")
+	var station = game.stop
+	truck.place_on_road(3200.)
+	p.frozen = false
+	p.step_outside()
+	d.beat = "route"
+	hud.clear_lines()
+	p._place(station.to_global(Vector3(0,0,2.)))
+	station._inside(.02)
+	check(station.ringing and hud.current_who=="WEATHER","Entering the diner starts the forecast and ring")
+	p._place(station.to_global(Vector3(0,0,8.)))
+	station._inside(.02)
+	check(d.facts.phone=="ignored" and not station.ringing,"Walking away ends the ring without answering")
+	truck.fuel = 40.
+	station._use("fuel_can")
+	station._use("fuel_can")
+	check(truck.fuel==70. and not station.model.can.visible,"Station fuel can only be collected once")
+	hud.clear_lines()
+	p.sit()
+	pack.clear()
+	truck.place_on_road(0.)
+	d._start_chase()
+	check(pack.alive()==5 and pack.buggies[2].get("rook",false),"Rook leads a five-car wave")
+	var chief = pack.buggies[2]
+	var loot = game.run.scrap
+	var before_kills = d.facts.wrecked
+	for i in 4: pack.harpoon_hit(chief.pos+Vector3.UP*.92)
+	check(chief.state=="escape" and d.facts.rook=="fled" and pack.alive()==4,"Four hits make Rook break away")
+	check(game.run.scrap==loot+1 and d.facts.wrecked==before_kills,"Rook drops salvage without a false wreck")
+	pack.reinforce(2.)
+	check(pack.alive()==5,"A fleeing captain releases his slot")
+	hud.clear_lines()
+	d.facts.phone="answered"
+	d._flags.rook_intro=true
+	truck.place_on_road(-180.)
+	d._chase(.02)
+	check(hud.current_who=="ROOK" and hud._line_text.text.contains("phone"),"Rook remembers the call")
+	check(hud.voice_misses==0,"Station and captain voice takes resolve")
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))
