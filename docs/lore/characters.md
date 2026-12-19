@@ -4,7 +4,7 @@
 
 This is the character bible the plan asks for before any dialogue (plan §5.7). Each main character has a want (what they chase), a need (what they actually have to learn), a flaw, a secret, sample lines, arc beats by release, what happens to them in each ending, and things they'd never do. Every sample line is a draft for you to edit.
 
-Ages are at the start of the game, in the fortieth summer.
+Ages are at the start of the game, in the fortieth summer. The travellers you meet on the road (Wally, Cleo, the Loose Threads, Otis, Dr Paley, Ruby and Teo) are in [road.md](road.md).
 
 ---
 

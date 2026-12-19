@@ -1,10 +1,12 @@
 # Patchwork Road: Lore Bible
 
-*Draft 1 · 19 Dec 2026 · drafted by Claude for the owners to edit and approve*
+*Draft 2 · 19 Dec 2026 · drafted by Claude for the owners to edit and approve*
 
 > **Status: draft.** Nothing here is canon until you approve it. Every line players will read (dialogue, Echoes, signs, store text) still goes through you first (plan §8.7).
 >
 > **This folder is the source of truth for story and world.** Where it disagrees with the game plan's §2.1 or §5, this folder wins; §5 is now a summary that points here.
+>
+> **How it should feel:** Road 96 vibes, your call. The story is told through people on the road: strangers you pick up, travellers whose stories cross yours, the crew aboard. The truth behind the Shuffle stays, as the backdrop. [road.md](road.md) sets out how.
 >
 > **Spoilers: all of them.** The repo is public, so anyone can read this. Marketing keeps to the spoiler rules at the bottom.
 
@@ -16,6 +18,7 @@
 | [patches.md](patches.md) | Every Patch: where it came from, its look and sky, places, people, threats, secrets |
 | [factions.md](factions.md) | Who's who on the Road: Haulers, the Authority, the Pickers and the rest, plus the Hauler's Code |
 | [characters.md](characters.md) | The character bible: Old Marge, you, June, the crew, the antagonists, the supporting cast |
+| [road.md](road.md) | Who you meet: the six travellers of the road cast, passengers in the cab, tapes and music, and the Road Deck that deals encounters |
 | [story.md](story.md) | The plot: every act, June's Echoes Patch by Patch, the Early Access finale, the endings, side stories, story facts |
 | [voice.md](voice.md) | How to write it: tone, how each character talks, words we use and never use, radio, signs, Echoes |
 
@@ -70,7 +73,7 @@ The hook scene and the store images came first; the lore was built to explain th
 
 These shape everything else. Each has a recommendation; tell me which to change.
 
-1. **The core truth:** the Shuffle was a rescue. The Patches are lifeboats cut from dying worlds, and June helped make it happen. *Recommended:* it turns a disaster setting into a mystery with a moral question, and it makes "every Patch looks different" part of the story.
+1. ~~**The core truth**~~ **Answered (19 Dec):** "kind of, Road 96 vibes". The rescue truth stays, as the backdrop; people on the road carry the story ([road.md](road.md)). If you'd rather drop the truth entirely and leave the Shuffle unexplained, say so.
 2. **June's fate:** in the best ending (Mend), June doesn't come home; she holds the old stitches while the new ones take. The ending where she does come home is Thimble's, which cuts Patches loose. *Recommended:* it makes the choice cost something. The alternative is a Mend where she survives.
 3. **The protagonist:** customisable (name, look, pronouns), born on the patchwork, with one of three backgrounds: Deck kid, Picker runaway or Road-born. *Recommended,* and it settles plan §15 item 6.
 4. **Tone:** warm, dry humour in a world with teeth (see [voice.md](voice.md)). *Recommended,* and it settles plan §15 item 7. If you want Borderlands-level irreverence instead, voice.md is the one place to change it.
@@ -85,14 +88,14 @@ These shape everything else. Each has a recommendation; tell me which to change.
 - *Keep her moving.*
 - *Cross on the pink.*
 
-### Steam short description (draft, 291 of 300 characters)
+### Steam short description (draft, 282 of 300 characters)
 
-> Forty years after the world was Shuffled into Patches, live aboard Old Marge, a battered truck you grow into a rolling home, and drive a continent where every border changes the sky, the rules and the art. Outrun raiders, keep the lights on, and follow your lost mentor's voice on the radio.
+> Forty years after the world was Shuffled into Patches, live aboard Old Marge, a battered truck you grow into a rolling home. Every border changes the sky, the rules and the art. Pick up strangers, outrun raiders, keep the lights on, and follow your lost mentor's voice on the radio.
 
 ### What marketing may and may not reveal
 
 | Level | What | Where it can go |
 |---|---|---|
-| **Open** | The Shuffle, Patches and Seams; Old Marge and her crew by name and role; June's voice on the radio; the Pickers; the Stilts; the Authority hunting Marge; Port Nowhere; the art changing at the Seams | Anywhere: store page, trailers, posts, press |
+| **Open** | The Shuffle, Patches and Seams; Old Marge and her crew by name and role; the travellers you meet and their first encounters; June's voice on the radio; the Pickers; the Stilts; the Authority hunting Marge; Port Nowhere; the art changing at the Seams | Anywhere: store page, trailers, posts, press |
 | **Tease** | The Echoes come from different times; the Upwardists, the Cul-de-Sac, the Hauler's Code; "nobody knows who did the Shuffle" | Devlogs and Discord, as questions, never answers |
 | **Never** | Other worlds and the rescue; the Loom and the Bobbin; June's past; Wren's origin; Hal and Thimble; June inside the Loom; the endings | Nowhere in marketing, even though this repo is public |

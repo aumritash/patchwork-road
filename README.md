@@ -21,10 +21,11 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 | Camera | **First person**, so the player can do things inside the truck. The only outside camera is photo mode |
 | The rig | Old Marge is a big cab-over expedition truck the crew lives on. Modules, decks and trailers make her bigger at each tier |
 | Tone of the world | Dangerous: raiders, creatures, storms. Every marketing frame shows a sign of threat |
+| How the story feels | **Road 96 vibes:** told through people on the road (strangers, recurring travellers, passengers in the cab). The truth behind the Shuffle stays, as the backdrop ([docs/lore/road.md](docs/lore/road.md)) |
 | AI use | Claude drafts the words players read (dialogue, store text, devlogs); the owners edit and approve every line; the Steam page discloses it (plan §8.7) |
 | Repo | **Public**, and stays public. Pushes go straight to `main`, no pull requests |
 
-**Still open** (the list is in plan §15): the lore bible's five big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
+**Still open** (the list is in plan §15): the lore bible's remaining big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
 
 **What exists:** one in-engine marketing scene; the logo and the full set of Steam store and library images, rendered from that scene (approved as temporary placeholders); a drafted lore bible; and tools that render stills, clips and those images without a screen. There is no playable game yet: driving and first-person walking are scripted camera paths, not controllers.
 
@@ -197,7 +198,7 @@ To inspect values such as positions or sizes, write a throwaway script that `ext
 
 From the sprint, in order (details in [MARKETING_SPRINT.md](docs/MARKETING_SPRINT.md)):
 
-1. The owners review the lore bible's five big calls.
+1. The owners review the lore bible's remaining big calls.
 2. The 20–30 s teaser and the GIFs.
 3. Drafts of the Steam page text and the Early Access answers, built from the pitch and spoiler rules in `docs/lore/README.md`.
 4. The landing page and press kit, on GitHub Pages.

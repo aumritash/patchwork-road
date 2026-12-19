@@ -14,6 +14,8 @@ Recommended in plan §15 item 7, and still yours to confirm. If you want louder,
 - **Nobody is evil for fun.** The Authority, the Pickers and the Upwardists all have a case. Write each one so a player could agree with it.
 - **Sincerity is allowed.** One plain, honest line lands harder than three clever ones. Use it at the turning points.
 - **Short.** People on the Road talk like they're paying for the radio time.
+- **Road 96 vibes** (your call): bittersweet and human. A stranger should feel like a person within a minute and stay with you after they've gone. Let small moments breathe: a song, a meal, someone asleep against the window.
+- **Big things at human size.** Politics is a checkpoint and a frightened clerk; the end of worlds is an old man looking for his wife. Never a speech.
 
 ## Words
 
@@ -102,6 +104,16 @@ Hand-painted by Haulers, in capitals, as short as possible, warning first.
 - *WELCOME TO LARKSPUR CLOSE · PLEASE DON'T FEED THE LAWN*
 
 June's sign is a small painted bird in the corner of a billboard: a cache nearby.
+
+## Writing a road encounter
+
+- **One minute to make them real:** a want, a contradiction and a detail nobody else has (Wally's jingle, Cleo's coat turned inside out).
+- **Ten to twenty minutes long,** and over before the player is ready.
+- **One choice that matters,** with no right answer, and no meter showing which one was "good".
+- **Something to do while they talk:** drive, play cards, cook, fix, tune the radio. Never a static talking head.
+- **The crew reacts,** during and after. Dot has opinions; Wren asks the question the player is thinking.
+- **Record the outcome** as a story fact, so someone mentions it later.
+- **Travellers never explain the plot.** They live in the world the plot made.
 
 ## Crew barks
 

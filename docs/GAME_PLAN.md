@@ -1,6 +1,6 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.11 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.12 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
 > **How to read this:** everything here is a proposal. Items marked **[Decision]** need your call before production starts; they are collected in §15. Story names, characters and places are placeholders you can rewrite.
 >
@@ -23,6 +23,8 @@
 > **What changed in v0.10:** you chose to have Claude draft the words players read (dialogue, quest text, the store page, devlogs), with you two editing and approving every line. The Steam page discloses this. There are still no AI-generated images, voices or music. §8.7 has draft wording for Steam's disclosure and a short public answer.
 >
 > **What changed in v0.11:** the lore bible is drafted in [docs/lore/](lore/README.md): how the world works, every Patch, the factions, a character bible, the full plot with June's Echoes Patch by Patch, the Early Access finale, the endings, and a writing guide. It is now the source of truth for story; §5 is a summary of it. It adds the Hauler's Code, Lampjaws in Sporefall, and Wren stowing away at the end of Act I (§5.3). The logo and Steam images are approved as temporary placeholders until the lore settles.
+>
+> **What changed in v0.12:** you want Road 96 vibes. The story is now told people-first: strangers on the road, six recurring travellers whose stories cross yours and each other's, passengers in the cab, tapes for Marge's radio, and encounters dealt from a per-Patch Road Deck ([docs/lore/road.md](lore/road.md)). The truth behind the Shuffle stays, as the backdrop (§3.4, §5.2, §5.7, §13).
 
 ---
 
@@ -96,7 +98,7 @@ The full lore, from the laws of the world to every Echo, is in [docs/lore/](lore
 | Pacific Drive (2024) | First-person survival built around upgrading one car; **our closest comparable** | One persistent open continent instead of run-based zones; a big truck you walk around inside while it drives; a crew living aboard; a bright comic tone |
 | Borderlands series | Cel-shaded comic look, colourful characters | Survival road trip, not a looter-shooter; a different ink style per region |
 | Sable, Caravan SandWitch | Stylised exploration by vehicle | Survival stakes, threats, deep vehicle progression |
-| Road 96 | Road-trip story with memorable characters | Persistent crew, open world, survival |
+| Road 96 | A road trip told through strangers whose stories cross yours; **our model for how the story feels** (your call, v0.12) | One persistent world, crew and truck instead of short trips; survival and threats; our own world, cast and plot |
 | Outer Wilds | A mystery solved by knowledge, in any order | Applied to a driving survival game |
 | Sea of Thieves | Friends crewing one vehicle, walking around it in first person while it moves | A road rig instead of a ship; story-led; our co-op roles (driver, gunner, navigator, mechanic) |
 | The Long Drive, Jalopy, My Summer Car, Mon Bazou | The first-person car-maintenance road-trip audience | More story, spectacle and direction; a crew; threats |
@@ -185,7 +187,8 @@ Survival should create decisions on the road, not chores. No meter that needs fe
 
 - Day/night and weather per Patch.
 - **Seamstorms:** roaming storms along borders that **reshuffle small chunks of map** (swapping between pre-built variants), close roads and drop rare salvage. They keep return trips fresh and give us "outrun the storm" trailer moments.
-- **Roadside events:** hitchhikers, broken-down travellers, traders, ambushes, wandering megafauna; a radio station per Patch.
+- **The Road Deck:** encounters dealt from a deck per Patch as you drive: the next chapter of a road-cast traveller's story, one-off vignettes with strangers, checkpoints, ambushes, broken-down rigs, Seamstorm drops. No two playthroughs meet people in the same order ([docs/lore/road.md](lore/road.md)).
+- **Passengers:** strangers ride in the cab or at the galley table while someone drives, and you talk, play cards, cook, tune the radio. A radio station per Patch, and tapes to find.
 
 ### 3.5 Threats and combat [Decision]
 
@@ -273,6 +276,7 @@ Screenshots and clips should never look like a pleasant drive. Each one carries 
 6. **A natural difficulty gradient.** Danger and rewards rise with distance from Port Nowhere. Main roads suggest a route; off-road is for the adventurous.
 7. **The crew as a soft compass.** Companions suggest where to go next ("Moses wants to see the Drowned Mile") for players who want direction, and are easy to ignore for those who don't.
 8. **Tested by machine.** Automated tests run every order of Patch completion against the story state to catch dead ends (§8.4).
+9. **Travellers, not quest-givers.** The road cast's stories advance wherever you meet them, in whatever Patch you're in, and cross each other ([docs/lore/road.md](lore/road.md)).
 
 ### 5.3 Acts
 
@@ -312,7 +316,7 @@ The Authority runs the only stable cities and wants to **Restitch** the world in
 ### 5.7 Making NPCs strong
 
 - **A character bible before any dialogue:** want, need, flaw, secret, voice sample, relationships, 3–5 arc beats, ending states, and things they would never do.
-- **Delivery channels:** campfire conversations (the main one), played as comic panels rendered in-engine (§6.5); driving banter triggered by the Patch, weather, events and other crew; Echoes on the radio; environmental storytelling; settlement quests.
+- **Delivery channels:** people on the road and passengers in the cab, the way Road 96 tells its story (the main one, v0.12); campfire conversations, played as comic panels rendered in-engine (§6.5); driving banter triggered by the Patch, weather, events and other crew; Echoes on the radio; environmental storytelling; settlement quests.
 - **Reactivity:** the crew remember your choices and comment on places, upgrades and each other. Trust shows through behaviour (who rides up front, who volunteers) more than through a visible meter.
 - **Tools:** dialogue lives in plain-text script files (for example the Dialogue Manager addon for Godot), so it is diffable and I can wire every line's conditions to story facts.
 - **Who writes:** I draft scenes and branches from the character bibles; you own each character's final voice and edit every line. Table-read the key scenes aloud, and get feedback on them from playtesters and writer friends.
@@ -635,7 +639,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 | 1.0 | The Selvage; Act III; three endings; T3 Landship |
 | After 1.0 | Rust Sea, Loosegrounds, convoy mode |
 
-**Cut from the Early Access launch in this order if needed:** cruise-control walking → fewer modules (down to ~15) → Sporefall (ship 2 Patches and move Wren's introduction to Frostwood).
+**Cut from the Early Access launch in this order if needed:** cruise-control walking → fewer modules (down to ~15) → road-cast stories (six down to four) → Sporefall (ship 2 Patches; Wren's Late Seam scenes move to update 2).
 
 **Fallback if the Phase 0 art gate fails:** retest with a simpler, bolder style (heavier outlines, fewer colours, no hatching). If that fails too, stop and rethink the concept before building further. It's far cheaper to learn that in month 6 than in month 30.
 
@@ -681,7 +685,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 9. **Publishing:** self-publish, or pitch publishers with the vertical slice? With no art budget, a publisher or fund is the most likely way to pay for art. You keep more control and revenue by self-publishing.
 10. ~~**AI stance**~~ **Answered:** Claude drafts the words players read; you edit and approve every line; the Steam page discloses it; no AI images, voices or music (§8.7).
 11. **Studio name (urgent):** the developer and publisher name shown on Steam.
-12. **Lore:** approve or change the five big calls in [docs/lore/README.md](lore/README.md): the core truth, June's fate, the protagonist, the tone, and the names.
+12. **Lore:** approve or change the big calls in [docs/lore/README.md](lore/README.md): June's fate, the protagonist, the tone, and the names. (The core truth is answered: it stays as the backdrop, with Road 96 vibes in front.)
 
 ---
 

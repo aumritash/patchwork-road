@@ -193,6 +193,17 @@ People count years in summers: "the fortieth summer". The Authority writes "AS 4
 - Each world came through at its own level: Sunbleach's world had highways, billboards and cruise liners; Frostwood's had valve radios and wood-gas trucks; Sporefall's had a suburb's worth of appliances. Origin's tech, brass and glass and thread, exists only inside the Authority.
 - The result is an analogue world: gauges, paper maps, cassettes, CB handsets, hand-painted signs. It's why Marge's cabin works as the game's interface (plan §3.2.1).
 
+### Papers and gates
+
+- Every burned Seam has an Authority gate, and a gate wants **white papers**: a travel pass from a Hem office, renewed every season, refused to anyone on the Authority's lists.
+- Haulers carry papers when they have to and hide passengers when they can. Moving people who can't get papers is the oldest unofficial job on the Road. It's against the law, and Haulers say rule 1 covers it: keep moving.
+- Checkpoints spread with the story clock: first on Route Nine, then at the tacks, then everywhere.
+
+### Music
+
+- Every world had its own music, and most of it is gone. What's left is on **tapes**: cassettes carried through on the Long Night, copied and recopied for forty years. A good tape is worth a tank of blend.
+- Bands like the Loose Threads (road.md) tour the Run collecting old songs before the last people who know them die, and Patchborn kids write new ones about Seams and storms.
+
 ### Radio
 
 - **Radio Nowhere**, from the *Endless Summer's* bridge: music from a dozen worlds, Hauler road reports, the Night Purser.
@@ -272,6 +283,8 @@ The **Run** is the Haulers' word for the stretch of the patchwork the Patchwork 
 | **Snarl, the** | The knot of storms closing the north road out of Frostwood |
 | **Stilt** | A ten-metre watcher of Frostwood's forests. Light holds it still |
 | **Summer** | A year. "The fortieth summer" |
-| **Tack** | A Hauler crossing built at a strong stitch: the Kettle, the Culvert, the Rootway |
+| **Tack** | A Hauler crossing built at a strong stitch: the Kettle, the Culvert, the Rootway. Also the Haulers' card game, *Tacks* |
+| **Tape** | A cassette of music from one of the old worlds. Marge's radio plays every one you find |
 | **Thread** | What the Loom spins to hold grains together |
+| **White papers** | An Authority travel pass, needed at every gate on a burned Seam |
 | **Whites** | Authority troopers, after their white coats |

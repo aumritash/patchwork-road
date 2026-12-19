@@ -8,6 +8,10 @@ You inherit a truck and a mystery. June's voice leads you across the Run, and pi
 
 **Theme:** home isn't where you came from. It's what you carry, and who you carry with you. Old Marge is a Patch of her own; the crew is a patchwork family; the world is a patchwork of refugees. The old generation wants its worlds back. The young generation has to decide what this one is.
 
+## How the story is told
+
+**People first.** About two thirds of the story is the road: strangers, the six travellers of the road cast, passengers in the cab, and the crew ([road.md](road.md)). About one third is June's Echoes and the mystery, which stays in the background and arrives in pieces. When the two meet, the people win: a reveal lands harder when it changes how you see someone you've driven with.
+
 ## How the mystery is built
 
 The plan's go-anywhere rules (plan §5.2) are built from these pieces:
@@ -31,7 +35,7 @@ About 2 to 3 hours. This is the Steam Next Fest demo and the start of Early Acce
 4. **The first Echo.** The engine turns over in second gear, the Needle twitches, and the radio plays June: *"Fortieth summer. Hey, Kid..."* She tells you to go to the Ribs.
 5. **The Authority's visit.** Next morning, Marshal Hal Vey and two Whites search the garage, polite and thorough. They look everywhere except the engine. Hal leaves his card. Thimble's voice is on the Steady Channel in the background, reading storm warnings.
 6. **Dot joins.** "Someone's got to keep June's truck alive. You'll strip her gears before the Ribs."
-7. **Route Nine.** The billboards, the warnings, Picker country. Fitz's road report on Radio Nowhere.
+7. **Route Nine.** The billboards, the warnings, Picker country. Fitz's road report on Radio Nowhere. And the first stranger: Wally Pruitt's ice-cream van, broken down in second gear with its jingle stuck on repeat (road.md). It's the demo's taste of the road cast: ten minutes, one ice cream, one choice.
 8. **The Ribs.** June's first cache (her sign, the little bird, on a billboard): a tuning crystal for the Echo radio, a photo of June and Lou in front of the hull, the second Echo. Then the Pickers come.
 9. **The chase.** Buggies and hook-men. You need to get to the roof to fight them off the ladder, so Dot has to take the wheel. *"I'm not driving. I'm steering."* She steers you to the Kettle, past the Horn Tree with her father's horn on it. This is the hook scene.
 10. **The crossing.** The art changes around you. The Pickers brake at the Seam. Third Echo, on the pink.
@@ -115,6 +119,7 @@ Each one sets a story fact the finale reads (see "Story facts" below).
    - **Hal hesitates** if his trust is high: he stalls the burn and gives you a window.
    - **Dot drives** Marge across the Kettle under fire, past the Horn Tree, and doesn't look away.
    - **Wren** jams the Burners' radio by tuning Marge to the Seam itself.
+   - **The road cast** (road.md): if Cleo's list went out on Radio Nowhere, the Shanties and Larkspur Close stand with you. If you helped Otis, Big Ugly breaks down across the Kettle road with the burner rig behind it. Dr Paley stays to treat the wounded, or leaves on orders. Ruby and Teo bring both families, if you got them to the Ribs.
 6. **The fight.** Whites board Marge at the crossing; you fight them in the cabin aisle while the burner rig lights the Seam.
 7. **The outcome:**
    - **Held:** the burn fails. The Authority pulls back. Port Nowhere is free, and Hal goes home to explain himself.
@@ -180,3 +185,10 @@ The story state system (plan §8.4) tracks facts, not quest steps. These are the
 | `hal_trust` | 0 to 3 | *Lights On*, *The Eleven*, Act I and finale choices | Finale: Hal hesitates; update 3: confession or betrayal |
 | `port_nowhere` | held, scarred, taken | The finale | Hub state from then on |
 | `corner_tags` | list | Each tag | Pinboard; early-truth dialogue |
+| `wally` | searching, rosa_remembers, rosa_content, wally_settled | Wally's story | Epilogue |
+| `finishing_list` | unknown, broadcast, to_hal, burned | Cleo's story | Finale support; `hal_trust` |
+| `loose_threads` | split, mags, pip, together | The band's story | Epilogue concert; tapes |
+| `otis_helped` | yes / no | Otis's story | Finale: the burner rig delayed |
+| `paley` | left, stayed | Dr Paley's story | Finale wounded; the Authority's standing in Port Nowhere |
+| `runaways` | hidden, home, at_the_ribs | Ruby and Teo's story | `picker_truce`; finale |
+| `road_deck` | per-encounter outcomes | Every encounter | Crew and traveller dialogue |
