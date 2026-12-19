@@ -707,7 +707,7 @@ static func _interior(st: SurfaceTool, glow: SurfaceTool) -> void:
 		MeshKit.cylinder(st, _at(u, 3.05, -0.85), 0.07, 0.09, 0.15, 8, [CHROME, PLATE, IRON][k])
 
 	# Rear-right: bunks, curtains half drawn.
-	for v in [FLOOR_V + 0.42, FLOOR_V + 1.45]:
+	for v in [FLOOR_V + 0.42, FLOOR_V + 1.63]:
 		_span(st, -4.75, -2.75, v - 0.1, v, 0.42, hw, WOOD)
 	for u in [-4.73, -2.77]:
 		MeshKit.beam(st, _p(u, FLOOR_V, 0.44), _p(u, top - 0.1, 0.44), 0.06, WOOD)

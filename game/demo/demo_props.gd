@@ -80,6 +80,17 @@ static func wally_van(z: float) -> Node3D:
 	front.rotation.y = PI
 	front.position = Vector3(0,1.38,-3.249)
 	root.add_child(front)
+	var notice := Label3D.new()
+	notice.render_priority = 12
+	notice.text = "SEEN ROSA?"
+	notice.rotation = Vector3(-.054,PI*.5,0)
+	notice.position = Vector3(1.182,1.714,.102)
+	notice.font_size = 80
+	notice.pixel_size = .00076
+	notice.modulate = Color("481918")
+	notice.outline_size = 0
+	notice.double_sided = false
+	root.add_child(notice)
 	var wally := Actor.new("WALLY","stand")
 	wally.name = "Wally"
 	wally.rotation.y = -PI*.5

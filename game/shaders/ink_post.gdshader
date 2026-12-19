@@ -89,7 +89,7 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 		vec2 p = cam.xz + dir.xz * (900.0 / dir.y);
 		float n = fbm(p * 0.0011 + vec2(0.0, 3.0));
 		float fade = smoothstep(0.015, 0.12, dir.y);
-		float th = mix(0.421, 0.47, t);
+		float th = mix(0.39, 0.47, t);
 		float cloud = smoothstep(th - 0.067, th + 0.104, n) * fade;
 		float belly = smoothstep(th, th + 0.22, n) * cloud;
 		vec3 cloud_col = mix(vec3(0.74, 0.575, 0.423), vec3(0.7, 0.74, 0.82), t);
@@ -141,6 +141,17 @@ void fragment() {
 	float dark_a = clamp((0.4 - lum) / 0.28, 0.0, 1.0);
 	float dots = 1.0 - smoothstep(sqrt(dark_a) * 0.5 - 0.06, sqrt(dark_a) * 0.5 + 0.06, length(cell));
 	a = mix(a, shade_a, dots * mix(0.06, 0.19, smoothstep(1.0, 12.0, dist)) * float(!is_sky));
+
+	// Broad shadows and low sheets of blowing dust move across the dry lake.
+	if (!is_sky && t < 1.0 && dist > 3.0) {
+		vec2 wind = vec2(TIME * 1.85, TIME * .24);
+		float shadow = smoothstep(.32,.72,seam_noise((wp.xz-wind)*.024));
+		float outside = smoothstep(3.,10.,dist)*(1.0-home);
+		a *= mix(vec3(1.),vec3(.70,.76,.83),outside*shadow);
+		float veil = seam_noise((wp.xz-wind*2.)*vec2(.071,.21));
+		float low = 1.0-smoothstep(.1,2.3,wp.y);
+		a = mix(a,vec3(.77,.51,.32),outside*low*smoothstep(.43,.82,veil)*.29);
+	}
 
 	// Frostwood: paper white, cool washed-out colour, blue-pencil hatching.
 	vec3 cool = mix(vec3(lum), col, 0.72) * vec3(0.92, 0.98, 1.07);

@@ -79,12 +79,12 @@ func setup(w: Node3D, van: Node3D) -> void:
 	_wren = Props.wren()
 	_wren.visible = false
 	marge.body.add_child(_wren)
-	curtain.position = Vector3(.38,2.39,4.48)
+	curtain.position = Vector3(.38,2.48,4.48)
 	marge.body.add_child(curtain)
 	for i in 16:
 		var fold := MeshInstance3D.new()
 		fold.mesh = BoxMesh.new()
-		fold.mesh.size = Vector3(.035,.86,.116)
+		fold.mesh.size = Vector3(.035,1.04,.116)
 		fold.position = Vector3(.026*(i%2),0,-.054-.106*i)
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color("853942") if i%2 else Color("af4d46")

@@ -53,4 +53,26 @@ static func build() -> MeshInstance3D:
 		pump.rotation.y = float(site[0])*.014
 		node.add_child(pump)
 		Solids.add(p.x,p.z,1.18)
+	# Face the tank toward drivers rounding the first bend.
+	var tower := preload("res://assets/models/water_tower.glb").instantiate() as Node3D
+	var base := Route.point(597.0) - Route.right(597.0)*12.0
+	base.y = Ground.height(base.x,base.z)
+	tower.position = base
+	tower.rotation.y = .43
+	node.add_child(tower)
+	for line in [["WATER   09",9.71,2.59,.56],["HIGH WATER    /    SUMMER 9",5.89,2.11,.226],["PUMP DRY",3.33,2.32,.65]]:
+		var paint := Label3D.new()
+		paint.render_priority = 12
+		paint.text = line[0]
+		paint.font_size = 96
+		paint.pixel_size = float(line[3])/96.0
+		paint.outline_size = 0
+		paint.modulate = Color("efdaa5")
+		paint.position = Vector3(0,line[1],line[2])
+		paint.double_sided = false
+		tower.add_child(paint)
+	for x in [-2.0,0.0,2.0]:
+		for z in [-2.0,0.0,2.0]:
+			var pos := tower.transform*Vector3(x,0,z)
+			Solids.add(pos.x,pos.z,1.15)
 	return node

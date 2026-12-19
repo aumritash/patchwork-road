@@ -22,6 +22,13 @@ func run() -> void:
 	await process_frame
 	check(hud._card.visible and not hud._prompt.visible, "Title is clear of interaction prompts")
 	check((game.dust.layers & game.rear.cull_mask) == 0, "Mirror excludes Marge's dust")
+	# Fixed trim must leave the reveal clear when the animated curtain opens.
+	var opening := AABB(Vector3(.35,2.07,3.22), Vector3(.16,.69,.74))
+	var clear_bunk := true
+	for part in game.keepsakes.get_children():
+		if part is MeshInstance3D and part.mesh is BoxMesh and opening.intersects(part.transform * part.get_aabb()):
+			clear_bunk = false
+	check(clear_bunk, "Fixed cabin panels leave Wren's bunk opening clear")
 	await create_timer(3.7).timeout
 	p.interacted.emit("leave_seat")
 	p.interacted.emit("door_out")

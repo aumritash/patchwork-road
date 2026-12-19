@@ -138,7 +138,7 @@ func _fittings() -> void:
 	_plate("EXIT", Vector3(-.05,3.55,4.47),PI,.78,green)
 	_plate("ROOF",Vector3(-.75,3.46,.32),PI,.54,navy)
 	_plate("ROOF",Vector3(-.75,3.46,.45),0,.54,navy)
-	_plate("BUNKS",Vector3(.76,2.83,2.69),PI,.63,navy)
+	_plate("BUNKS",Vector3(.76,3.01,2.69),PI,.63,navy)
 	_plate("FUSES",Vector3(.60,2.33,.174),PI,.43,red)
 	_plate("RADIO",Vector3(-.84,3.16,-2.06),0,.63,green)
 	_plate("CAB",Vector3(-.06,3.56,-2.48),0,.74,green)
@@ -150,9 +150,6 @@ func _fittings() -> void:
 	for k in 7:
 		_box(self,Vector3(-.75,1.70+k*.37,.38),Vector3(.36,.042,.055),gold)
 	_box(self,Vector3(.276,2.48,4.53),Vector3(.055,.39,.065),gold)
-	for i in 4:
-		_box(self,Vector3(.445,2.37,3.1+i*.26),Vector3(.025,.73,.245),Color("285584") if i%2==0 else Color("376fa2"))
-	_box(self,Vector3(.42,2.38,3.54),Vector3(.04,.23,.045),gold)
 	# Red toolbox has a grip, hinges and a fuse diagram on the cover.
 	for x in [.45,.79]:
 		_box(self,Vector3(x,2.485,.50),Vector3(.035,.12,.035),gold)

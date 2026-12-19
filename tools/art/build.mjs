@@ -1,4 +1,4 @@
-﻿// Run node tools/art/build.mjs from the project root. Metres, Y up, forward -Z.
+// Run node tools/art/build.mjs from the project root. Metres, Y up, forward -Z.
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -233,6 +233,20 @@ repeat(8,i=>plate(black,[1.174,1.61+i*.08,-1.11],[.053,.042,.55]))
 oval(0xbd6454,[0,4.31,1.3],[.624,.565,.625])
 repeat(9,(i,a)=>oval(0xc16a5c,[.5*C(a),4.212,1.3+.5*S(a)],[.185,.15,.185]))
 repeat(9,i=>rim(0x9b5d32,[0,3.05+i*.13,1.3],.18+i*.042,.02,[H,0,0]))
+// Wally's handmade notice pinned inside the serving hatch.
+group([1.15,1.93,.09],[0,H,-.054],()=>{
+ plate(0xd8b980,[0,0,0],[.494,.594,.018],.007)
+ plate(0x694434,[0,.028,.013],[.388,.308,.008])
+ oval(0x302124,[0,.045,.028],[.111,.134,.013])
+ oval(0xd69667,[0,.036,.042],[.073,.093,.011])
+ oval(0x302124,[-.038,.111,.056],[.081,.032,.006],[0,0,.54])
+ oval(red,[0,-.106,.042],[.145,.051,.009])
+ for(const s of sides){
+  oval(black,[s*.031,.048,.054],[.012,.006,.003])
+  plate(0xb09261,[s*.184,.267,.023],[.143,.044,.007],0,[0,0,s*-.68])
+ }
+ pipe(red,[[-.024,.006,.055],[0,-.004,.055],[.024,.006,.055]],.004)
+})
 await save('concession')
 // Sculpt a continuous face surface with a tapered jaw, recessed temples and cheek planes.
 function loft(c,rows,f){
@@ -290,6 +304,27 @@ for(const who of ['wally','wren','dot']){
    disc(oil,.071*s,.224,-.133,.054,-.012)
    oval(edge,[.071*s-.014,.245,-.147],[.024,.004,.003],[0,0,.35])
   }
+ }
+// Repaired eyewear and small asymmetries carry through facial animation.
+ if(w){
+  for(const s of sides){
+   rim(steel,[s*.057,.119,-.16],.046,.0038)
+   pipe(steel,[[s*.102,.124,-.16],[s*.134,.128,-.086],[s*.14,.131,.012]],.0035)
+   for(let i=0;i<3;i++)pipe(0x914b32,[[s*.084,.116,-.119],[s*.103,.113+i*.006,-.097],[s*.114,.111+i*.009,-.075]],.0016)
+  }
+  rod(brass,[-.013,.127,-.168],[.013,.127,-.168],.004)
+  repeat(3,i=>rim(0xaca080,[.136,.129,-.067+i*.008],.006,.003))
+ }else if(kid){
+  for(const s of sides)repeat(8,i=>{
+   const x=.033+.008*i
+   oval(0x99462f,[s*x,.087+.006*S(i*4+s),-.015-.129*Math.sqrt(1-(x/.128)**2)-.012*Math.exp(-(((x-.068)/.033)**2))],[.0026,.002,.0027])
+  })
+  repeat(4,i=>plate(0xc7ad79,[-.103+i*.013,.287+i*.005,0],[.012,.04,.039],.003,[0,0,.45]))
+  pipe(oil,[[.175,.08,0],[.161,.01,-.02],[.131,-.041,.016],[.077,-.048,.056]],.004)
+ }else{
+  rim(brass,[.14,.044,-.008],.022,.004)
+  pipe(0x643123,[[-.086,.093,-.123],[-.068,.077,-.135],[-.061,.056,-.126]],.0028)
+  repeat(4,i=>rod(bone,[-.092+.007*i,.09-.009*i,-.127-i*.002],[-.08+.007*i,.096-.009*i,-.131-i*.002],.0014))
  }
  await save(who+'_head')
  for(const s of sides){
@@ -360,11 +395,11 @@ for(const s of sides){
  plate(0x684733,[s*.55,2.62,-2.97],[.38,.19,.186],.052)
  if(s>0)for(const z of [2.79,4.691]){
   rod(steel,[s*.413,1.42,z],[s*.413,3.94,z],.036)
-  for(const y of [1.79,2.81])rod(brass,[s*.413,y,z],[s*.413,y+.052,z],.045)
+  for(const y of [1.79,2.99])rod(brass,[s*.413,y,z],[s*.413,y+.052,z],.045)
 
  }
 }
-for(const y of [1.82,2.85]){
+for(const y of [1.82,3.03]){
  const c=y<2?0xad6a2c:0x486355
  plate(0x626b68,[.835,y+.067,3.75],[.792,.146,1.902],.067)
  plate(cream,[.838,y+.188,4.451],[.65,.176,.403],.08)
@@ -424,3 +459,54 @@ group([-.55,2.42,-3.78],[-.64,0,0],()=>{
  }
 })
 await save('gloves')
+
+// The municipal tank has been dry for years. Local +Z faces approaching traffic.
+const salt=0xaca080, patina=0x38615c, oxide=0x773622
+for(const s of sides)for(const t of sides){
+ rod(steel,[s*2.21,-1.8,t*2.21],[s*1.68,7.6,t*1.68],.14,.105,8)
+ plate(oxide,[s*2.1,.2,t*2.1],[.46,1.5,.46])
+ for(const y of [0,3.6]){
+  const a=2.11-y*.056,b=a-.2
+  rod(rust,[s*a,y,t*a],[-s*b,y+3.6,t*b],.055)
+  rod(steel,[s*a,y,t*a],[s*b,y+3.6,-t*b],.061)
+ }
+}
+for(const s of sides){
+ plate(oil,[0,7.3,s*1.74],[5.9,.32,.21])
+ plate(steel,[s*1.74,7.32,0],[.23,.32,5.9])
+ rod(steel,[2.75,-.4,s*.32],[2.75,8.4,s*.32],.047)
+}
+repeat(22,i=>rod(rust,[2.75,.18+i*.36,-.32],[2.75,.18+i*.36,.32],.03))
+rod(oxide,[0,6.42,0],[0,7.57,0],.55,2.5,32)
+rod(patina,[0,7.57,0],[0,11.48,0],2.5,2.5,32)
+rod(salt,[0,8.82,0],[0,10.67,0],2.51,2.51,32)
+rod(oxide,[0,11.48,0],[0,12.61,0],2.84,.23,32)
+for(const y of [7.53,7.82,8.8,10.68,11.46])rim(steel,[0,y,0],2.49,.064,[H,0,0])
+repeat(32,(i,a)=>group([2.5*S(a),0,2.5*C(a)],[0,a,0],()=>{
+ rod(steel,[0,11.49,.3],[0,12.59,-2.26],.03)
+ const l=.13+.75*S(i*7)**4
+ plate(i%3?oxide:rust,[0,10.67-l/2,.012],[.031,l,.025])
+ for(const y of [7.99,10.84,11.26])disc(steel,0,y,0,.045,.049,6)
+}))
+// Overflow, flanged valve and the chained distribution hatch.
+pipe(oil,[[0,6.6,0],[0,3.2,0],[0,1.1,.2],[0,1,2.4]],.21)
+disc(steel,0,1,2.33,.32,.14)
+rim(red,[0,1,2.6],.29,.036)
+repeat(5,(i,a)=>rod(red,[0,1,2.6],[.29*C(a),1+.29*S(a),2.6],.021))
+plate(patina,[0,9.71,2.49],[4.12,1.46,.16],.065)
+plate(black,[0,3.32,2.12],[4.76,1.48,.18])
+repeat(4,i=>plate(i%2?oxide:red,[0,2.8+i*.35,2.24],[4.7,.33,.08]))
+for(const s of sides){
+ plate(steel,[2.08*s,3.32,2.31],[.1,1.61,.1])
+ for(const y of [2.76,3.88])disc(edge,2.08*s,y,2.36,.041,.04,6)
+}
+plate(bone,[0,5.38,2.05],[4.22,.18,.16])
+plate(oil,[0,5.88,2.02],[3.85,.84,.13])
+for(const s of sides)rod(steel,[s*1.85,4.7,1.8],[s*1.85,6.65,2.03],.046)
+// Torn strips knotted to a bent aerial.
+rod(black,[0,12.4,0],[.44,15.2,0],.075,.036)
+for(let j=0;j<3;j++)repeat(8-j*2,i=>{
+ const point=k=>[.41+.46*k,15-j*.24-.14*k+.12*S(k*1.3),.37*S(k)]
+ rod(j===1?salt:red,point(i),point(i+1),.128-i*.013,.115-i*.013,4)
+})
+await save('water_tower')
