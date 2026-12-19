@@ -4,7 +4,7 @@
 
 **Rule for whoever is working:** update this file after every meaningful step (something built, tested, fixed or decided), and push it with that work. Keep "Status" and "Next steps" true. The README holds the project's settled decisions and conventions; this file holds the work in flight.
 
-*Last updated: 19 Dec 2026, by Codex. Check `git status -sb` and `git log -1` for branch state.*
+*Last updated: 19 Dec 2026, by Claude (merge of Codex's 0.5). Check `git status -sb` and `git log -1` for branch state.*
 
 ---
 
@@ -148,6 +148,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 
 ## 6. Log
 
+19 Dec 2026, merged by Claude. Codex's 0.5 branch (`kettle-run-v05`, b05e23c) merged into `main` with Claude's night-test change (the `night` plan now watches the Stilts from the roof). Checked in a Linux cloud container: both smoke tests, all 11 bot routes with 0 failures, and the exported Linux build plays the whole `story` route (95 MB, up from 31 MB with the audio). Pushes to `main` resume.
+
 19 Dec 2026, candidate 0.5. Integrated the playtest work with upstream 8a85071. Rebuilt three close-up actors, rewrote the two encounters and the Stilt warning, synchronized voice completion, added 46 destructible props and retained the upstream export workflow. See [V05.md](V05.md) for what changed and what remains unverified.
 
 
@@ -163,3 +165,4 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 | 19 Dec | Pickers, gun, night and director wired into `demo.gd`. New bot steps (wait for a beat or a place, walk to things, choose, track the nearest buggy with the gun, expect story facts) and plans `chase`, `rammed`, `night`, `story`. All pass headless (seconds each). Next: rendered captures of every beat |
 | 19 Dec | Pause menu and settings, procedural sound, the demo as main scene, export presets, CI bot plans and build artifacts. Stilts stop beside the truck. All bot plans pass headless; the exported Linux build passes `story` |
 | 19 Dec | Looked at rendered captures of every beat and fixed what was wrong: the fade hid the title and end cards; Wally had his back to you; the choices covered faces; Wren was out of sight if you were driving; "[E] Get up" sat mid-screen while driving; the end card said "0 buggies". CI's first build run passed: Windows and Linux artifacts. `docs/PLAYING_THE_DEMO.md` added for the owners |
+| 19 Dec | The owners said Codex has been working on the project separately, not committed yet. Pushes to `main` are on hold until that work is merged; this branch holds Claude's changes meanwhile. Night captures from the roof checked; the gun clip recorded with sound and the gun view's problems written down (step 9) |
