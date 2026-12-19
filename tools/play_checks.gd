@@ -154,5 +154,16 @@ func run() -> void:
 	truck.set_lights(false)
 	night._step(sentinel,.08)
 	check(sentinel.t>phase and not legs.shins[0].global_transform.is_equal_approx(pose),"Stilt resumes its stride in darkness")
+	# Verify that the actual shortwave interaction resolves voiced takes.
+	game.director.facts["relay_kit"] = "taken"
+	var seen := {}
+	for i in 3:
+		hud.clear_lines()
+		game.crew.scan_wait = 0.
+		p.interacted.emit("scan")
+		var take: String = hud.Cast.TAKES.get(hud._line_text.text,"")
+		if take.begins_with("fm_") and ResourceLoader.exists("res://assets/voices/"+take+".wav"):
+			seen[take] = true
+	check(seen.size()==3 and hud.voice_misses==0,"Three shortwave calls have distinct voiced takes")
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))

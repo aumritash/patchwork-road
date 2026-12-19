@@ -19,16 +19,25 @@ for(const file of ['director','demo']){
 const model=process.argv[2]==="--manifest" ? null : new KokoroTTS(
  await StyleTextToSpeech2Model.from_pretrained(process.argv[2],{dtype:'q8',device:'cpu',session_options:{intraOpNumThreads:2,interOpNumThreads:1}}),
  await AutoTokenizer.from_pretrained(process.argv[2]))
-const entries=[]
+// Keep hand-directed takes and their IDs when rebuilding the scratch cast.
+const prior=fs.readFileSync('assets/voices/cast.gd','utf8')
+const known=JSON.parse(prior.slice(prior.indexOf('{')))
+const entries=Object.entries(known)
 for(const [text,who] of lines){
  const falseEcho=text.startsWith("Kid? It's cold")
- const id=who.toLowerCase()+'_'+String(entries.length+1).padStart(2,'0')
+ const id=known[text]??who.toLowerCase()+'_'+String(entries.length+1).padStart(2,'0')
+ if(!known[text])entries.push([text,id])
+ if(!model)continue
+ if(known[text] && (who==='JUNE'||who==='TRANSMISSION')){
+  // Run radio.mjs for the directed takes.
+  continue
+ }
  const voice=falseEcho?cast.JUNE:cast[who]
  const urgent=/Pickers|ramming|Lights!|Get them|Both sides|Hold on|Floor it|More of|Nice shot|Got one|Scrap!/.test(text)
  const soft=/Rosa|I'm gone|Neither am I|knew I'd|year[.]|cold out|Fortieth|wife|Stay|Thanks|What's|turn around/.test(text)
  const speed=urgent?1.14:soft?.88:({JUNE:.95,DOT:1.035,WREN:1.07,WALLY:.94,TRANSMISSION:.92})[who]
  const spoken=text.replace("Don't turn around.","Don't ... turn around.").replace("I'm gone, and","I'm gone. And").replace('Rosa.', '... Rosa.').replace('Sporefall','Spore Fall').replace('Pruitt','Prewitt').replace('...Okay,','Okay...').replace('...She','She').replace('kettle. You', 'kettle... You')
- if(!model){entries.push([text,id]);continue}
+
  // Give hesitations real room and let the last consonant decay.
  const reflective=/Forty years|My wife|kept the van|I'm gone|Neither am I|You mean it|past the woods|wasn't turning|don't open|First town|on this road/.test(text)
  const alarm=/coming after|Brace yourself|Pickers!|Floor it|ramming|Hold on/.test(text)
@@ -62,6 +71,5 @@ for(const [text,who] of lines){
  clip.audio=pcm
  await clip.save(out+'/'+id+'.wav')
  console.log(id,pcm.length/24000,text)
- entries.push([text,id])
 }
 fs.writeFileSync(out+'/cast.gd','extends RefCounted\n\n# Scratch takes keyed by the displayed script. Replace individual files with approved performances.\nconst TAKES := '+JSON.stringify(Object.fromEntries(entries),null,'\t')+'\n')

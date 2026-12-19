@@ -370,7 +370,7 @@ func _next_line() -> void:
 	if who == "WALLY" and _line_text.text.begins_with("I'm Wally"): wally_known = true
 	_line_left = l["time"]
 	var take: String = Cast.TAKES.get(_line_text.text,"")
-	if l.get("caption",false):
+	if l.get("caption",false) and who != "TRANSMISSION" and take == "":
 		pass
 	elif take != "":
 		var file := "res://assets/voices/" + take + ".wav"
