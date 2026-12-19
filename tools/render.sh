@@ -19,7 +19,7 @@ GODOT="${GODOT:-godot}"
 RES="${RES:-1920x1080}"
 ENGINE_ARGS=()
 run() {
-	local cmd=("$GODOT" --path . --rendering-driver opengl3 --resolution "$RES" "${ENGINE_ARGS[@]}" -- "$@")
+	local cmd=("$GODOT" --path . res://game/scenes/hook_scene.tscn --rendering-driver opengl3 --resolution "$RES" "${ENGINE_ARGS[@]}" -- "$@")
 	if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
 		xvfb-run -a -s "-screen 0 ${RES}x24" "${cmd[@]}"
 	else

@@ -33,6 +33,8 @@ const PickerScript := preload("res://game/demo/pickers.gd")
 const HarpoonGun := preload("res://game/demo/harpoon_gun.gd")
 const NightScript := preload("res://game/demo/night.gd")
 const Director := preload("res://game/demo/director.gd")
+const PauseMenu := preload("res://game/demo/pause_menu.gd")
+const Sound := preload("res://game/demo/sound.gd")
 
 ## Where the demo starts: on Route Nine, well north of Port Nowhere.
 const START_Z := 700.0
@@ -55,6 +57,9 @@ var pickers: PickerScript
 var gun: HarpoonGun
 var night: NightScript
 var director: Director
+var menu: PauseMenu
+var sound: Sound
+var _bot := false
 
 var _ground_tile: StaticBody3D
 var _tile_center := Vector3(INF, 0.0, INF)
@@ -123,7 +128,6 @@ func _ready() -> void:
 	hud = HudScript.new()
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
-	hud.pause_toggled.connect(_on_pause)
 
 	pickers = PickerScript.new()
 	pickers.name = "Pickers"
@@ -155,6 +159,15 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bot="):
 			bot = a.get_slice("=", 1)
+	_bot = bot != ""
+	menu = PauseMenu.new()
+	menu.name = "PauseMenu"
+	menu.capture_mouse = not _bot
+	add_child(menu)
+	menu.toggled.connect(_on_pause)
+	menu.settings_changed.connect(_apply_settings)
+	menu.restart_requested.connect(_restart)
+	menu.load_settings()
 	if bot != "":
 		var b: Node = BotScript.new()
 		b.set("demo", self)
@@ -164,6 +177,17 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# After the bot, so a bot plan's first frame already sees the story set up.
 	director.setup(self)
+	sound = Sound.new()
+	sound.name = "Sound"
+	sound.marge = marge
+	sound.player = player
+	sound.hud = hud
+	sound.night = night
+	sound.pickers = pickers
+	sound.gun = gun
+	sound.director = director
+	add_child(sound)
+	sound.setup()
 	_controls_hint()
 
 
@@ -204,6 +228,8 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("lights"):
 		marge.set_lights(not marge.lights_on)
+	elif event.is_action_pressed("horn"):
+		sound.horn()
 	elif event.is_action_pressed("advance") and hud.talking():
 		hud.skip_line()
 	elif event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not _paused:
@@ -212,6 +238,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_pause(paused: bool) -> void:
 	_paused = paused
+
+
+func _apply_settings(s: Dictionary) -> void:
+	player.mouse_sensitivity = PauseMenu.mouse_to_radians(float(s["mouse"]))
+	player.base_fov = float(s["fov"])
+	player.invert_y = bool(s["invert_y"])
+	player.head_bob = bool(s["head_bob"])
+	var vol := float(s["volume"]) / 100.0
+	AudioServer.set_bus_mute(0, vol <= 0.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.001)))
+	if not _bot and DisplayServer.get_name() != "headless":
+		var full := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(s["fullscreen"]) else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != full:
+			DisplayServer.window_set_mode(full)
+
+
+func _restart() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 ## Things you can use. Positions are in Marge's frame for "rig" ones.

@@ -43,10 +43,10 @@ Legend: **written** = code exists · **checked** = passes the Godot type check �
 | Milestone | State |
 |---|---|
 | **M1. Drivable Old Marge** | Tested. The bot drove 100 m in 10 s, reached about 65 km/h on the road, steered along it and braked. The first-person cab view, speedometer and looking around all look right |
-| **M2. Walking inside the moving truck** | Tested. The `walk` bot plan passes with no failures: get up, walk the aisle to the back door, step out, climb back in, ladder to the roof, man the harpoon gun, leave it, climb down the hatch. Dot takes the wheel when you get up while she's moving. Fixes on the way: the aisle at x = −0.2, a narrower map table, longer reach for the turret (2.8) and the hatch (2.3), the gun-seat eye raised so the shield doesn't fill the view |
-| **M3. Threats** | Wired in and tested headless with bot plans. `chase`: Dot steers, you climb to June's gun, buggies get wrecked, the rest brake at the Seam. `rammed`: nobody shoots, they ram her (2 to 3 hits, 9 damage each). `night`: parked in the dark with the lights off, the Stilts walk in and strike (4 strikes); lights on, they freeze. Tuned: Stilts stride 5 m every 0.9 s so they can catch a slow truck; rams every 3.5 to 6.5 s. **Not yet looked at in rendered captures** |
-| **M4. Story, menus, sound** | The director is wired in. The `story` bot plan plays the whole demo headless with 0 failures: stop for Wally, walk round Marge to him, choose, back aboard, the chase on the gun, the crossing, lights on at night, Wren in the bunk, choose, the end card. Fixed: the ending no longer cuts Wren off (Dot pulls up and the end waits; Wren now gives herself up 120 m before the end). **Not yet looked at in rendered captures.** The menu is only a "PAUSED" card (Esc). No settings menu. No sound |
-| **M5. Builds, CI, docs** | Not started. The demo is not the main scene yet: pressing Play in Godot still opens the marketing scene |
+| **M2. Walking inside the moving truck** | Tested. The `walk` bot plan passes with no failures: get up, walk the aisle to the back door, step out, climb back in, ladder to the roof, man the harpoon gun, leave it, climb down the hatch. Dot takes the wheel when you get up while she's moving. Fixes on the way: the aisle at x = −0.2, a narrower map table, longer reach for the turret (2.8) and the hatch (2.3), the gun-seat eye raised to 1.8 m so you look over the shield |
+| **M3. Threats** | Wired in and tested headless with bot plans. `chase`: Dot steers, you climb to June's gun, buggies get wrecked, the rest brake at the Seam. `rammed`: nobody shoots, they ram her (2 to 3 hits, 9 damage each). `night`: parked in the dark with the lights off, the Stilts walk in and strike (4 strikes); lights on, they freeze. Tuned: Stilts stride 5 m every 0.9 s so they can catch a slow truck, and stop about 7.5 m from her and strike from there (reach 9), so they stand beside her, not over the cab; rams every 3.5 to 6.5 s. Rendered captures of the chase look right (the gun, the buggies behind, the pink, Frostwood). The night captures from the seat only showed the cab ceiling (the Stilts used to walk over the cab): **re-render `night` and look again** |
+| **M4. Story, menus, sound** | The director is wired in. The `story` bot plan plays the whole demo headless with 0 failures: stop for Wally, walk round Marge to him, choose, back aboard, the chase on the gun, the crossing, lights on at night, Wren in the bunk, choose, the end card. Fixed: the ending no longer cuts Wren off (Dot pulls up and the end waits; Wren now gives herself up 120 m before the end). **Pause menu** (`pause_menu.gd`, Esc or Start): carry on, restart, quit, and settings (mouse sensitivity, field of view, invert Y, head bob, volume, full screen) saved to `user://settings.cfg`; captured and looks right. **Sound** (`sound.gd`), all made in code: a diesel that follows speed and throttle, wind (loud on the roof), radio static under June's Echoes, the horn (H), harpoon, impacts, Stilt footsteps placed in the world, and Wally's jingle (an original tune) looping from his van. Levels checked offline (`out/sound/*.wav`), **not yet heard by a person**. The `story` captures are being rendered |
+| **M5. Builds, CI, docs** | The demo is the main scene (pressing Play opens it); `tools/render.sh` and CI name the marketing scene explicitly. `export_presets.cfg` has Windows and Linux (single file, x86_64). The exported Linux build plays the whole `story` plan with 0 failures. CI runs both scenes, every bot plan, then on `main` exports both builds and uploads them as workflow artifacts (kept 14 days). **First CI run of the builds job not yet checked** |
 
 The marketing scene still renders exactly as before (checked with `07_rig_portrait` after the refactor below).
 
@@ -71,6 +71,8 @@ All demo code is in `game/demo/`. It reuses the world builders in `game/world/` 
 | `night.gd` | Darkness by distance past the Seam (sun, ambient, the ink shader's Frostwood sky and paper colours), Marge's roof light, and the six Stilts that walk in when her lights are off and strike when they reach her |
 | `director.gd` | The story beats in section 1, the conversations with Wally and Wren, Dot's barks, checkpoints and the "MARGE IS DOWN" restart, the end card with your choices |
 | `demo_props.gd` | Wally's van and Wally, Wren standing and Wren at the radio, the Frostwood sign |
+| `pause_menu.gd` | The pause menu and settings; loads and saves `user://settings.cfg`. The scene applies settings when `settings_changed` fires |
+| `sound.gd` | Every sound, synthesised in code: the bed (engine, wind, radio static) into an AudioStreamGenerator, one-shots and Wally's jingle rendered to AudioStreamWAVs at startup |
 | `bot.gd` | Plays the demo by itself from a scripted plan and saves screenshots to `out/demo/`. Plans: `walk` (parked: get up, walk out, back in, ladder, roof, turret, hatch), `tour` (the same after a drive), `drive`, `chase` (`--start=300`), `rammed` (`--start=300`), `night` (`--start=-330`) and `story` (the whole demo with choices). Steps can wait for a beat or a place, walk to things, answer questions and check story facts; the list is at the top of the file |
 
 Shared code changed for the demo:
@@ -94,10 +96,16 @@ Choices made along the way, so nobody re-derives them:
 
 Install and import as in the README's Setup. Then, from the repo root:
 
-Play the demo in a window (on a machine with a screen):
+Play the demo in a window (on a machine with a screen). It's the main scene, so pressing Play in the Godot editor opens it too:
 
 ```bash
-godot --path . res://game/demo/demo.tscn
+godot --path .
+```
+
+Export the builds locally (needs the 4.8 export templates; CI does this on every push to `main`):
+
+```bash
+godot --headless --path . --export-release "Linux" build/linux/PatchworkRoad.x86_64
 ```
 
 Headless smoke test of the demo, no output means no script errors:
@@ -133,10 +141,10 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 1. ~~Walking aboard~~ done (19 Dec). Use the `walk` bot plan (about 2 minutes at 960×540) to re-check after changes; `tour` does the same after a drive (about 15 minutes).
 2. ~~Wire M3 and M4 into `demo.gd`~~ done (19 Dec).
 3. ~~Bot plans~~ done: `chase`, `rammed`, `night`, `story`. Still to do: **render captures of each beat and look at them** (Wally, the gun, the crossing, the night dark and lit, Wren, the end card) and fix what looks wrong.
-4. **Pause menu with settings:** resume, mouse sensitivity, field of view, invert Y, head bob, restart, quit. Save to `user://settings.cfg`; `player.gd` already has the fields.
-5. **Sound,** made in code (AudioStreamGenerator): engine by speed, wind, radio static under the Echoes, Wally's jingle (an original tune), the horn (H), harpoon, impacts, Stilt footsteps. Nothing AI-generated.
-6. **Make the demo the main scene:** `run/main_scene` in `project.godot`; pass `res://game/scenes/hook_scene.tscn` explicitly in `tools/render.sh` and in CI; CI runs both scenes and a short headless bot plan.
-7. **Playable builds:** `export_presets.cfg` for Windows and Linux; a CI job that downloads the 4.8 export templates (1.35 GB, cache them) and uploads the builds as workflow artifacts. Artifacts on a public repo can be downloaded by any signed-in GitHub user; ask the owners before publishing a public Release.
+4. ~~Pause menu with settings~~ done.
+5. ~~Sound~~ done; the owners need to listen to it in a build.
+6. ~~The demo as the main scene~~ done.
+7. ~~Playable builds~~ done: check the first CI run's `builds` job and its two artifacts. Artifacts on a public repo can be downloaded by any signed-in GitHub user; ask the owners before publishing a public Release.
 8. **Docs:** README (what exists, commands, the demo in "Where things stand"), the plan (v0.14 note: demo first, Steamworks later), a row in the sprint log, then send the owners captures and a clip, and say how to play it.
 
 ---
@@ -150,3 +158,4 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 | 19 Dec | Pickers, harpoon gun, night and Stilts, director and demo props written and type-checked, not wired in. This handoff file added at the owners' request |
 | 19 Dec | Walking aboard tested end to end with the new `walk` bot plan: 0 failures. Next: wiring M3 and M4 |
 | 19 Dec | Pickers, gun, night and director wired into `demo.gd`. New bot steps (wait for a beat or a place, walk to things, choose, track the nearest buggy with the gun, expect story facts) and plans `chase`, `rammed`, `night`, `story`. All pass headless (seconds each). Next: rendered captures of every beat |
+| 19 Dec | Pause menu and settings, procedural sound, the demo as main scene, export presets, CI bot plans and build artifacts. Stilts stop beside the truck. All bot plans pass headless; the exported Linux build passes `story` |

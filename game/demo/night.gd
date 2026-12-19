@@ -29,7 +29,9 @@ const DUSK_FROM := 40.0
 const DUSK_TO := 300.0
 const STRIDE := 5.0
 const STRIDE_TIME := 0.9
-const REACH := 6.5
+## How close a Stilt gets before it strikes: far enough to stand beside her,
+## where you can see it through the windows, not over the cab.
+const REACH := 9.0
 const WANDER := 42.0
 const LIT_NEAR := 42.0
 const LIT_CONE := 70.0
@@ -113,7 +115,7 @@ func _step(s: Dictionary, delta: float) -> void:
 		if float(s["wait"]) <= 0.0:
 			s["wait"] = STRIDE_TIME * 0.45
 			var home: Vector3 = s["home"]
-			var next := pos + to_marge.normalized() * minf(STRIDE, maxf(dist - REACH * 0.6, 0.0))
+			var next := pos + to_marge.normalized() * minf(STRIDE, maxf(dist - (REACH - 1.5), 0.0))
 			if Vector2(next.x - home.x, next.z - home.z).length() <= WANDER:
 				s["from"] = pos
 				s["to"] = next

@@ -5,7 +5,6 @@ extends CanvasLayer
 
 signal chosen(index: int)
 signal lines_done
-signal pause_toggled(paused: bool)
 
 const TITLE_FONT := preload("res://assets/fonts/bowlby_one_sc/BowlbyOneSC-Regular.ttf")
 const SLAB_FONT := preload("res://assets/fonts/alfa_slab_one/AlfaSlabOne-Regular.ttf")
@@ -41,6 +40,9 @@ var _card_sub: Label
 var _choices: VBoxContainer
 var _choice_count := 0
 var _clock := 0.0
+## Who is talking right now ("" when nobody is). The sound plays radio static
+## under "JUNE".
+var current_speaker := ""
 
 
 func _ready() -> void:
@@ -165,14 +167,6 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
-		var p := not get_tree().paused
-		get_tree().paused = p
-		card("PAUSED" if p else "", "Esc to carry on" if p else "")
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED
-		pause_toggled.emit(p)
-		get_viewport().set_input_as_handled()
-		return
 	if _choice_count > 0:
 		for i in _choice_count:
 			if event.is_action_pressed("choice_%d" % (i + 1)):
@@ -207,10 +201,12 @@ func clear_lines() -> void:
 func _next_line() -> void:
 	if _lines.is_empty():
 		_line_box.visible = false
+		current_speaker = ""
 		lines_done.emit()
 		return
 	var l: Dictionary = _lines.pop_front()
 	var who: String = l["speaker"]
+	current_speaker = who
 	var radio := who == "JUNE"
 	_line_box.add_theme_stylebox_override("panel", _box(RADIO_BG, RADIO) if radio else _box(PAPER, INK))
 	_line_speaker.text = "ECHO  ·  JUNE ON THE RADIO" if radio else who

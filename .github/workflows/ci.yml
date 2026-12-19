@@ -4,13 +4,14 @@ on:
   push:
   pull_request:
 
+env:
+  GODOT_VERSION: "4.8"
+
 jobs:
   smoke:
-    name: Headless smoke test
+    name: Smoke test and demo bot plans
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      GODOT_VERSION: "4.8"
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -26,8 +27,94 @@ jobs:
 
       - name: Run the hook scene for 120 frames
         run: |
-          godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
+          godot --headless --path . res://game/scenes/hook_scene.tscn --quit-after 120 2>&1 | tee smoke.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load" smoke.log; then
             echo "::error::Script errors while running the hook scene"
             exit 1
           fi
+
+      - name: Run the demo for 200 frames
+        run: |
+          godot --headless --path . res://game/demo/demo.tscn --quit-after 200 2>&1 | tee demo.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" demo.log; then
+            echo "::error::Script errors while running the demo"
+            exit 1
+          fi
+
+      # The bot plays the demo by itself (game/demo/bot.gd) and exits with 1
+      # if a step fails. Headless, each plan takes seconds.
+      - name: Demo bot plans
+        run: |
+          run_plan() {
+            echo "::group::bot $*"
+            if godot --headless --path . res://game/demo/demo.tscn --fixed-fps 30 -- "$@" > bot.log 2>&1; then status=0; else status=$?; fi
+            grep -E "^bot:" bot.log || true
+            echo "::endgroup::"
+            if [ "$status" -ne 0 ] || grep -qE "SCRIPT ERROR|Parse Error|Failed to load" bot.log; then
+              echo "::error::Bot plan failed: $*"
+              exit 1
+            fi
+          }
+          run_plan --bot=walk
+          run_plan --start=300 --bot=chase
+          run_plan --start=300 --bot=rammed
+          run_plan --start=-330 --bot=night
+          run_plan --bot=story
+
+  builds:
+    name: Windows and Linux builds
+    needs: smoke
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+
+      # Only the two templates we export with are kept, so the cache is small.
+      - name: Cache export templates
+        id: templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-templates-${{ env.GODOT_VERSION }}-win-linux-x86_64
+
+      - name: Download export templates
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz templates/version.txt templates/linux_release.x86_64 templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          mv templates/* "$dest/"
+          rm templates.tpz
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Export
+        run: |
+          mkdir -p build/windows build/linux
+          godot --headless --path . --export-release "Windows Desktop" build/windows/PatchworkRoad.exe
+          godot --headless --path . --export-release "Linux" build/linux/PatchworkRoad.x86_64
+          ls -la build/windows build/linux
+
+      - name: Check the Linux build plays
+        run: build/linux/PatchworkRoad.x86_64 --headless --fixed-fps 30 -- --bot=story
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PatchworkRoad-demo-windows
+          path: build/windows/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PatchworkRoad-demo-linux
+          path: build/linux/
+          retention-days: 14

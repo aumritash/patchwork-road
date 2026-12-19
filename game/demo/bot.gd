@@ -17,6 +17,8 @@ extends Node
 ##   choose N                  pick choice N (1-3) of the question on screen
 ##   lights ON                 Marge's lights on or off
 ##   track ON                  keep the gun's aim on the nearest Picker, with lead
+##   face stilt                look at the nearest Stilt's head
+##   menu ON                   open or close the pause menu
 ##   expect KEY VALUE          fail unless the director's beat or a story fact
 ##                             (wally, wren) equals VALUE
 ##   expect_min KEY N          fail unless a story fact (wrecked, hits) is >= N
@@ -36,6 +38,9 @@ const Proxy := preload("res://game/demo/cabin_proxy.gd")
 const Route := preload("res://game/world/route.gd")
 
 const WAIT_LIMIT := 150.0
+## Between screenshots the 3D view renders at this fraction of the window's
+## resolution, so software rendering keeps up; each shot is taken at full size.
+const FAST_SCALE := 0.25
 
 const PLANS := {
 	# Drive, get up and walk to the back, step out, look at her, climb back in,
@@ -76,9 +81,11 @@ const PLANS := {
 		[0.4, "waitbeat", "chase"], [0.5, "log"], [3.0, "autosteer", false], [3.0, "release", "throttle"],
 		[3.1, "do", "leave_seat"], [3.3, "walkto", "ladder"], [3.4, "use", "ladder"], [3.6, "log"],
 		[3.8, "aim", "turret"], [4.0, "use", "turret"], [4.1, "track", true], [4.1, "press", "fire"],
-		[5.0, "shot", "c01_gun"], [9.0, "log"], [9.5, "shot", "c02_gun"], [14.0, "log"], [19.0, "log"],
-		[19.5, "waitbeat", "frostwood"], [19.6, "release", "fire"], [19.6, "track", false], [19.7, "log"],
-		[20.0, "expect_min", "wrecked", 1], [20.2, "quit"],
+		[5.0, "shot", "c01_gun"], [6.2, "shot", "c02_gun"], [7.5, "release", "fire"], [8.0, "log"],
+		[8.1, "waitbeat", "crossing"], [8.2, "track", false], [8.2, "look", 180.0, -3.0],
+		[9.5, "shot", "c03_seam_behind"], [11.5, "shot", "c04_pickers_stopped"], [12.0, "log"],
+		[12.1, "waitbeat", "frostwood"], [12.2, "look", 0.0, 0.0], [13.0, "shot", "c05_frostwood"],
+		[13.2, "expect_min", "wrecked", 1], [13.4, "quit"],
 	],
 	# Run it with --start=300: nobody shoots, so the Pickers ram her all the way
 	# to the Seam.
@@ -92,18 +99,18 @@ const PLANS := {
 	"night": [
 		[0.2, "log"], [0.3, "press", "throttle", 0.5], [0.3, "autosteer", true], [0.4, "lights", false],
 		[3.0, "log"], [6.0, "log"], [6.5, "release", "throttle"], [6.5, "press", "brake"], [8.5, "release", "brake"],
-		[9.0, "log"], [12.0, "log"], [15.0, "log"], [18.0, "log"], [18.5, "shot", "n01_dark"],
-		[19.0, "expect_min", "struck", 1], [19.0, "lights", true], [21.0, "shot", "n02_lit"],
+		[9.0, "log"], [12.0, "log"], [15.0, "log"], [17.5, "face", "stilt"], [18.0, "log"], [18.5, "shot", "n01_dark"],
+		[19.0, "expect_min", "struck", 1], [19.0, "lights", true], [19.5, "face", "stilt"], [21.0, "shot", "n02_lit"],
 		[21.5, "log"], [30.0, "log"], [30.5, "quit"],
 	],
 	# The whole demo with choices: Wally, the chase on the gun, the crossing,
 	# the night with the lights on, Wren in the bunk, the end card.
 	"story": [
-		[0.2, "log"], [6.0, "press", "throttle"], [6.0, "autosteer", true],
+		[0.2, "log"], [1.0, "shot", "s00_title"], [5.0, "shot", "s01_june"], [6.0, "press", "throttle"], [6.0, "autosteer", true],
 		[6.1, "waitz", 500.0], [6.2, "release", "throttle"], [6.2, "press", "brake"], [6.3, "waitspeed", 0.3],
 		[6.4, "release", "brake"], [6.4, "autosteer", false], [6.5, "log"], [7.0, "do", "leave_seat"],
 		[7.2, "walkto", "door_out"], [7.3, "use", "door_out"], [7.4, "walkrig", 3.6, 6.5], [7.5, "walkto", "wally"], [7.6, "log"],
-		[7.7, "use", "wally"], [7.8, "waitask"], [8.0, "shot", "s01_wally"], [8.2, "choose", 2],
+		[7.7, "use", "wally"], [7.8, "waitask"], [8.0, "shot", "s02_wally"], [8.2, "choose", 2],
 		[8.3, "waitbeat", "wally_done"], [8.35, "walkrig", 3.6, 7.0], [8.4, "walkto", "door_in"], [8.5, "use", "door_in"],
 		[8.6, "walkto", "seat"], [8.7, "use", "seat"], [8.8, "log"],
 		[9.0, "press", "throttle"], [9.0, "autosteer", true], [9.1, "waitbeat", "chase"],
@@ -113,9 +120,13 @@ const PLANS := {
 		[13.1, "waitbeat", "frostwood"], [13.2, "release", "fire"], [13.2, "track", false], [13.3, "log"],
 		[14.0, "lights", true], [14.1, "waitbeat", "to_end"], [14.2, "log"],
 		[14.3, "do", "leave_turret"], [14.5, "aim", "hatch"], [14.7, "use", "hatch"], [14.8, "walkto", "bunk"],
-		[14.9, "use", "bunk"], [15.0, "waitask"], [15.2, "shot", "s02_wren"], [15.4, "choose", 2],
-		[15.5, "waitbeat", "end"], [19.0, "shot", "s03_end"], [19.1, "log"],
+		[14.9, "use", "bunk"], [15.0, "waitask"], [15.2, "shot", "s03_wren"], [15.4, "choose", 2],
+		[15.5, "waitbeat", "end"], [19.0, "shot", "s04_end"], [19.1, "log"],
 		[19.2, "expect", "wally", "rosa"], [19.2, "expect", "wren", "stay"], [19.3, "quit"],
+	],
+	# The pause menu, open and closed again.
+	"menu": [
+		[1.0, "menu", true], [1.6, "shot", "m01_pause_menu"], [2.0, "menu", false], [2.4, "quit"],
 	],
 	# Drive the whole road with nobody touching anything but the wheel.
 	"drive": [
@@ -144,6 +155,8 @@ func _ready() -> void:
 		push_error("bot: no plan named " + plan)
 		get_tree().quit(1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://out/demo"))
+	if not _headless:
+		get_viewport().scaling_3d_scale = FAST_SCALE
 
 
 func _physics_process(delta: float) -> void:
@@ -222,6 +235,13 @@ func _run(s: Array) -> void:
 			demo.marge.call("set_lights", bool(s[2]))
 		"track":
 			_track = s[2]
+		"face":
+			_face_stilt()
+		"menu":
+			if bool(s[2]):
+				demo.menu.call("open")
+			else:
+				demo.menu.call("close")
 		"expect":
 			var got := _fact(String(s[2]))
 			if got != String(s[3]):
@@ -334,6 +354,22 @@ func _aim_at_picker() -> void:
 	player.set("pitch", asin(clampf(d.normalized().y, -1.0, 1.0)))
 
 
+## Look at the nearest Stilt's head (relative to the truck, from aboard).
+func _face_stilt() -> void:
+	var marge: Node3D = demo.marge
+	var best := Vector3.INF
+	for st: Dictionary in demo.night.get("stilts"):
+		var p: Vector3 = st["pos"]
+		if best == Vector3.INF or p.distance_to(marge.position) < best.distance_to(marge.position):
+			best = p
+	var view: Transform3D = demo.player.call("view_transform")
+	var d := (best + Vector3.UP * 3.5) - view.origin
+	if int(demo.player.get("mode")) != PlayerScript.Mode.WORLD:
+		d = (marge.get("body") as Node3D).global_transform.basis.inverse() * d
+	demo.player.set("yaw", atan2(-d.x, -d.z))
+	demo.player.set("pitch", asin(clampf(d.normalized().y, -1.0, 1.0)))
+
+
 ## Point the view at an interactable.
 func _aim(id: String) -> void:
 	var player: Node = demo.player
@@ -359,8 +395,13 @@ func _aim(id: String) -> void:
 func _shot(shot_name: String) -> void:
 	if _headless:
 		return
+	var vp := get_viewport()
+	vp.scaling_3d_scale = 1.0
+	await get_tree().process_frame
+	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img := vp.get_texture().get_image()
+	vp.scaling_3d_scale = FAST_SCALE
 	var path := "res://out/demo/%s.png" % shot_name
 	img.save_png(ProjectSettings.globalize_path(path))
 	print("bot: shot ", path)
@@ -376,7 +417,8 @@ func _log() -> void:
 	var night: Node = demo.night
 	var near := INF
 	for st: Dictionary in night.get("stilts"):
-		near = minf(near, Vector3(st["pos"]).distance_to(marge.position))
+		var off: Vector3 = Vector3(st["pos"]) - marge.position
+		near = minf(near, Vector2(off.x, off.z).length())
 	print("bot:   beat=%s facts=%s pickers=%d night=%.2f nearest-stilt=%.0f" % [
 		demo.director.get("beat"), str(demo.director.get("facts")), int(demo.pickers.call("alive")),
 		float(night.get("night")), near])
