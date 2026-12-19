@@ -76,12 +76,13 @@ static func build_terrain() -> MeshInstance3D:
 	return mi
 
 
-static func build_road() -> MeshInstance3D:
+## `z_start` lets a scene run the road further back than the hook scene needs.
+static func build_road(z_start := Route.START_Z) -> MeshInstance3D:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var step := 2.0
-	var z := Route.START_Z
+	var z := z_start
 	var dist := 0.0
 	while z > Route.END_Z:
 		var z1 := z - step

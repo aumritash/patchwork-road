@@ -1,6 +1,6 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.13 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.14 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
 > **How to read this:** everything here is a proposal. Items marked **[Decision]** need your call before production starts; they are collected in §15. Story names, characters and places are placeholders you can rewrite.
 >
@@ -27,6 +27,8 @@
 > **What changed in v0.12:** you want Road 96 vibes. The story is now told people-first: strangers on the road, six recurring travellers whose stories cross yours and each other's, passengers in the cab, tapes for Marge's radio, and encounters dealt from a per-Patch Road Deck ([docs/lore/road.md](lore/road.md)). The truth behind the Shuffle stays, as the backdrop (§3.4, §5.2, §5.7, §13).
 >
 > **What changed in v0.13:** you approved the six travellers. The Steam page text is drafted in [STEAM_PAGE.md](STEAM_PAGE.md): short and long description, Early Access answers, tags, system requirements and the AI disclosure, which now names the story too (§8.7). Valve asks for at least 7 business days to review a store page, so submit as soon as your Steamworks account is ready (§10.2).
+>
+> **What changed in v0.14:** you decided to do Steamworks later and build a playable base-game demo first. The marketing sprint is paused. The demo, "The Kettle Run", is Act I cut down to one drive (Route Nine, Wally's van, the Picker chase from June's harpoon gun, the Kettle crossing, nightfall and the Stilts, Wren in the bunk); its scope and status are in [HANDOFF.md](HANDOFF.md).
 
 ---
 
@@ -675,7 +677,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 
 ## 15. Open decisions for you
 
-**Answered so far:** two people plus Claude as main developer → Godot 4 · neither of you makes art → shader-driven, code-built, free assets · no art budget → zero-cash plan · part-time → Early Access with a roadmap sized for part-time hours (your call over a smaller standalone game) · first person, so you can do things inside the truck (v0.9) · Claude drafts the words players read, you edit them, and the Steam page discloses it (v0.10).
+**Answered so far:** two people plus Claude as main developer → Godot 4 · neither of you makes art → shader-driven, code-built, free assets · no art budget → zero-cash plan · part-time → Early Access with a roadmap sized for part-time hours (your call over a smaller standalone game) · first person, so you can do things inside the truck (v0.9) · Claude drafts the words players read, you edit them, and the Steam page discloses it (v0.10) · a playable demo before Steamworks (v0.14).
 
 1. ~~**Release model**~~ **Answered:** Early Access.
 2. **Hours:** roughly how many hours a week can each of you give? The dates assume 15–20 each.

@@ -9,6 +9,7 @@ const FigureKit := preload("res://game/characters/figure_kit.gd")
 const Seam := preload("res://game/world/seam.gd")
 const Route := preload("res://game/world/route.gd")
 const TerrainBuilder := preload("res://game/world/terrain_builder.gd")
+const Solids := preload("res://game/world/solids.gd")
 
 const RUST_RED := Color("8f3324")
 const SCRAP := Color("6e6a66")
@@ -29,7 +30,8 @@ const FIRE := Color("ff8a2a")
 
 
 ## Static set dressing for both Patches, plus the circling birds (node "Skimmers").
-static func build_set() -> Node3D:
+## `with_stilts` false leaves the Stilts out, for scenes that animate their own.
+static func build_set(with_stilts := true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Threats"
 	var st := MeshKit.begin()
@@ -38,7 +40,8 @@ static func build_set() -> Node3D:
 	_totem(st, Route.point(-8.0) + Route.right(-8.0) * 17.0)
 	_ribcage(st, -42.0, -84.0)
 	_frost_wreck(st, -262.0)
-	_stilts(st, glow)
+	if with_stilts:
+		_stilts(st, glow)
 	_forest_eyes(glow)
 	var m := MeshInstance3D.new()
 	m.name = "ThreatSet"
@@ -64,6 +67,7 @@ static func build_set() -> Node3D:
 		var dist: float = w[2]
 		var p := Route.point(z) + Route.right(z) * side * dist
 		p.y = _ground(p.x, p.z) - 0.3
+		Solids.add(p.x, p.z, 2.2)
 		_car_hulk(burn, Transform3D(Basis(Vector3.UP, z * 0.37) * Basis(Vector3.BACK, 0.12), p), CHAR)
 		var smoke := make_puffs(SMOKE, 5.0, 7.0, 4.0, 160)
 		smoke.spread = 12.0
@@ -223,11 +227,13 @@ static func _wrecks(st: SurfaceTool) -> void:
 		var side: float = w[1]
 		var p := Route.point(z) + Route.right(z) * side * rng.randf_range(10.5, 16.0)
 		p.y = _ground(p.x, p.z) - 0.35
+		Solids.add(p.x, p.z, 2.2)
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, w[2] + rng.randf_range(-0.15, 0.15)) * Basis(Vector3.RIGHT, rng.randf_range(-0.12, 0.12))
 		_car_hulk(st, Transform3D(b, p), CHAR if rng.randf() < 0.6 else CHAR_RUST)
 	# Tyre piles and a spike barricade on the shoulder.
 	for z in [-55.0, 25.0]:
 		var c := Route.point(z) - Route.right(z) * 9.5
+		Solids.add(c.x, c.z, 2.0)
 		for k in 6:
 			var tp := c + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5))
 			MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3)), Vector3(tp.x, _ground(tp.x, tp.z) + (k % 3) * 0.32, tp.z)), 0.5, 0.5, 0.32, 10, TYRE)
@@ -236,6 +242,7 @@ static func _wrecks(st: SurfaceTool) -> void:
 		var z := bz - k * 2.4
 		var p := Route.point(z) + Route.right(z) * 8.2
 		p.y = _ground(p.x, p.z)
+		Solids.add(p.x, p.z, 0.7)
 		var f := Route.forward(z)
 		MeshKit.beam(st, p + Vector3(0, 0.1, 0), p + Vector3(0, 1.9, 0) - Route.right(z) * 1.1 + f * 0.3, 0.12, Color("5b4131"))
 		MeshKit.beam(st, p + Vector3(0, 0.1, 0), p + Vector3(0, 1.9, 0) - Route.right(z) * 1.1 - f * 0.3, 0.12, Color("5b4131"))
@@ -245,6 +252,7 @@ static func _wrecks(st: SurfaceTool) -> void:
 ## A Picker totem: a car body impaled on a pole over a pile of tyres.
 static func _totem(st: SurfaceTool, base: Vector3) -> void:
 	base.y = _ground(base.x, base.z) - 0.3
+	Solids.add(base.x, base.z, 1.9)
 	MeshKit.cylinder(st, Transform3D(Basis(Vector3.BACK, 0.06), base), 0.25, 0.2, 12.0, 6, Color("5b4131"))
 	var top := Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, 1.1) * Basis(Vector3.BACK, 0.3), base + Vector3(0.6, 11.2, 0))
 	_car_hulk(st, top * Transform3D(Basis(), Vector3(0, -0.6, 0)), CHAR_RUST)
@@ -300,6 +308,8 @@ static func _ribcage(st: SurfaceTool, z0: float, z1: float) -> void:
 				if t > 0.75:
 					col = BONE_DIRT
 				MeshKit.limb(st, prev, p, r_prev, r, 6, col)
+				if p.y < _ground(p.x, p.z) + 3.5:
+					Solids.add(p.x, p.z, r + 0.3)
 				prev = p
 				r_prev = r
 			if broken:
@@ -307,6 +317,7 @@ static func _ribcage(st: SurfaceTool, z0: float, z1: float) -> void:
 				MeshKit.limb(st, prev, prev + (prev - top).normalized() * 1.6 + Vector3(0, -0.6, 0), r_prev, 0.0, 5, BONE_SHADE)
 				var g := c + right * s * (reach * 0.8 + 2.0) - fwd * rng.randf_range(-3.0, 3.0)
 				g.y = _ground(g.x, g.z) + 0.3
+				Solids.add(g.x + fwd.x * 3.0, g.z + fwd.z * 3.0, 1.2)
 				MeshKit.limb(st, g, g + fwd * 6.0 + right * s * 2.0 + Vector3(0, 0.9, 0), 0.6, 0.3, 6, BONE_SHADE)
 			elif i % 3 == 1:
 				# Picker trophies: a chain and a tyre hanging from the rib.
@@ -328,6 +339,7 @@ static func _ribcage(st: SurfaceTool, z0: float, z1: float) -> void:
 		var z := lerpf(z0, z1, i / 4.0)
 		var d := Route.point(z) - Route.right(z) * 19.0
 		d.y = _ground(d.x, d.z) - 1.2
+		Solids.add(d.x, d.z, 4.5)
 		MeshKit.cylinder(st, Transform3D(Basis(Vector3.UP, i * 1.3), d), 6.5, 2.5, 2.6, 7, Color("e9c792"))
 	_skull(st, z0)
 
@@ -337,6 +349,7 @@ static func _skull(st: SurfaceTool, z0: float) -> void:
 	var sz := z0 + 13.0
 	var sp := Route.point(sz) - Route.right(sz) * 15.0
 	sp.y = _ground(sp.x, sp.z) - 1.0
+	Solids.add(sp.x, sp.z, 4.5)
 	# Snout toward the road and the oncoming traffic.
 	var sk := Transform3D(Basis(Vector3.UP, -2.2) * Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, -0.12), sp)
 	# Cranium, a long tapered snout, and an open lower jaw.
@@ -366,6 +379,7 @@ static func _skull(st: SurfaceTool, z0: float) -> void:
 static func _frost_wreck(st: SurfaceTool, z: float) -> void:
 	var p := Route.point(z) + Route.right(z) * 13.5
 	p.y = _ground(p.x, p.z) - 0.2
+	Solids.add(p.x, p.z, 3.2)
 	var xf := Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.FORWARD, PI * 0.5 - 0.12), p + Vector3(0, 1.3, 0))
 	MeshKit.box(st, xf * Transform3D(Basis(), Vector3(0, 1.6, 0.8)), Vector3(2.5, 2.6, 6.5), Color("2f6e8a"))
 	MeshKit.box(st, xf * Transform3D(Basis(), Vector3(0, 1.0, -3.4)), Vector3(2.3, 2.0, 2.0), Color("c9c2b5"))

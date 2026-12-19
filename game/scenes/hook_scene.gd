@@ -21,7 +21,7 @@ const TerrainBuilder := preload("res://game/world/terrain_builder.gd")
 const Props := preload("res://game/world/props.gd")
 const Threats := preload("res://game/world/threats.gd")
 const RigBuilder := preload("res://game/vehicle/rig_builder.gd")
-const INK_POST := preload("res://game/shaders/ink_post.gdshader")
+const Stage := preload("res://game/world/stage.gd")
 const Capsules := preload("res://game/marketing/capsules.gd")
 
 ## Camera presets: the rig sits at `z` on the road; `cam` is in the rig's
@@ -108,9 +108,8 @@ var cam_ready := false
 
 
 func _ready() -> void:
-	RenderingServer.global_shader_parameter_set("seam_z", Seam.Z)
-	RenderingServer.global_shader_parameter_set("seam_width", Seam.STYLE_EDGE)
-	_build_environment()
+	Stage.set_globals()
+	sun = Stage.build_environment(self)
 	add_child(TerrainBuilder.build_terrain())
 	add_child(TerrainBuilder.build_road())
 	add_child(Props.build_all())
@@ -125,7 +124,7 @@ func _ready() -> void:
 	camera.far = 4000.0
 	add_child(camera)
 	camera.make_current()
-	post = _make_post()
+	post = Stage.make_post(sun)
 	camera.add_child(post)
 	snow = Props.make_snow()
 	add_child(snow)
@@ -372,42 +371,6 @@ func _frame(v: Dictionary) -> Transform3D:
 
 func _follow_snow() -> void:
 	snow.global_position = camera.global_position - camera.global_transform.basis.z * 24.0
-
-
-func _build_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("f6e6c4")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a993b8")
-	env.ambient_light_energy = 0.8
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	# A low afternoon sun: long shadows, hard light.
-	sun = DirectionalLight3D.new()
-	sun.light_color = Color("ffe6c4")
-	sun.light_energy = 1.1
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 220.0
-	sun.rotation = Vector3(deg_to_rad(-27.0), deg_to_rad(212.0), 0.0)
-	add_child(sun)
-
-
-func _make_post() -> MeshInstance3D:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(2.0, 2.0)
-	var mat := ShaderMaterial.new()
-	mat.shader = INK_POST
-	mat.set_shader_parameter("sun_dir", sun.global_transform.basis.z)
-	quad.material = mat
-	var mi := MeshInstance3D.new()
-	mi.name = "InkPost"
-	mi.mesh = quad
-	mi.extra_cull_margin = 16384.0
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
 
 
 ## Run the chase forward to a given rig position so stills match the clips.

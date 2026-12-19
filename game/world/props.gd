@@ -9,6 +9,7 @@ const Route := preload("res://game/world/route.gd")
 const TerrainBuilder := preload("res://game/world/terrain_builder.gd")
 const Threats := preload("res://game/world/threats.gd")
 const SNOW_SHADER := preload("res://game/shaders/snow.gdshader")
+const Solids := preload("res://game/world/solids.gd")
 
 const SHIP_POS := Vector3(-105.0, -5.0, 215.0)
 const SHIP_SCALE := 1.7
@@ -87,6 +88,7 @@ static func _poles_and_wires(st: SurfaceTool) -> void:
 	while z > Route.END_Z + 20.0:
 		var base := Route.point(z) + Route.right(z) * 8.5
 		base.y = _ground(base.x, base.z) - 0.3
+		Solids.add(base.x, base.z, 0.3)
 		var basis := Basis.looking_at(Route.forward(z), Vector3.UP)
 		basis = basis * Basis(Vector3.FORWARD, rng.randf_range(-0.07, 0.07)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05))
 		var xf := Transform3D(basis, base)
@@ -124,6 +126,7 @@ static func _rocks_and_mesas(st: SurfaceTool) -> void:
 		b = b * Basis.from_scale(Vector3(s * 1.4, s, s * 1.1))
 		var col: Color = ROCK if rng.randf() < 0.6 else ROCK_DARK
 		MeshKit.cylinder(st, Transform3D(b, Vector3(x, _ground(x, z) - s * 0.35, z)), 1.0, 0.55, 1.5, 5, col)
+		Solids.add(x, z, s * 1.2)
 	var placed := 0
 	var tries := 0
 	while placed < 18 and tries < 400:
@@ -137,6 +140,7 @@ static func _rocks_and_mesas(st: SurfaceTool) -> void:
 		var r := rng.randf_range(28.0, 70.0)
 		var h := rng.randf_range(30.0, 80.0)
 		var rot := Basis(Vector3.UP, rng.randf() * TAU)
+		Solids.add(x, z, r)
 		var y0 := _ground(x, z) - 8.0
 		var band := (h + 8.0) / 3.0
 		for k in 3:
@@ -160,9 +164,12 @@ static func _frost_dressing(st: SurfaceTool) -> void:
 			MeshKit.box(st, xf * Transform3D(Basis(), Vector3(0, 0.75, 0)), Vector3(0.18, 1.5, 0.18), WOOD)
 			MeshKit.box(st, xf * Transform3D(Basis(), Vector3(0, 1.55, 0)), Vector3(0.26, 0.12, 0.26), SNOW)
 			var tops := [xf * Vector3(0, 1.2, 0), xf * Vector3(0, 0.6, 0)]
+			Solids.add(p.x, p.z, 0.3)
 			if not prev_top.is_empty() and rng.randf() > 0.08:
 				for k in 2:
 					MeshKit.beam(st, prev_top[k], tops[k], 0.1, WOOD)
+				var mid: Vector3 = (Vector3(prev_top[0]) + Vector3(tops[0])) * 0.5
+				Solids.add(mid.x, mid.z, 0.6)
 			prev_top = tops
 		z -= 4.5
 	# Boulders with snow caps.
@@ -175,6 +182,7 @@ static func _frost_dressing(st: SurfaceTool) -> void:
 		var s := rng.randf_range(0.5, 2.6)
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s * 1.3, s * 0.9, s))
 		var base := Vector3(bx, _ground(bx, bz) - s * 0.3, bz)
+		Solids.add(bx, bz, s * 1.1)
 		MeshKit.cylinder(st, Transform3D(b, base), 1.0, 0.6, 1.4, 6, Color("7d8db3"))
 		MeshKit.cylinder(st, Transform3D(b, base + b * Vector3(0, 1.38, 0)), 0.64, 0.25, 0.3, 6, SNOW)
 
@@ -252,6 +260,7 @@ static func _pines() -> MultiMeshInstance3D:
 		var s := rng.randf_range(0.7, 1.6) * (1.0 + dx / 500.0)
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.25), s))
 		xfs.append(Transform3D(b, Vector3(x, _ground(x, z) - 0.3, z)))
+		Solids.add(x, z, 0.8 * s)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _pine_mesh()
@@ -328,6 +337,11 @@ static func _ship() -> Node3D:
 	root.transform = Transform3D(
 			Basis(Vector3.UP, deg_to_rad(-10.0)) * Basis(Vector3.FORWARD, deg_to_rad(9.0)) * Basis(Vector3.RIGHT, deg_to_rad(2.5)) * Basis.from_scale(Vector3.ONE * SHIP_SCALE),
 			SHIP_POS)
+	var u := -56.0
+	while u <= 66.0:
+		var c := root.transform * Vector3(0.0, 0.0, -u)
+		Solids.add(c.x, c.z, hull_w * 0.5 * SHIP_SCALE)
+		u += 8.0
 	return root
 
 
@@ -367,6 +381,9 @@ static func _billboard(z: float) -> Node3D:
 	base.y = TerrainBuilder.height(base.x, base.z) - 0.4
 	# Face oncoming traffic, angled a little toward the road.
 	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)), base)
+	for x in [-3.2, 3.2]:
+		var post := root.transform * Vector3(x, 0.0, 0.3)
+		Solids.add(post.x, post.z, 0.4)
 	return root
 
 
@@ -386,4 +403,5 @@ static func _seam_sign() -> Node3D:
 	var base := Route.point(z) + Route.right(z) * 6.8
 	base.y = 0.0
 	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-12.0)), base)
+	Solids.add(base.x, base.z, 0.25)
 	return root

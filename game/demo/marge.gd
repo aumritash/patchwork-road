@@ -1,0 +1,267 @@
+extends Node3D
+## Old Marge, drivable. A heavy six-wheeler driven by a simple bicycle model
+## (no physics engine): the ground comes from the terrain's height function, and
+## she runs into the world's solid circles (game/world/solids.gd). Keeping her
+## off the physics engine keeps her steady and predictable, which also suits
+## co-op later (plan §8.2: the server simulates her, everyone else follows).
+##
+## Whoever drives sets `throttle`, `steer_in` and `handbrake` every physics
+## frame. `driver` says who that is: "player", "dot" (Dot steers along the road
+## at `autopilot_speed`) or "none" (parked).
+##
+## This node is her pose on the ground. The model built by rig_builder.gd is
+## its child "Model"; everything you can walk on rides its "Body", which sways
+## on the suspension.
+
+signal crashed(impact: float)
+signal hull_changed(hull: float)
+
+const RigBuilder := preload("res://game/vehicle/rig_builder.gd")
+const Ground := preload("res://game/demo/ground.gd")
+const Route := preload("res://game/world/route.gd")
+const SolidGrid := preload("res://game/demo/solid_grid.gd")
+
+## The demo rig: the starting truck plus a roof deck and June's harpoon turret.
+const MODULES := ["deck", "turret"]
+const FRONT_U := 3.0
+const REAR_U := -2.425
+const WHEELBASE := FRONT_U - REAR_U
+const TOP_SPEED := 22.0
+const TOP_ROUGH := 12.0
+const REVERSE_TOP := 6.0
+const ENGINE := 4.5
+const BRAKE := 10.0
+const HANDBRAKE := 7.0
+const ROLL_ROAD := 0.3
+const ROLL_ROUGH := 1.1
+const MAX_STEER := 0.6
+const HULL_MAX := 100.0
+## Circles standing in for her footprint when she hits things: [u, radius].
+const FOOTPRINT := [[3.6, 1.25], [1.2, 1.35], [-1.3, 1.35], [-3.8, 1.35]]
+
+var throttle := 0.0
+var steer_in := 0.0
+var handbrake := false
+var driver := "none"
+var autopilot_speed := 13.0
+
+var speed := 0.0
+var steer := 0.0
+var yaw := 0.0
+var hull := HULL_MAX
+var lights_on := false
+var solids: SolidGrid
+
+var model: Node3D
+var body: Node3D
+var turret: Node3D
+var wheels: Array[Node3D] = []
+var headlights: Array[SpotLight3D] = []
+
+var _pitch := 0.0
+var _roll := 0.0
+var _sway := Vector3.ZERO
+var _sway_v := Vector3.ZERO
+var _prev_speed := 0.0
+var _yaw_rate := 0.0
+var _spin := 0.0
+var _clock := 0.0
+
+
+func _ready() -> void:
+	model = RigBuilder.build(MODULES)
+	model.name = "Model"
+	add_child(model)
+	body = model.get_node("Body")
+	# The turret rides the body too, so everything you stand on sways together.
+	turret = model.get_node("Turret")
+	model.remove_child(turret)
+	body.add_child(turret)
+	for c in model.get_children():
+		if c.name.begins_with("Wheel"):
+			wheels.append(c)
+	for s in [-1.0, 1.0]:
+		var l := SpotLight3D.new()
+		l.name = "Headlight"
+		l.position = Vector3(s * 0.92, 1.75, -4.7)
+		l.rotation.x = deg_to_rad(-4.0)
+		l.light_color = Color("fff0c8")
+		l.light_energy = 6.0
+		l.spot_range = 55.0
+		l.spot_angle = 28.0
+		l.spot_attenuation = 0.6
+		l.visible = false
+		body.add_child(l)
+		headlights.append(l)
+	_add_hull_collider()
+
+
+## Put her on the road at `z`, facing the way traffic goes.
+func place_on_road(z: float) -> void:
+	var f := Route.forward(z)
+	yaw = atan2(-f.x, -f.z)
+	position = Route.point(z)
+	speed = 0.0
+	steer = 0.0
+	_settle(1.0)
+	reset_physics_interpolation()
+
+
+func forward() -> Vector3:
+	return Vector3(-sin(yaw), 0.0, -cos(yaw))
+
+
+func right() -> Vector3:
+	return Vector3(cos(yaw), 0.0, -sin(yaw))
+
+
+func set_lights(on: bool) -> void:
+	lights_on = on
+	for l in headlights:
+		l.visible = on
+
+
+func damage(amount: float) -> void:
+	hull = maxf(hull - amount, 0.0)
+	hull_changed.emit(hull)
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+	match driver:
+		"dot":
+			_autopilot()
+		"none":
+			throttle = 0.0
+			steer_in = 0.0
+			handbrake = true
+	_drive(delta)
+	_collide()
+	_settle(delta)
+	_animate(delta)
+
+
+func _drive(delta: float) -> void:
+	var road := Ground.on_road(position.x, position.z)
+	var top := TOP_SPEED if road else TOP_ROUGH
+	var a := 0.0
+	if throttle > 0.05:
+		if speed < -0.3:
+			a = BRAKE * throttle
+		else:
+			a = ENGINE * throttle * clampf(1.0 - speed / top, -1.0, 1.0)
+	elif throttle < -0.05:
+		if speed > 0.3:
+			a = BRAKE * throttle
+		else:
+			a = ENGINE * 0.6 * throttle * clampf(1.0 + speed / REVERSE_TOP, 0.0, 1.0)
+	speed += a * delta
+	var drag := (ROLL_ROAD if road else ROLL_ROUGH) + 0.0012 * speed * speed
+	if handbrake:
+		drag += HANDBRAKE
+	if absf(throttle) < 0.05 or handbrake:
+		speed = move_toward(speed, 0.0, drag * delta)
+	else:
+		speed -= signf(speed) * minf(drag * delta, absf(speed))
+	# Steering gets heavier with speed, and the wheel comes back by itself.
+	var lock := lerpf(MAX_STEER, 0.12, clampf(absf(speed) / 22.0, 0.0, 1.0))
+	steer = move_toward(steer, steer_in * lock, 1.4 * delta)
+	# Bicycle model about the rear axles, so she pivots like a long truck.
+	var rear := position + forward() * REAR_U
+	rear += forward() * speed * delta
+	_yaw_rate = -speed * tan(steer) / WHEELBASE
+	yaw = wrapf(yaw + _yaw_rate * delta, -PI, PI)
+	var p := rear - forward() * REAR_U
+	position = Vector3(p.x, position.y, p.z)
+
+
+func _collide() -> void:
+	if solids == null:
+		return
+	var f := forward()
+	for fp in FOOTPRINT:
+		var u: float = fp[0]
+		var r: float = fp[1]
+		var c := position + f * u
+		for s: Vector3 in solids.query(c.x, c.z, r):
+			var d := Vector2(c.x - s.x, c.z - s.y)
+			var gap := d.length() - (r + s.z)
+			if gap >= 0.0:
+				continue
+			var n := d.normalized() if d.length() > 0.001 else Vector2(f.x, f.z)
+			position.x -= n.x * gap
+			position.z -= n.y * gap
+			var into := -(f.x * n.x + f.z * n.y) * speed
+			if into > 0.5:
+				speed *= 0.25
+				if into > 4.0:
+					damage((into - 4.0) * 2.5)
+				crashed.emit(into)
+
+
+## Sit her on the ground: height from the wheels, pitch and roll from the slope,
+## and the body leaning against how she's accelerating and turning.
+func _settle(delta: float) -> void:
+	var f := forward()
+	var rt := right()
+	var track: float = RigBuilder.TRACK
+	var hf := (_h(f * FRONT_U - rt * track) + _h(f * FRONT_U + rt * track)) * 0.5
+	var hr := (_h(f * REAR_U - rt * track) + _h(f * REAR_U + rt * track)) * 0.5
+	var hl := (_h(f * FRONT_U - rt * track) + _h(f * REAR_U - rt * track)) * 0.5
+	var hrt := (_h(f * FRONT_U + rt * track) + _h(f * REAR_U + rt * track)) * 0.5
+	var y := (hf + hr) * 0.5 - (hf - hr) * (FRONT_U + REAR_U) / (2.0 * WHEELBASE)
+	var k := 1.0 - exp(-12.0 * delta)
+	position.y = lerpf(position.y, y, k)
+	_pitch = lerp_angle(_pitch, atan2(hf - hr, WHEELBASE), k)
+	_roll = lerp_angle(_roll, atan2(hrt - hl, 2.0 * track), k)
+	transform.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, _pitch) * Basis(Vector3.BACK, _roll)
+	# Suspension: a spring that dives under braking and leans out of turns.
+	if delta > 0.0:
+		var acc := (speed - _prev_speed) / delta
+		_prev_speed = speed
+		var rough := 0.0 if Ground.on_road(position.x, position.z) else 1.0
+		var bump := sin(_clock * 9.0) * 0.018 * rough * minf(absf(speed) / 8.0, 1.0)
+		var target := Vector3(clampf(acc * 0.004, -0.035, 0.035), clampf(-speed * _yaw_rate * 0.006, -0.05, 0.05), bump)
+		_sway_v += ((target - _sway) * 60.0 - _sway_v * 9.0) * delta
+		_sway += _sway_v * delta
+	body.rotation = Vector3(_sway.x, 0.0, _sway.y)
+	body.position.y = _sway.z
+
+
+func _h(offset: Vector3) -> float:
+	var p := position + offset
+	return Ground.height(p.x, p.z)
+
+
+func _animate(delta: float) -> void:
+	_spin -= speed * delta / RigBuilder.WHEEL_R
+	for i in wheels.size():
+		var w := wheels[i]
+		w.rotation = Vector3(_spin, -steer if i < 2 else 0.0, 0.0)
+
+
+## Dot follows the road: she aims at a point ahead on it and holds a speed.
+func _autopilot() -> void:
+	var ahead := position.z - 9.0 - absf(speed) * 0.7
+	var target := Route.point(ahead) + Route.right(ahead) * 1.6
+	var to := target - position
+	var local_x := to.dot(right())
+	var local_f := to.dot(forward())
+	steer_in = clampf(atan2(local_x, maxf(local_f, 1.0)) * 2.2, -1.0, 1.0)
+	var err := autopilot_speed - speed
+	throttle = clampf(err * 0.5, -1.0, 1.0)
+	handbrake = autopilot_speed <= 0.0 and absf(speed) < 0.5
+
+
+## A box the size of her body, so you bump into her when you're on foot.
+func _add_hull_collider() -> void:
+	var hull_body := AnimatableBody3D.new()
+	hull_body.name = "HullCollider"
+	hull_body.sync_to_physics = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.7, 3.9, 9.6)
+	shape.shape = box
+	shape.position = Vector3(0.0, 2.25, 0.08)
+	hull_body.add_child(shape)
+	add_child(hull_body)

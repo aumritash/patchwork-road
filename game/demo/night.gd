@@ -1,0 +1,133 @@
+extends Node3D
+## Night coming down over Frostwood, and the Stilts that walk in it.
+##
+## The light follows the road, not a clock: it's afternoon in Sunbleach, and
+## the further Marge drives into Frostwood the darker it gets (`night`, 0 to 1).
+##
+## The Stilts freeze in light (docs/lore/patches.md). With Marge's lights on,
+## any Stilt near her, or in her headlights, stops dead. With them off after
+## dark, the ones near the road walk in, a long stride at a time, and the one
+## that reaches her hits her. Hence the Hauler's Code, rule 9: lights on after dark.
+
+signal struck(damage: float)
+signal stilt_moving(distance: float)
+
+const Threats := preload("res://game/world/threats.gd")
+const Seam := preload("res://game/world/seam.gd")
+const Route := preload("res://game/world/route.gd")
+const Ground := preload("res://game/demo/ground.gd")
+const MargeScript := preload("res://game/demo/marge.gd")
+
+const DAY_SKY_TOP := Color(0.38, 0.44, 0.58)
+const DAY_SKY_HOR := Color(0.78, 0.82, 0.89)
+const DAY_PAPER := Color(0.86, 0.89, 0.95)
+const NIGHT_SKY_TOP := Color("080d24")
+const NIGHT_SKY_HOR := Color("26305a")
+const NIGHT_PAPER := Color("303a5e")
+## Night falls over this stretch of road past the Seam (metres).
+const DUSK_FROM := 40.0
+const DUSK_TO := 300.0
+const STRIDE := 2.4
+const STRIDE_TIME := 1.1
+const REACH := 6.5
+const WANDER := 34.0
+const LIT_NEAR := 42.0
+const LIT_CONE := 70.0
+
+var marge: MargeScript
+var sun: DirectionalLight3D
+var env: Environment
+var post: ShaderMaterial
+var night := 0.0
+var stilts: Array[Dictionary] = []
+var _roof_light: OmniLight3D
+
+
+func _ready() -> void:
+	var spots := Threats.stilt_positions()
+	for i in spots.size():
+		var p := spots[i]
+		var size: float = Threats.STILT_SPOTS[i][3]
+		# Built at the origin facing -Z, so the node can walk it about.
+		var node := Threats.stilt_node(Vector3.ZERO, Vector3.FORWARD, size)
+		node.name = "Stilt%d" % i
+		add_child(node)
+		stilts.append({"node": node, "home": p, "pos": p, "from": p, "to": p, "t": 1.0, "wait": randf_range(0.0, 1.0), "cool": 0.0, "lit": false})
+
+
+func setup(m: MargeScript) -> void:
+	marge = m
+	# Marge's light bar and work lights, so the ground around her is lit too.
+	_roof_light = OmniLight3D.new()
+	_roof_light.position = Vector3(0.0, 4.6, -1.0)
+	_roof_light.light_color = Color("ffe2a8")
+	_roof_light.light_energy = 2.2
+	_roof_light.omni_range = 22.0
+	_roof_light.visible = false
+	marge.body.add_child(_roof_light)
+
+
+func _physics_process(delta: float) -> void:
+	if marge == null:
+		return
+	var past := Seam.d(marge.position.x, marge.position.z)
+	night = smoothstep(DUSK_FROM, DUSK_TO, past)
+	_light()
+	_roof_light.visible = marge.lights_on and night > 0.2
+	for s in stilts:
+		_step(s, delta)
+
+
+func _light() -> void:
+	sun.light_energy = lerpf(1.1, 0.1, night)
+	sun.light_color = Color("ffe6c4").lerp(Color("9fb0ff"), night)
+	env.ambient_light_energy = lerpf(0.8, 0.38, night)
+	env.ambient_light_color = Color("a993b8").lerp(Color("4b5a92"), night)
+	post.set_shader_parameter("sky_top_b", DAY_SKY_TOP.lerp(NIGHT_SKY_TOP, night))
+	post.set_shader_parameter("sky_hor_b", DAY_SKY_HOR.lerp(NIGHT_SKY_HOR, night))
+	post.set_shader_parameter("paper_b", DAY_PAPER.lerp(NIGHT_PAPER, night))
+
+
+func _step(s: Dictionary, delta: float) -> void:
+	var node: Node3D = s["node"]
+	var pos: Vector3 = s["pos"]
+	var to_marge := marge.position - pos
+	to_marge.y = 0.0
+	var dist := to_marge.length()
+	s["cool"] = maxf(float(s["cool"]) - delta, 0.0)
+	var lit := false
+	if marge.lights_on:
+		var ahead := -to_marge.normalized().dot(marge.forward())
+		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(32.0)) and dist < LIT_CONE)
+	s["lit"] = lit
+	var t: float = s["t"]
+	if t < 1.0:
+		# Mid-stride. Light stops it dead, wherever its foot is.
+		if not lit:
+			t = minf(t + delta / (STRIDE_TIME * 0.55), 1.0)
+			s["t"] = t
+			pos = Vector3(s["from"]).lerp(Vector3(s["to"]), smoothstep(0.0, 1.0, t))
+			pos.y = Ground.height(pos.x, pos.z) - 0.2 + sin(t * PI) * 0.5
+	elif night > 0.45 and dist < 80.0 and not lit:
+		s["wait"] = float(s["wait"]) - delta
+		if float(s["wait"]) <= 0.0:
+			s["wait"] = STRIDE_TIME * 0.45
+			var home: Vector3 = s["home"]
+			var next := pos + to_marge.normalized() * minf(STRIDE, maxf(dist - REACH * 0.6, 0.0))
+			if Vector2(next.x - home.x, next.z - home.z).length() <= WANDER:
+				s["from"] = pos
+				s["to"] = next
+				s["t"] = 0.0
+				stilt_moving.emit(dist)
+	s["pos"] = pos
+	if dist < REACH and not lit and float(s["cool"]) <= 0.0 and night > 0.45:
+		s["cool"] = 7.0
+		marge.damage(12.0)
+		struck.emit(12.0)
+		# It lurches back after the blow.
+		s["from"] = pos
+		s["to"] = pos - to_marge.normalized() * 6.0
+		s["t"] = 0.0
+	var look := to_marge if dist > 0.5 else Vector3.FORWARD
+	var lean := 0.06 if float(s["t"]) < 1.0 else 0.0
+	node.global_transform = Transform3D(Basis.looking_at(look.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -lean), pos)

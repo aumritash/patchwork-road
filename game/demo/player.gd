@@ -1,0 +1,275 @@
+extends CharacterBody3D
+## You, in first person. Four ways to be:
+##   SEAT    at Marge's wheel: you drive, your arms on the wheel, free look
+##   TURRET  on June's harpoon gun on the roof: the gun follows your aim
+##   RIG     on foot aboard Marge, inside or on the roof deck. You walk in the
+##           still copy of her (cabin_proxy.gd), and the camera puts you back
+##           in the moving truck
+##   WORLD   on foot outside, on the ground
+## The camera isn't a child: it's placed every frame from whichever frame
+## you're in, so nothing fights the truck's motion.
+##
+## Interaction: the scene gives `interactables`, each a Dictionary with
+## "id", "frame" ("rig" for a point on Marge, "world"), "pos", "prompt",
+## "reach" and optional "modes" (which of the four you must be in). The one
+## you look at most directly, within reach, is `focus`; pressing interact
+## emits `interacted(id)`.
+
+signal interacted(id: String)
+
+const Proxy := preload("res://game/demo/cabin_proxy.gd")
+const RigBuilder := preload("res://game/vehicle/rig_builder.gd")
+const Ground := preload("res://game/demo/ground.gd")
+const MargeScript := preload("res://game/demo/marge.gd")
+
+enum Mode { SEAT, TURRET, RIG, WORLD }
+
+const EYE := 1.62
+const WALK := 2.4
+const RUN := 5.0
+const GRAVITY := 18.0
+const JUMP := 4.6
+## Where your eye sits on the harpoon gun, in the turret's frame.
+const TURRET_EYE := Vector3(0.0, 1.32, 0.75)
+
+var mode := Mode.SEAT
+var marge: MargeScript
+var camera: Camera3D
+var interactables: Array[Dictionary] = []
+var focus: Dictionary = {}
+## No walking or interacting (conversations, cutscenes). You can still look.
+var frozen := false
+## Look angles in radians. In SEAT and RIG yaw is relative to the truck.
+var yaw := 0.0
+var pitch := 0.0
+
+var mouse_sensitivity := 0.0022
+var stick_speed := 2.6
+var invert_y := false
+var head_bob := true
+var base_fov := 75.0
+
+var _bob_t := 0.0
+var _shake := 0.0
+var _shake_t := 0.0
+
+
+func _ready() -> void:
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.75
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.position.y = 0.875
+	add_child(cs)
+	floor_snap_length = 0.3
+	floor_max_angle = deg_to_rad(50.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	if event is InputEventMouseMotion:
+		var m := event as InputEventMouseMotion
+		_look(-m.relative.x * mouse_sensitivity, -m.relative.y * mouse_sensitivity * (-1.0 if invert_y else 1.0))
+	elif event.is_action_pressed("interact") and not frozen:
+		if not focus.is_empty():
+			interacted.emit(String(focus["id"]))
+		elif mode == Mode.SEAT:
+			interacted.emit("leave_seat")
+		elif mode == Mode.TURRET:
+			interacted.emit("leave_turret")
+		get_viewport().set_input_as_handled()
+
+
+func _look(dyaw: float, dpitch: float) -> void:
+	yaw = wrapf(yaw + dyaw, -PI, PI)
+	pitch += dpitch
+	match mode:
+		Mode.SEAT:
+			yaw = clampf(yaw, deg_to_rad(-115.0), deg_to_rad(115.0))
+			pitch = clampf(pitch, deg_to_rad(-55.0), deg_to_rad(50.0))
+		Mode.TURRET:
+			pitch = clampf(pitch, deg_to_rad(-22.0), deg_to_rad(30.0))
+		_:
+			pitch = clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _physics_process(delta: float) -> void:
+	var stick := Vector2(Input.get_axis("look_right", "look_left"), Input.get_axis("look_down", "look_up"))
+	if stick.length() > 0.05:
+		_look(stick.x * stick_speed * delta, stick.y * stick_speed * delta * (-1.0 if invert_y else 1.0))
+	match mode:
+		Mode.SEAT:
+			_drive_input()
+		Mode.TURRET:
+			pass
+		_:
+			_walk(delta)
+	_pick_focus()
+
+
+func _drive_input() -> void:
+	if frozen:
+		marge.throttle = 0.0
+		marge.steer_in = 0.0
+		marge.handbrake = true
+		return
+	marge.throttle = Input.get_axis("brake", "throttle")
+	marge.steer_in = Input.get_axis("move_left", "move_right")
+	marge.handbrake = Input.is_action_pressed("handbrake")
+
+
+func _walk(delta: float) -> void:
+	var input := Vector2.ZERO
+	if not frozen:
+		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var speed := RUN if Input.is_action_pressed("sprint") and mode == Mode.WORLD else WALK
+	var dir := Basis(Vector3.UP, yaw) * Vector3(input.x, 0.0, input.y)
+	velocity.x = dir.x * speed
+	velocity.z = dir.z * speed
+	if is_on_floor():
+		if Input.is_action_just_pressed("jump") and not frozen:
+			velocity.y = JUMP
+	else:
+		velocity.y -= GRAVITY * delta
+	move_and_slide()
+	if is_on_floor() and input.length() > 0.1:
+		_bob_t += delta * speed * 3.4
+	# Fell off the world, or off the truck: put us somewhere safe.
+	if mode == Mode.RIG and global_position.y < Proxy.ORIGIN.y - 5.0:
+		global_position = Proxy.at(-3.0, 1.45, 0.0)
+		velocity = Vector3.ZERO
+	if mode == Mode.WORLD:
+		var g := Ground.height(global_position.x, global_position.z)
+		if global_position.y < g - 2.0:
+			global_position.y = g + 0.1
+			velocity.y = 0.0
+
+
+## Where the camera is and which way it looks, in world space.
+func view_transform() -> Transform3D:
+	var look := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+	var body_xf: Transform3D = marge.body.get_global_transform_interpolated()
+	match mode:
+		Mode.SEAT:
+			return Transform3D(body_xf.basis * look, body_xf * RigBuilder.DRIVER_EYE)
+		Mode.TURRET:
+			var t: Node3D = marge.turret
+			var txf := body_xf * t.transform
+			return Transform3D(txf.basis * Basis(Vector3.RIGHT, pitch), txf * TURRET_EYE)
+		Mode.RIG:
+			var local := get_global_transform_interpolated().origin - Proxy.ORIGIN + Vector3(0.0, EYE, 0.0)
+			return Transform3D(body_xf.basis * look, body_xf * local)
+		_:
+			return Transform3D(look, get_global_transform_interpolated().origin + Vector3(0.0, EYE, 0.0))
+
+
+func _process(delta: float) -> void:
+	if marge == null or camera == null:
+		return
+	if mode == Mode.TURRET:
+		marge.turret.rotation.y = yaw
+	var xf := view_transform()
+	if head_bob and (mode == Mode.RIG or mode == Mode.WORLD):
+		xf.origin += xf.basis * Vector3(cos(_bob_t * 0.5) * 0.02, absf(sin(_bob_t)) * 0.035, 0.0)
+	_shake_t += delta * 40.0
+	if _shake > 0.001:
+		xf.origin += xf.basis * Vector3(sin(_shake_t * 1.3), sin(_shake_t * 1.7 + 1.0), 0.0) * _shake * 0.06
+		_shake = move_toward(_shake, 0.0, delta * 2.5)
+	camera.global_transform = xf
+	camera.fov = base_fov
+
+
+## Into the driver's seat.
+func sit() -> void:
+	mode = Mode.SEAT
+	yaw = 0.0
+	pitch = deg_to_rad(-6.0)
+	velocity = Vector3.ZERO
+	marge.driver = "player"
+
+
+## Out of the seat, standing in the cabin behind the cab.
+func stand_from_seat() -> void:
+	mode = Mode.RIG
+	_place(Proxy.at(2.0, 1.42, -0.2))
+	yaw = PI
+
+
+func climb_to_roof() -> void:
+	mode = Mode.RIG
+	_place(Proxy.at(-0.7, Proxy.ROOF + 0.02, 0.15))
+	yaw = 0.0
+
+
+func climb_down() -> void:
+	mode = Mode.RIG
+	_place(Proxy.at(-0.05, 1.42, -0.5))
+	yaw = PI
+
+
+func man_turret() -> void:
+	mode = Mode.TURRET
+	pitch = deg_to_rad(4.0)
+	yaw = marge.turret.rotation.y
+
+
+func leave_turret() -> void:
+	mode = Mode.RIG
+	_place(Proxy.at(0.2, Proxy.ROOF + 0.02, 0.0))
+	yaw = PI
+
+
+## Out of the back door onto the ground, facing the way you were facing.
+func step_outside() -> void:
+	var p: Vector3 = marge.global_transform * Vector3(0.6, 0.0, 6.1)
+	p.y = Ground.height(p.x, p.z) + 0.05
+	yaw = wrapf(yaw + marge.yaw, -PI, PI)
+	mode = Mode.WORLD
+	_place(p)
+
+
+## In through the back door.
+func step_inside() -> void:
+	yaw = wrapf(yaw - marge.yaw, -PI, PI)
+	mode = Mode.RIG
+	_place(Proxy.at(-4.1, 1.42, -0.2))
+
+
+func _place(p: Vector3) -> void:
+	global_position = p
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+## Which interactable you're looking at, if any.
+func _pick_focus() -> void:
+	focus = {}
+	if frozen or camera == null:
+		return
+	var xf := view_transform()
+	var body_inv: Transform3D = marge.body.global_transform.affine_inverse()
+	var best := 0.0
+	for it in interactables:
+		var modes: Array = it.get("modes", [])
+		if not modes.is_empty() and not modes.has(Mode.keys()[mode]):
+			continue
+		var eye := xf.origin
+		var dir := -xf.basis.z
+		if it["frame"] == "rig":
+			eye = body_inv * eye
+			dir = body_inv.basis * dir
+		var to: Vector3 = Vector3(it["pos"]) - eye
+		var dist := to.length()
+		if dist > float(it.get("reach", 1.8)):
+			continue
+		var facing := dir.normalized().dot(to / maxf(dist, 0.001))
+		var need := cos(clampf(0.45 / maxf(dist, 0.3), 0.18, 0.9))
+		if facing > need and facing > best:
+			best = facing
+			focus = it
