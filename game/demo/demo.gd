@@ -261,13 +261,15 @@ func _process(_delta: float) -> void:
 	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if glass.visible else SubViewport.UPDATE_DISABLED
 	if glass.visible:
 		rear.global_transform = (body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,7.4))).orthonormalized()
+	var in_woods := director.beat in ["frostwood","to_end"]
+	hud.show_stilts(in_woods and not player.frozen, marge.lights_on, director.fault, marge.brownout, night.frozen_count)
 	if player.frozen or (director.beat == "intro" and seated):
 		hud.prompt("")
 		hud.set_aim("")
 		hud.show_gauges(false)
 		return
 	hud.show_gauges(seated or player.mode == PlayerScript.Mode.TURRET)
-	hud.set_gauges(marge.speed, marge.hull, marge.lights_on,director.fault)
+	hud.set_gauges(marge.speed, marge.hull, marge.lights_on,director.fault,marge.brownout)
 	hud.set_aim("reticle" if player.mode == PlayerScript.Mode.TURRET else ("" if seated else "dot"))
 	var f: Dictionary = player.focus
 	if f.get("id","") != "dispatch":

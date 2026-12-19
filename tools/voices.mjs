@@ -6,11 +6,13 @@ import {KokoroTTS} from 'kokoro-js'
 const out = process.argv[3] || 'assets/voices'
 fs.mkdirSync(out,{recursive:true})
 const cast={JUNE:'af_heart', DOT:'af_kore', WALLY:'am_michael', WREN:'af_bella', TRANSMISSION:'am_echo'}
+const only = new Set(process.argv.slice(4))
 const lines = new Map()
 const add = (who,text)=>lines.set(text,who)
 for(const file of ['director','demo']){
  const src=fs.readFileSync('game/demo/'+file+'.gd','utf8')
  for(const [,who,text] of src.matchAll(/hud[.](?:say|reaction)[(]"([A-Z]+)", "([^"]+)"/g))add(who,text)
+ for(const [,text] of src.matchAll(/hud[.]warn[(]"([^"]+)"/g))add('DOT',text)
  for(const [,block] of src.matchAll(/const SB[123] := \[([^\]]+)\]/g))
   for(const [,text] of block.matchAll(/"([^"]+)"/g))add('JUNE',text)
  for(const line of src.split('\n').filter(x=>x.trim().startsWith('_bark(')))
@@ -27,7 +29,7 @@ for(const [text,who] of lines){
  const falseEcho=text.startsWith("Kid? It's cold")
  const id=known[text]??who.toLowerCase()+'_'+String(entries.length+1).padStart(2,'0')
  if(!known[text])entries.push([text,id])
- if(!model)continue
+ if(!model || (only.size && !only.has(id)))continue
  if(known[text] && (who==='JUNE'||who==='TRANSMISSION')){
   // Run radio.mjs for the directed takes.
   continue
@@ -41,8 +43,8 @@ for(const [text,who] of lines){
  // Give hesitations real room and let the last consonant decay.
  const reflective=/Forty years|My wife|kept the van|I'm gone|Neither am I|You mean it|past the woods|wasn't turning|don't open|First town|on this road/.test(text)
  const alarm=/coming after|Brace yourself|Pickers!|Floor it|ramming|Hold on/.test(text)
- const pace=reflective?.84:alarm?1.12:who==='WREN'?.96:speed
- const phrases=spoken.split(/\s*\.{3}\s*/).filter(Boolean)
+ const pace=({dot_12:.97,dot_45:1.10,dot_64:1.08})[id]??(reflective?.84:alarm?1.12:who==='WREN'?.96:speed)
+ const phrases=id==='dot_12'?spoken.split(/(?<=[.]) +/):spoken.split(/\s*\.{3}\s*/).filter(Boolean)
  const clips=[]
  for(const part of phrases)clips.push(await model.generate(part,{voice,speed:pace}))
  const clip=clips[0]

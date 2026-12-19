@@ -56,6 +56,7 @@ var night: NightScript
 var world: Node3D
 
 var beat := "intro"
+var _lights_were_on := false
 var facts := {"wally": "passed", "wrecked": 0, "wren": "", "hits": 0, "struck": 0, "repair":"none", "spring":"stock"}
 var checkpoint_z := 700.0
 var fault := false
@@ -157,8 +158,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if _failing or beat == "end" or _flags.has("early_talk"):
 		return
-	if marge.lights_on:
+	if marge.lights_on and not _lights_were_on:
 		hud.clear_hint("lights")
+		hud.cancel_dark_warning()
+	_lights_were_on = marge.lights_on
 	if fault:
 		surge = fposmod(surge - delta, 2.6)
 		marge.brownout = surge < 0.42
@@ -299,25 +302,29 @@ func _crossing() -> void:
 	fault = true
 	surge = 1.8
 	world.sound.cue("relay")
-	hud.hint("Light relay loose   ·   [E] at the red box on the map table, or keep driving", 9.0)
+	hud.hint("The headlights may flicker. Replace the fuse at the red box on the map table.", 9.0)
 	if marge.driver == "dot":
 		marge.autopilot_speed = 7.0
+	_explain_stilts()
 	_echo(SB3)
 	hud.say("DOT", "...She knew I'd be on this road.")
 	if _flags.has("rustle") and not _flags.has("wren_talk"):
 		hud.say("DOT", "That scratching again. Biscuit, what've you found?")
 	if facts["wren"] == "":
 		player.interactables.append(BUNK)
-	hud.objective("Fix the relay or keep driving")
+	hud.objective("Keep the headlights on through Frostwood")
 	beat = "frostwood"
+
+
+func _explain_stilts() -> void:
+	if _flags.has("trees"): return
+	_flags["trees"] = true
+	hud.say("DOT", "Those tall creatures are Stilts. Our headlights freeze them. In the dark, they move again.")
 
 
 func _frostwood() -> void:
 	var z := marge.position.z
-	if z < -278 and not _flags.has("trees"):
-		_flags["trees"] = true
-		hud.drop_queued_tape()
-		hud.say("DOT", "See those long legs? Stilts. Light freezes them.")
+	_explain_stilts()
 	if z < -339 and not _flags.has("false_echo") and _flags.has("echo2"):
 		_flags["false_echo"] = true
 		hud.drop_queued_tape()
@@ -363,7 +370,7 @@ func _fix_relay(who: String) -> void:
 	facts["repair"] = who
 	world.sound.cue("relay")
 	if who == "dot":
-		hud.hint("Dot bridged the relay. The lights are steady.", 4.0)
+		hud.hint("Dot fixed the fuse. The headlights are steady." if marge.lights_on else "Dot fixed the fuse. [F] Turn the headlights on.", 4.0)
 	else:
 		marge.set_lights(true)
 		hud.hint("Lights restored   ·   June's spare fuse held.", 4.0)
@@ -658,7 +665,7 @@ func _on_struck(_dmg: float) -> void:
 			hud.hint("Stilt strike   ·   Repair the light relay", 4.0)
 		else:
 			hud.hint("Stilt strike   ·   [F] Turn on the headlights", 4.0,"lights")
-	_bark("What was THAT? Lights! Lights!", true)
+	_bark("It hit us! They can attack when the lights go out!", true)
 
 
 func _on_stilt_moving(distance: float) -> void:
@@ -667,7 +674,7 @@ func _on_stilt_moving(distance: float) -> void:
 		world.sound.cue("hit")
 		hud.hint("Stilt approaching   ·   [F] Headlights", 5.0,"lights")
 		hud.drop_queued_tape()
-		hud.warn("That one's coming after us! Watch the lights!")
+		hud.warn("It's coming for us! Turn the headlights on!", true)
 
 
 func _bark(line: String, force := false) -> void:

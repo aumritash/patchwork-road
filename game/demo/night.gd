@@ -41,6 +41,7 @@ var env: Environment
 var post: ShaderMaterial
 var night := 0.0
 var stilts: Array[Dictionary] = []
+var frozen_count := 0
 var _roof_light: OmniLight3D
 
 
@@ -81,8 +82,11 @@ func _physics_process(delta: float) -> void:
 	post.set_shader_parameter("lamps", 1.0 if marge.lights_on and not marge.brownout else 0.0)
 	_light()
 	_roof_light.visible = marge.lights_on and not marge.brownout and night > 0.2
+	frozen_count = 0
 	for s in stilts:
 		_step(s, delta)
+		if s.lit:
+			frozen_count += 1
 
 
 func _light() -> void:

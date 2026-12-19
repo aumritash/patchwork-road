@@ -16,7 +16,7 @@ const INK := Color("1b1416")
 const RADIO := Color("7dffb0")
 const RADIO_BG := Color("16261e")
 const SPEAKERS := {
-	"DOT": Color("9d3619"), "WREN": Color("714119"), "WALLY": Color("982250"),
+	"DOT": Color("9d3619"), "WREN": Color("56348a"), "WALLY": Color("982250"),
 	"YOU": Color("2f6e8a"), "JUNE": Color("2f8f6a"), "RADIO": Color("2f8f6a"),
 }
 
@@ -24,6 +24,10 @@ var _lines: Array[Dictionary] = []
 var _line_left := 0.0
 var _line_box: PanelContainer
 var _line_speaker: Label
+var _source: Label
+var _stilt_panel := PanelContainer.new()
+var _stilt_title: Label
+var _stilt_text: Label
 var _line_text: Label
 var _prompt: Label
 var objective_text := ""
@@ -168,20 +172,25 @@ func _ready() -> void:
 	# Captions: a cream box with a thick ink border, the speaker's name on top.
 	_line_box = PanelContainer.new()
 	_line_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_line_box.position = Vector2(-520, -218)
-	_line_box.custom_minimum_size = Vector2(1040, 0)
+	_line_box.position = Vector2(-548, -45)
+	_line_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_line_box.custom_minimum_size = Vector2(1096, 0)
 	_line_box.add_theme_stylebox_override("panel", _box(PAPER, INK))
 	var v := VBoxContainer.new()
 	_line_box.add_child(v)
-	_line_speaker = _label(25, INK, false)
+	_line_speaker = _label(34, INK, false)
 	_line_speaker.add_theme_font_override("font", TITLE_FONT)
 	var heading := HBoxContainer.new()
 	v.add_child(heading)
-	_line_speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_theme_constant_override("separation",16)
 	heading.add_child(_line_speaker)
+	_source = _label(25,INK,false)
+	_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_source.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.add_child(_source)
 	_skip = _label(21,INK,false)
 	heading.add_child(_skip)
-	_line_text = _label(31, INK, false)
+	_line_text = _label(33, INK, false)
 	_line_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line_text.custom_minimum_size = Vector2(1000, 0)
 	v.add_child(_line_text)
@@ -222,6 +231,19 @@ func _ready() -> void:
 	_lights = _label(22, INK, false)
 	g.add_child(_lights)
 	root.add_child(_gauges)
+
+	_stilt_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_stilt_panel.position = Vector2(-475, 30)
+	_stilt_panel.custom_minimum_size.x = 440
+	var guide := VBoxContainer.new()
+	_stilt_title = _label(27,PAPER,false)
+	_stilt_title.add_theme_font_override("font",TITLE_FONT)
+	_stilt_text = _label(26,PAPER,false)
+	guide.add_child(_stilt_title)
+	guide.add_child(_stilt_text)
+	_stilt_panel.add_child(guide)
+	_stilt_panel.hide()
+	root.add_child(_stilt_panel)
 
 	_card = VBoxContainer.new()
 	_card.set_anchors_preset(Control.PRESET_CENTER)
@@ -289,9 +311,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Queue a caption. `speaker` "JUNE" shows as an Echo on the radio.
 # New exchanges are subtitled until the cast records them.
+func _caller(take: String) -> String:
+	return {"fm_patrol":"PATROL NINE", "fm_relay":"RELAY SIX"}.get(take,"UNKNOWN CALLER")
+
+
+func _log_radio(who: String, text: String) -> void:
+	var source := "JUNE" if who == "JUNE" else _caller(Cast.TAKES.get(text,""))
+	archive.append(source + "  /  " + text)
+
+
 func caption(who: String, text: String) -> void:
 	if who == "TRANSMISSION":
-		archive.append("FM  /  " + text)
+		_log_radio(who,text)
 	# Respond to interactions before continuing a recorded tape.
 	var slot := 0
 	while slot < _lines.size() and _lines[slot].speaker != "JUNE": slot += 1
@@ -301,7 +332,7 @@ func caption(who: String, text: String) -> void:
 
 func say(speaker: String, text: String, seconds := 0.0) -> void:
 	if speaker == "JUNE" or speaker == "TRANSMISSION":
-		archive.append(text if speaker == "JUNE" else "FM  /  " + text)
+		_log_radio(speaker,text)
 	if speaker == "JUNE":
 		tapes.append(text)
 	var t := seconds if seconds > 0.0 else 1.6 + text.length() * 0.055
@@ -311,9 +342,13 @@ func say(speaker: String, text: String, seconds := 0.0) -> void:
 
 
 # A moving Stilt takes priority over the next line, never the current take.
-func warn(text: String) -> void:
-	_lines.push_front({"speaker":"DOT","text":text,"time":1.6+text.length()*.055})
+func warn(text: String, needs_dark := false) -> void:
+	_lines.push_front({"speaker":"DOT","needs_dark":needs_dark,"text":text,"time":1.6+text.length()*.055})
 	if not talking(): _next_line()
+
+
+func cancel_dark_warning() -> void:
+	_lines = _lines.filter(func(l): return not l.get("needs_dark",false))
 
 
 func talking() -> bool:
@@ -347,6 +382,7 @@ func clear_lines() -> void:
 	silence_voice()
 	_lines.clear()
 	_line_box.visible = false
+	current_who = ""
 
 
 func _next_line() -> void:
@@ -360,16 +396,10 @@ func _next_line() -> void:
 	var who: String = l["speaker"]
 	current_who = who
 	speaking.emit(who)
-	var radio := who in ["JUNE", "TRANSMISSION"]
-	_line_box.add_theme_stylebox_override("panel", _box(RADIO_BG, RADIO) if radio else _box(PAPER, INK))
-	_line_speaker.text = {"JUNE":"ECHO   /   JUNE'S TAPE","DOT":"DOT   /   CAB","WALLY":("WALLY   /   ICE CREAM VAN" if wally_known else "VAN DRIVER"),"WREN":("WREN" if wren_known else "VOICE   /   BUNKS"),"TRANSMISSION":"UNKNOWN   /   LIVE RADIO"}.get(who, who)
-	_line_speaker.add_theme_color_override("font_color", RADIO if radio else SPEAKERS.get(who, INK))
-	_line_text.add_theme_color_override("font_color", Color("d8ffe8") if radio else INK)
-	_skip.add_theme_color_override("font_color", RADIO if radio else INK)
 	_line_text.text = l["text"]
-	if who == "WALLY" and _line_text.text.begins_with("I'm Wally"): wally_known = true
 	_line_left = l["time"]
 	var take: String = Cast.TAKES.get(_line_text.text,"")
+	_identify(who,_line_text.text,take)
 	if l.get("caption",false) and who != "TRANSMISSION" and take == "":
 		pass
 	elif take != "":
@@ -390,6 +420,83 @@ func _next_line() -> void:
 	else:
 		voice_misses += 1
 	_line_box.visible = true
+
+
+# A recording and a live caller can sound identical. Identify the source
+# independently of the voice and keep strangers anonymous until introduced.
+func _identify(who: String, text: String, take: String) -> void:
+	if who == "WALLY" and text.begins_with("I'm Wally"):
+		wally_known = true
+	if who == "WREN" and ("I'm Wren" in text or text.begins_with("Wren. Just Wren.")):
+		wren_known = true
+	var speaker := who
+	var source := ""
+	var accent: Color = SPEAKERS.get(who, INK)
+	var paper := PAPER
+	var ink := INK
+	match who:
+		"DOT":
+			source = "IN THE CAB"
+		"WALLY":
+			speaker = "WALLY" if wally_known else "VAN DRIVER"
+			source = "ICE CREAM VAN"
+		"WREN":
+			speaker = "WREN" if wren_known else "HIDDEN VOICE"
+			source = "ON BOARD" if wren_known else "FROM THE BUNKS"
+		"JUNE":
+			source = "RECORDED TAPE"
+			paper = RADIO_BG
+			ink = Color("dcffeb")
+			accent = RADIO
+		"TRANSMISSION":
+			source = "LIVE RADIO"
+			speaker = _caller(take)
+			paper = Color("132133")
+			ink = Color("e0f6ff")
+			accent = Color("85d8ff")
+	var remote := who in ["JUNE","TRANSMISSION"]
+	var box := _box(paper,accent)
+	box.border_width_left = 12
+	_line_box.add_theme_stylebox_override("panel",box)
+	var badge := StyleBoxFlat.new()
+	badge.bg_color = accent
+	badge.content_margin_left = 15
+	badge.content_margin_right = 15
+	_line_speaker.add_theme_stylebox_override("normal",badge)
+	_line_speaker.text = speaker
+	_line_speaker.add_theme_color_override("font_color",INK if remote else Color.WHITE)
+	_source.text = source
+	_source.add_theme_color_override("font_color",accent)
+	_line_text.add_theme_color_override("font_color",ink)
+	_skip.add_theme_color_override("font_color",ink)
+
+
+func show_stilts(active: bool, lights: bool, fault: bool, blackout: bool, frozen: int) -> void:
+	_stilt_panel.visible = active and not asking() and not _card.visible and not dispatch.visible
+	if not _stilt_panel.visible:
+		return
+	var key := "[Y]" if pad else "[F]"
+	var title := "HEADLIGHTS OFF"
+	var message := key + "  Turn on headlights\nto freeze nearby Stilts."
+	var color := Color("ffb16b")
+	if lights:
+		title = "HEADLIGHTS ON"
+		message = "Keep the lights on.\nStilts freeze in the light."
+		color = Color("89ebda")
+		if frozen > 0:
+			title = "STILT FROZEN" if frozen == 1 else "%d STILTS FROZEN" % frozen
+			message = "Keep the headlights on.\nThey move again in the dark."
+		if fault:
+			message = "Light freezes Stilts. Fix the\nfuse at the red box inside."
+		if blackout:
+			title = "LIGHTS CUT OUT"
+			message = "Stilts can move again.\nFix the fuse at the red box."
+			color = Color("ff986b")
+	if _stilt_title.text != title:
+		_stilt_title.text = title
+		_stilt_title.add_theme_color_override("font_color",color)
+		_stilt_panel.add_theme_stylebox_override("panel",_box(Color("111d2aef"),color))
+	_stilt_text.text = message
 
 
 func prompt(text: String) -> void:
@@ -418,14 +525,16 @@ func show_gauges(on: bool) -> void:
 	_gauges.visible = on
 
 
-func set_gauges(speed_ms: float, hull: float, lights_on: bool, fault := false) -> void:
+func set_gauges(speed_ms: float, hull: float, lights_on: bool, fault := false, blackout := false) -> void:
 	var gear := "R   " if speed_ms < -.13 else ""
 	_speed.text = "%s%d km/h" % [gear,roundi(absf(speed_ms)*3.6)]
 	_hull_bar.value = hull
 	_condition.text = "HULL   %d%%" % roundi(hull)
 	_condition.modulate = Color("9a170c") if hull < 35 else Color.WHITE
 	var key := "[Y]" if pad else "[F]"
-	_lights.text = "RELAY FAULT" if fault and lights_on else ("LIGHTS ON" if lights_on else "Lights off   "+key)
+	_lights.text = "LIGHTS ON" if lights_on else "Lights off   "+key
+	if lights_on and fault:
+		_lights.text = "POWER LOST" if blackout else "LIGHTS FLICKERING"
 
 
 ## "dot" for walking, "reticle" for the harpoon gun, "" for none.
