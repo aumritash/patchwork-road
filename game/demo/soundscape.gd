@@ -46,6 +46,16 @@ func setup(scene: Node) -> void:
 		voice.stream = clip
 		voice.play()
 		loops[id] = voice
+	# A second, slower diesel remains audible if you pull up and leave the cab.
+	var idle := AudioStreamPlayer3D.new()
+	game.inspection.patrol.add_child(idle)
+	idle.stream = bank.diesel
+	idle.pitch_scale = .69
+	idle.max_distance = 48.
+	idle.unit_size = 5.
+	idle.volume_db = -11.
+	idle.play()
+	loops["patrol"] = idle
 	for title in ["Desert Fox Underscore","Guerilla Tactics","Ice and Snow"]:
 		var track := AudioStreamPlayer.new()
 		track.stream = load("res://assets/score/"+title+".mp3")
@@ -95,15 +105,9 @@ func _process(delta: float) -> void:
 	breath = move_toward(breath,1.0 if dialogue else 0.0,delta*(15.0 if dialogue else 2.5))
 	var duck := minf(1,hush)*18 + breath*8.0
 	_score(delta)
-	shift = maxf(0,shift-delta)
-	var next := gear
-	if speed > (gear+1)*5.2 and gear < 3:
-		next += 1
-	elif speed < gear*5.2-1.2 and gear > 0:
-		next -= 1
-	if next != gear:
-		gear = next
-		shift = .28
+	shift = m.shift_left
+	if gear != m.gear:
+		gear = m.gear
 		_layer("impact_wood_heavy_001",-16,.53)
 	var pulling := clampf(m.power,0,1)
 	var rpm := .84 + maxf(0,speed-gear*5.2)*.105 + pulling*.26
@@ -111,8 +115,10 @@ func _process(delta: float) -> void:
 	loops.load.pitch_scale = loops.diesel.pitch_scale*.996
 	loops.load.volume_db = -28 + 17*pulling - duck - shift*26
 	loops.diesel.volume_db = -14.0 + minf(speed,16)*.18 - duck - shift*14
-	loops.tyres.volume_db = -43.0 + minf(19,speed*1.55) - duck
-	loops.pines.volume_db = -35 + 15*game.night.night - muffled - duck
+	var squall := 1.0-smoothstep(12.,75.,absf(game.camera.global_position.z-323.))
+	loops.patrol.volume_db = -11.-duck
+	loops.tyres.volume_db = -43.0 + minf(19,speed*1.55) + absf(m._side_speed)*5.0 - duck
+	loops.pines.volume_db = -35 + 15*game.night.night + 11.*squall - muffled - duck
 	loops.pursuit.volume_db = move_toward(loops.pursuit.volume_db,-18.0-muffled if game.director.beat=="chase" and game.pickers.alive()>0 else -65.0,delta*26)
 	if last_light != m.lights_on:
 		last_light = m.lights_on

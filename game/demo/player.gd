@@ -179,7 +179,7 @@ func view_transform() -> Transform3D:
 	var body_xf: Transform3D = marge.body.get_global_transform_interpolated()
 	match mode:
 		Mode.SEAT:
-			return Transform3D(body_xf.basis * look, body_xf * RigBuilder.DRIVER_EYE)
+			return Transform3D(body_xf.basis * look, body_xf * (RigBuilder.DRIVER_EYE + (Vector3.ZERO if reduce_shake else marge.seat_offset)))
 		Mode.TURRET:
 			var t: Node3D = marge.turret
 			var txf := body_xf * Transform3D(Basis(Vector3.UP,yaw),t.position)

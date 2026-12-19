@@ -40,6 +40,17 @@ const WAIT_LIMIT := 150.0
 const FAST_SCALE := .25
 
 const PLANS := {
+	# Start at 367. Stop at the checkpoint, walk round the truck and read the log.
+	"inspection": [
+		[.4,"press","throttle"],[.4,"autosteer",true],[.6,"waitz",344.],[.7,"shot","gate_wheel"],
+		[.9,"waitz",325.],[1.,"release","throttle"],[1.,"press","brake"],[1.1,"waitspeed",.2],
+		[1.2,"release","brake"],[1.3,"autosteer",false],[1.4,"do","leave_seat"],
+		[1.6,"walkto","door_out"],[1.7,"use","door_out"],[1.9,"walkrig",-3.5,6.5],
+		[2.1,"walkto","dispatch"],[2.4,"use","dispatch"],[2.5,"expect","dispatch","read"],
+		[2.8,"shot","gate_log"],[3.,"log"],[3.2,"use","dispatch"],
+		[3.4,"walkrig",-3.5,6.5],[3.6,"walkto","door_in"],[3.9,"use","door_in"],
+		[4.,"walkto","seat"],[4.3,"use","seat"],[4.6,"log"],[4.9,"quit"],
+	],
 	# Start at 540. Take the second greeting and give Wally fuel.
 	"wally": [
 		[1.5, "shot", "x00_title"], [2.0, "press", "throttle"], [2.0, "autosteer", true],
@@ -312,6 +323,7 @@ func _run(s: Array) -> void:
 			if mix:
 				print("bot: mix peak ",peak)
 				AudioServer.remove_bus_effect(0,AudioServer.get_bus_effect_count(0)-1)
+			demo.hud.set_process(false)
 			demo.hud.speech.stop()
 			demo.sound.stop_all()
 			if DisplayServer.get_name() != "headless":

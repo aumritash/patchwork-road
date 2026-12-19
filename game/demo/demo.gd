@@ -58,6 +58,7 @@ var director: Director
 var _ground_tile: StaticBody3D
 var _tile_center := Vector3(INF, 0.0, INF)
 var breakables := preload("res://game/demo/breakables.gd").new()
+var inspection := preload("res://game/demo/checkpoint.gd").new()
 var sound := preload("res://game/demo/soundscape.gd").new()
 var keepsakes := preload("res://game/demo/keepsakes.gd").new()
 var mirror := SubViewport.new()
@@ -84,6 +85,7 @@ func _ready() -> void:
 	add_child(preload("res://game/demo/sunbleach.gd").build())
 	add_child(Threats.build_set(false))
 	var van := preload("res://game/demo/demo_props.gd").wally_van(Director.WALLY_Z)
+	add_child(inspection)
 	solids = SolidGrid.new(Solids.circles)
 	_build_colliders()
 	add_child(Proxy.build())
@@ -244,6 +246,12 @@ func _process(_delta: float) -> void:
 	hud.set_gauges(marge.speed, marge.hull, marge.lights_on,director.fault)
 	hud.set_aim("reticle" if player.mode == PlayerScript.Mode.TURRET else ("" if seated else "dot"))
 	var f: Dictionary = player.focus
+	if f.get("id","") != "dispatch":
+		hud.dispatch.hide()
+	elif hud.dispatch.visible:
+		hud.set_aim("")
+		hud.prompt("")
+		return
 	if not f.is_empty():
 		var action := String(f["prompt"])
 		if f.id == "door_out" and absf(marge.speed) > .5:
@@ -280,6 +288,7 @@ func _on_pause(paused: bool) -> void:
 func _interactables() -> Array[Dictionary]:
 	var roof: float = Proxy.ROOF
 	return [
+		{"id":"dispatch","frame":"world","pos":inspection.patrol.to_global(Vector3(1.12,1.38,-1.35)),"radius":.63,"prompt":"Read the night shift log","reach":2.15,"modes":["WORLD"]},
 		{"id":"marks","frame":"rig","pos":Vector3(1.14,2.78,4.12),"prompt":"Read June's pencil marks","reach":1.85,"modes":["RIG"]},
 		{"id":"bench","frame":"rig","pos":Vector3(.58,2.42,.36),"prompt":"Fit return spring","reach":1.8,"modes":["RIG"]},
 		{"id":"radio","frame":"rig","pos":Vector3(-.84,2.72,-1.98),"prompt":"Replay tapes","reach":1.7,"modes":["RIG"]},
@@ -294,6 +303,9 @@ func _interactables() -> Array[Dictionary]:
 
 func _on_interact(id: String) -> void:
 	match id:
+		"dispatch":
+			hud.dispatch.visible = not hud.dispatch.visible
+			director.facts["dispatch"] = "read"
 		"seat":
 			player.sit()
 		"leave_seat":

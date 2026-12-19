@@ -38,9 +38,9 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
-**Local gameplay polish on road-art.** The Windows export passed 11 bot routes. All 21 local interaction checks passed. Rendered checks covered the tour, chase and Frostwood.
+**Local gameplay polish on road-art.** The Windows export passed 12 bot routes. All 26 local interaction and driving checks passed. The latest rendered route covers the inspection post and return to the cab.
 
-**Local art pass on road-art.** The playable demo now combines 27 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
+**Local art pass on road-art.** The playable demo now combines 30 reusable GLB assets with procedural scenery and vehicle shells. See [model sources](../tools/art/README.md). This is a private Windows review build.
 
 **0.5 is an internal playtest candidate.** Start with [the implementation and test notes](V05.md). The owner wants the truck to remain central, crew and weapons to develop individually, and stops to be optional. Current priorities are believable reactions, emotional performances, legibility and physical consequences. For release planning see [KETTLE_RUN.md](KETTLE_RUN.md).
 
@@ -155,6 +155,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Codex. Added the abandoned patrol stop between the ferry and the chase. The optional night log is on the road-facing side of the flatbed. Use `-- --start=367 --bot=inspection` to drive, stop, read and reboard. Marge now controls gear selection for both physics and audio. Braking shifts the seated eye slightly unless reduced shake is enabled. Rough ground allows limited lateral slip.
 
 19 Dec 2026, Codex. Added two abandoned motor courts and a shuttered ferry booth, reshaped hands and clothing, and tied visual wear to hull health. At 85 hull the driver’s pane cracks. At 60 the guard buckles. At 30 the engine starts smoking. Retry sets hull to 70, leaving a crack. Check all three stages with tools/play_checks.gd.
 

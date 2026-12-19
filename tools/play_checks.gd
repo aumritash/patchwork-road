@@ -77,6 +77,24 @@ func run() -> void:
 	hud.hint("Next objective")
 	await process_frame
 	check(hud._hint.text=="Next objective","Lights leave unrelated hints alone")
+	truck.place_on_road(344.)
+	truck.speed = 5.3
+	truck.throttle = 1.
+	truck._drive(.02)
+	check(truck.gear == 1 and truck.shift_left > 0., "Upshift begins above the threshold")
+	truck.speed = 4.9
+	truck.shift_left = 0.
+	truck._drive(.02)
+	check(truck.gear == 1, "Small speed fluctuations hold the gear")
+	truck.position += truck.right()*8.
+	truck.speed = 11.
+	truck.steer_in = 1.
+	for i in 10: truck._drive(.016)
+	check(truck._side_speed < -.05 and absf(truck._side_speed)<1.5, "Loose ground allows bounded lateral slip")
+	truck._settle(.016)
+	check(truck.seat_offset.length() > 0. and truck.seat_offset.length() < .08, "Driver inertia stays within the seat")
+	truck.place_on_road(344.)
+	check(truck.gear==0 and truck._side_speed==0. and truck.seat_offset.is_zero_approx(), "Recovery resets slip, gear and seat")
 	var night = game.night
 	var sentinel = night.stilts[3]
 	night.night = 1.

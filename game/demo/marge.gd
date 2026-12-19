@@ -68,8 +68,13 @@ var _sway := Vector3.ZERO
 var _sway_v := Vector3.ZERO
 var _prev_speed := 0.0
 var _yaw_rate := 0.0
+# Shared by the gearbox, seat and engine mix.
+var gear := 0
+var shift_left := 0.0
+var seat_offset := Vector3.ZERO
+var _side_speed := 0.0
+var _surface_phase := 0.0
 var _spin := 0.0
-var _clock := 0.0
 
 
 var guard: Node3D
@@ -145,6 +150,12 @@ func place_on_road(z: float) -> void:
 	steer_in = 0.0
 	throttle = 0.0
 	power = 0.0
+	gear = 0
+	shift_left = 0.0
+	seat_offset = Vector3.ZERO
+	_side_speed = 0.0
+	_pitch = 0.0
+	_roll = 0.0
 	_yaw_rate = 0.0
 	_prev_speed = 0.0
 	_sway = Vector3.ZERO
@@ -179,7 +190,6 @@ func damage(amount: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_clock += delta
 	match driver:
 		"dot":
 			_autopilot()
@@ -195,6 +205,16 @@ func _physics_process(delta: float) -> void:
 
 func _drive(delta: float) -> void:
 	var road := Ground.on_road(position.x, position.z)
+	# Wider downshift margin keeps the transmission stable near a boundary.
+	shift_left = maxf(0.,shift_left-delta)
+	if shift_left <= 0.:
+		var old := gear
+		if speed > (gear+1)*5.2 and gear < 3:
+			gear += 1
+		elif speed < gear*5.2-1.2 and gear > 0:
+			gear -= 1
+		if gear != old:
+			shift_left = .28
 	var top := TOP_SPEED if road else TOP_ROUGH
 	var a := 0.0
 	power = move_toward(power,maxf(0,throttle),delta * (2.3 if throttle>power else 6.5))
@@ -208,6 +228,8 @@ func _drive(delta: float) -> void:
 			a = BRAKE * throttle
 		else:
 			a = ENGINE * 0.6 * throttle * clampf(1.0 + speed / REVERSE_TOP, 0.0, 1.0)
+	if a > 0. and speed > 0. and shift_left > 0.:
+		a *= 1.0-.42*sin(PI*shift_left/.28)
 	speed += a * delta
 	var drag := (ROLL_ROAD if road else ROLL_ROUGH) + 0.0012 * speed * speed
 	if handbrake:
@@ -228,7 +250,12 @@ func _drive(delta: float) -> void:
 	rear += forward() * speed * delta
 	_yaw_rate = -speed * tan(steer) / WHEELBASE
 	yaw = wrapf(yaw + _yaw_rate * delta, -PI, PI)
-	var p := rear - forward() * REAR_U
+	# Scrub sideways on loose ground. Preserve steering authority at low speed.
+	var drift := 0.0
+	if not road or handbrake:
+		drift = clampf(speed*_yaw_rate*.24,-1.45,1.45)*smoothstep(3.,11.,absf(speed))
+	_side_speed = lerpf(_side_speed,drift,1.-exp(-delta*(10. if road else 4.8)))
+	var p := rear - forward() * REAR_U + right()*_side_speed*delta
 	position = Vector3(p.x, position.y, p.z)
 
 
@@ -251,6 +278,7 @@ func _collide() -> void:
 			var into := -(f.x * n.x + f.z * n.y) * speed
 			if into > 0.5:
 				speed *= 0.25
+				_side_speed = 0.0
 				if into > 4.0:
 					damage((into - 4.0) * 2.5)
 				crashed.emit(into)
@@ -277,7 +305,11 @@ func _settle(delta: float) -> void:
 		var acc := (speed - _prev_speed) / delta
 		_prev_speed = speed
 		var rough := 0.0 if Ground.on_road(position.x, position.z) else 1.0
-		var bump := sin(_clock * 9.0) * 0.018 * rough * minf(absf(speed) / 8.0, 1.0)
+		_surface_phase = wrapf(_surface_phase+speed*delta,0.,TAU*10.)
+		var bump := (.003+.018*rough)*minf(absf(speed)/9.,1.)*(sin(_surface_phase*1.2)+.45*sin(_surface_phase*2.7))
+		# Small translations of the eye only. Never override the player's look angles.
+		var lag := Vector3(clampf(speed*_yaw_rate*.004,-.036,.036),-bump*.28,clampf(acc*.006,-.058,.036))
+		seat_offset = seat_offset.lerp(lag,1.-exp(-9.*delta))
 		var target := Vector3(clampf(acc * 0.006, -0.052, 0.042), clampf(-speed * _yaw_rate * 0.006, -0.05, 0.05), bump)
 		_sway_v += ((target - _sway) * 48.0 - _sway_v * 7.5) * delta
 		_sway += _sway_v * delta
@@ -293,7 +325,7 @@ func _h(offset: Vector3) -> float:
 func _animate(delta: float) -> void:
 	# Wheel and gloves were authored in body space. Rotate about the sloping column.
 	var axis := Basis(Vector3.RIGHT,-.64).z
-	var turn := Basis(axis, -steer*.91)
+	var turn := Basis(axis, -steer*1.48)
 	steering.transform = Transform3D(turn,RigBuilder.WHEEL_C-turn*RigBuilder.WHEEL_C)
 	hands.transform = steering.transform
 	pointers[0].rotation.z = lerpf(2.35,-2.35,power)

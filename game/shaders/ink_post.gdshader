@@ -177,6 +177,17 @@ void fragment() {
 		res = mix(res, hor, smoothstep(mix(12.0, 70.0, t), mix(388.0, 520.0, t), dist) * mix(0.88, 0.8, air));
 	}
 
+	// Wind drives a shallow cross-road curtain of silt through the inspection post.
+	// Sample a vertical slice ahead of the camera so sky and terrain share the same veil.
+	float squall = 1.0-smoothstep(12.,75.,abs(cam.z-323.));
+	if (squall > 0.0 && dist > 5.0) {
+		vec3 hit = cam + dir*min(dist,42.);
+		float streak = seam_noise(vec2(hit.x*.07-TIME*.65, hit.y*.63+hit.z*.047));
+		float gust = .46+.34*sin(TIME*1.48)+.20*sin(TIME*.76);
+		float veil = smoothstep(5.,58.,dist)*(1.-smoothstep(1.,16.,hit.y));
+		res = mix(res,vec3(.74,.475,.302),squall*veil*(.18+.54*gust)*(.54+.46*streak));
+	}
+
 	// Ink lines: thick and steady in Sunbleach, thin and wobbly in Frostwood.
 	float w = mix(0.84, 0.86, t) * px_scale;
 	vec2 jitter = (vec2(seam_noise(fc * 0.06), seam_noise(fc * 0.06 + 17.0)) - 0.5) * px * 2.0 * t * px_scale;

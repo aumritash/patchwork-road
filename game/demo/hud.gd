@@ -29,6 +29,8 @@ var _prompt: Label
 var _objective: Label
 var _hint: Label
 var _hint_left := 0.0
+var close_log: Label
+var dispatch := PanelContainer.new()
 var _hint_key := ""
 var _gauges: Control
 var _speed: Label
@@ -125,6 +127,32 @@ func _ready() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_hint)
+	dispatch.set_anchors_preset(Control.PRESET_CENTER)
+	dispatch.position = Vector2(-414,-242)
+	dispatch.custom_minimum_size = Vector2(828,272)
+	dispatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sheet := StyleBoxFlat.new()
+	sheet.bg_color = PAPER
+	sheet.border_color = INK
+	sheet.set_border_width_all(5)
+	sheet.set_content_margin_all(30.)
+	dispatch.add_theme_stylebox_override("panel",sheet)
+	var entries := VBoxContainer.new()
+	dispatch.add_child(entries)
+	entries.add_theme_constant_override("separation",19)
+	var shift_heading := _label(29,Color("853e2a"),false)
+	shift_heading.text = "LANE 09      /      NIGHT SHIFT"
+	entries.add_child(shift_heading)
+	entries.add_child(HSeparator.new())
+	for line in ["02:14    The tall ones stopped when we hit the lights.", "02:19    Keep the engine running. I’ll go get Len."]:
+		var entry := _label(28,INK,false)
+		entry.text = line
+		entries.add_child(entry)
+	close_log = _label(22,INK,false)
+	close_log.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	entries.add_child(close_log)
+	dispatch.hide()
+	root.add_child(dispatch)
 
 	stop_box = PanelContainer.new()
 	stop_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -223,6 +251,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
+	if dispatch.visible:
+		close_log.text = "X   CLOSE" if pad else "E   CLOSE"
 	hit_left = maxf(0, hit_left - delta)
 	_clock += delta
 	if _line_box.visible:
