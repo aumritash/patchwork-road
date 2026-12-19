@@ -29,8 +29,6 @@ const DUSK_FROM := 40.0
 const DUSK_TO := 300.0
 const STRIDE := 5.0
 const STRIDE_TIME := 0.9
-## How close a Stilt gets before it strikes: far enough to stand beside her,
-## where you can see it through the windows, not over the cab.
 const REACH := 9.0
 const WANDER := 42.0
 const LIT_NEAR := 42.0
@@ -47,6 +45,10 @@ var _roof_light: OmniLight3D
 
 func _ready() -> void:
 	var spots := Threats.stilt_positions()
+	# A sentinel on the verge, silhouetted against the snow in the driver's sightline.
+	var verge := Route.point(-403.0) + Route.right(-403.0) * 5.4
+	verge.y = Ground.height(verge.x,verge.z)-0.2
+	spots[3] = verge
 	for i in spots.size():
 		var p := spots[i]
 		var size: float = Threats.STILT_SPOTS[i][3]
@@ -74,8 +76,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var past := Seam.d(marge.position.x, marge.position.z)
 	night = smoothstep(DUSK_FROM, DUSK_TO, past)
+	post.set_shader_parameter("dusk", night)
+	post.set_shader_parameter("lamps", 1.0 if marge.lights_on and not marge.brownout else 0.0)
 	_light()
-	_roof_light.visible = marge.lights_on and night > 0.2
+	_roof_light.visible = marge.lights_on and not marge.brownout and night > 0.2
 	for s in stilts:
 		_step(s, delta)
 
@@ -98,7 +102,7 @@ func _step(s: Dictionary, delta: float) -> void:
 	var dist := to_marge.length()
 	s["cool"] = maxf(float(s["cool"]) - delta, 0.0)
 	var lit := false
-	if marge.lights_on:
+	if marge.lights_on and not marge.brownout:
 		var ahead := -to_marge.normalized().dot(marge.forward())
 		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(32.0)) and dist < LIT_CONE)
 	s["lit"] = lit
@@ -110,7 +114,7 @@ func _step(s: Dictionary, delta: float) -> void:
 			s["t"] = t
 			pos = Vector3(s["from"]).lerp(Vector3(s["to"]), smoothstep(0.0, 1.0, t))
 			pos.y = Ground.height(pos.x, pos.z) - 0.2 + sin(t * PI) * 0.5
-	elif night > 0.45 and dist < 80.0 and not lit:
+	elif night > 0.45 and dist < 80.0 and not lit and (node.name != "Stilt3" or dist < 31.0):
 		s["wait"] = float(s["wait"]) - delta
 		if float(s["wait"]) <= 0.0:
 			s["wait"] = STRIDE_TIME * 0.45

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://5iqd2fds6r"
+path="res://.godot/imported/Ice and Snow.mp3-057fbd87d0b03ba5a06466a15d945b15.mp3str"
+
+[deps]
+
+source_file="res://assets/score/Ice and Snow.mp3"
+dest_files=["res://.godot/imported/Ice and Snow.mp3-057fbd87d0b03ba5a06466a15d945b15.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

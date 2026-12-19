@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://d33me8pm833ag"
+path="res://.godot/imported/Guerilla Tactics.mp3-4f8e235b746d54d2c7ca92cc18cb222c.mp3str"
+
+[deps]
+
+source_file="res://assets/score/Guerilla Tactics.mp3"
+dest_files=["res://.godot/imported/Guerilla Tactics.mp3-4f8e235b746d54d2c7ca92cc18cb222c.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

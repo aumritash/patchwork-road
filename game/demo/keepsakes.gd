@@ -1,0 +1,218 @@
+extends Node3D
+
+const Kit := preload("res://game/world/mesh_kit.gd")
+const PAINT := [Color("cc462b"),Color("168880"),Color("e8a222")]
+var trim := StandardMaterial3D.new()
+var rosa: Node3D
+var pendant: Node3D
+var bulb: MeshInstance3D
+var can: MeshInstance3D
+var spring: MeshInstance3D
+var game
+var clock := 0.0
+
+
+func _box(parent: Node3D, p: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = BoxMesh.new()
+	part.mesh.size = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	part.material_override = mat
+	parent.add_child(part)
+	part.position = p
+	return part
+
+
+func _mark(text: String, p: Vector3, scale_px: float) -> Label3D:
+	var label := Label3D.new()
+	label.font_size = 64
+	label.pixel_size = scale_px
+	label.text = text
+	label.render_priority = 12
+	label.outline_render_priority = 11
+	label.position = p
+	label.rotation.y = -PI/2
+	label.modulate = Color("fdf0cd")
+	label.outline_size = 8
+	add_child(label)
+	return label
+
+
+func setup(scene: Node) -> void:
+	game = scene
+	_fittings()
+	_coachwork()
+	var brass := Color("e9ad43")
+	var iron := Color("362a31")
+	for side in [-1,1]:
+		for stripe in [0.0,0.13]:
+			var band := _box(self,Vector3(side*1.31,1.86+stripe,1.17),Vector3(.025,.09 if stripe==0 else .035,6.7),brass)
+			band.material_override = trim
+		_box(self,Vector3(side*1.17,2.38,1.05),Vector3(.04,.07,6.5),brass).material_override = trim
+	_box(self,Vector3(0,2.36,-4.09),Vector3(2.1,.065,.09),brass).material_override = trim
+	# Stitched runner, with a matching enamel key fob under the visor.
+	_box(self,Vector3(-.18,1.413,1.15),Vector3(.54,.014,4.92),brass).material_override = trim
+	for i in 14:
+		for side in [-1,1]:
+			var stitch := _box(self,Vector3(-.18+side*.075,1.425,-1+i*.34),Vector3(.18,.01,.034),Color("f5d8a2"))
+			stitch.rotation.y = side*.48
+	pendant = Node3D.new()
+	add_child(pendant)
+	pendant.position = Vector3(-.08,3.38,-4.02)
+	_box(pendant,Vector3(0,-.13,0),Vector3(.006,.26,.006),iron)
+	var fob := _box(pendant,Vector3(0,-.29,0),Vector3(.065,.065,.016),brass)
+	fob.rotation.z = PI/4
+	fob.material_override = trim
+	_box(pendant,Vector3(0,-.29,.012),Vector3(.03,.03,.008),brass).rotation.z = PI/4
+	can = _box(self,Vector3(.89,1.68,4.24),Vector3(.36,.54,.21),Color("a52e1f"))
+	_box(can,Vector3(.09,.29,0),Vector3(.09,.055,.08),iron)
+	_box(can,Vector3(-.04,.32,0),Vector3(.14,.045,.05),brass)
+	# A field repair kit, enamel switch, two brass contacts and a return spring.
+	_box(self,Vector3(.62,2.31,.36),Vector3(.49,.2,.34),Color("b03123"))
+	_box(self,Vector3(.62,2.423,.36),Vector3(.5,.038,.35),iron)
+	for z in [.26,.46]:
+		_box(self,Vector3(.56,2.465,z),Vector3(.08,.065,.04),brass)
+	bulb = _box(self,Vector3(.56,2.496,.36),Vector3(.055,.05,.18),Color("94feb7"))
+	spring = _box(self,Vector3(.74,2.49,.36),Vector3(.045,.06,.23),Color("d2cfb9"))
+	_mark("12 V    /    AUX",Vector3(.366,2.325,.36),.00074)
+	# June's pencil ticks on the rear door jamb, in uneven increments.
+	for i in 5:
+		_box(self,Vector3(1.20,2.34+i*.106,4.14),Vector3(.04,.013,.14+i*.015),iron)
+	_mark("KID   /   12",Vector3(1.16,2.86,4.14),.00072)
+	rosa = _mark("FIND ROSA",Vector3(1.14,3.12,.38),.00105)
+	rosa.visible = false
+	_box(rosa,Vector3(0,.114,0),Vector3(.17,.14,.01),Color("f5e4ca"))
+	_box(rosa,Vector3(0,.122,.01),Vector3(.143,.097,.01),Color("905446"))
+	_box(rosa,Vector3(0,.127,.02),Vector3(.062,.074,.01),iron)
+	_box(rosa,Vector3(.008,.118,.029),Vector3(.039,.048,.01),Color("f0ac82"))
+
+
+func _process(delta: float) -> void:
+	clock += delta
+	trim.albedo_color = PAINT[game.hud.menu.trim]
+	pendant.rotation.z = lerpf(pendant.rotation.z,game.marge.steer_in*.43+sin(clock*4)*.003*game.marge.speed,minf(1,delta*5))
+	bulb.material_override.albedo_color = Color("ff532e") if game.director.fault else Color("94feb7")
+	spring.visible = not game.gun.improved
+	game.dot_node.rotation.y = sin(clock*1.5)*.05 + (.35 if game.hud.talking() else 0.0)
+	game.biscuit.position.y = 1.52 + sin(clock*3)*.012
+	# Biscuit faces the aisle, then turns to greet the player approaching his bed.
+	var eye: Vector3 = game.marge.body.to_local(game.camera.global_position)
+	var toward: Vector3 = eye - game.biscuit.position
+	var target := clampf(atan2(-toward.x,-toward.z),-2.55,.15) if game.player.mode == 2 else -.34
+	if game.director._flags.has("rustle") and not game.director._flags.has("wren_talk"):
+		target = -1.48
+	game.biscuit.rotation.y = lerp_angle(game.biscuit.rotation.y,target,1.0-exp(-5*delta))
+
+
+
+# Painted enamel plates, mounted on the actual fittings.
+func _plate(title: String, at: Vector3, yaw: float, size: float, colour: Color) -> void:
+	var mount := Node3D.new()
+	add_child(mount)
+	mount.position = at
+	mount.rotation.y = yaw
+	var h := size*.29
+	_box(mount,Vector3.ZERO,Vector3(size,h,.024),Color("211d25"))
+	_box(mount,Vector3(0,0,.014),Vector3(size*.965,h*.86,.01),colour)
+	var letters := Label3D.new()
+	letters.text = title
+	letters.render_priority = 12
+	letters.outline_render_priority = 11
+	letters.font = preload("res://assets/fonts/bowlby_one_sc/BowlbyOneSC-Regular.ttf")
+	letters.font_size = 76
+	letters.outline_size = 2
+	letters.pixel_size = size*.83/maxf(letters.font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,76).x,400)
+	letters.position.z = .024
+	letters.modulate = Color("fff3cc")
+	mount.add_child(letters)
+	for x in [-.455,.455]:
+		_box(mount,Vector3(x*size,0,.025),Vector3(.016,.016,.008),Color("e4c576"))
+
+
+func _fittings() -> void:
+	var green := Color("11534d")
+	var red := Color("9e3022")
+	var navy := Color("213a5a")
+	var gold := Color("ffb51f")
+	_plate("EXIT", Vector3(-.05,3.55,4.47),PI,.78,green)
+	_plate("ROOF",Vector3(-.75,3.46,.32),PI,.54,navy)
+	_plate("ROOF",Vector3(-.75,3.46,.45),0,.54,navy)
+	_plate("BUNKS",Vector3(.76,2.83,2.69),PI,.63,navy)
+	_plate("FUSES",Vector3(.60,2.33,.174),PI,.43,red)
+	_plate("RADIO",Vector3(-.84,3.16,-2.06),0,.63,green)
+	_plate("CAB",Vector3(-.06,3.56,-2.48),0,.74,green)
+	_plate("REPAIRS",Vector3(1.15,2.52,.02),-PI/2,.81,red)
+	# The grab points share one safety colour even in the blue of Frostwood.
+	for x in [-.95,-.55]:
+		for y in [2.06,2.83,3.78]:
+			_box(self,Vector3(x,y,.38),Vector3(.066,.38,.066),gold)
+	for k in 7:
+		_box(self,Vector3(-.75,1.70+k*.37,.38),Vector3(.36,.042,.055),gold)
+	_box(self,Vector3(.276,2.48,4.53),Vector3(.055,.39,.065),gold)
+	for i in 4:
+		_box(self,Vector3(.445,2.37,3.1+i*.26),Vector3(.025,.73,.245),Color("285584") if i%2==0 else Color("376fa2"))
+	_box(self,Vector3(.42,2.38,3.54),Vector3(.04,.23,.045),gold)
+	# Red toolbox has a grip, hinges and a fuse diagram on the cover.
+	for x in [.45,.79]:
+		_box(self,Vector3(x,2.485,.50),Vector3(.035,.12,.035),gold)
+	_box(self,Vector3(.62,2.554,.5),Vector3(.37,.032,.035),gold)
+	for x in [.46,.76]:
+		_box(self,Vector3(x,2.39,.18),Vector3(.05,.06,.024),Color("e7d3ac"))
+
+
+
+func _coachwork() -> void:
+	var st := Kit.begin()
+	var oak := Color("76422e")
+	var leather := Color("a05932")
+	var iron := Color("303640")
+	var brass := Color("e9ae4a")
+	var enamel := Color("175951")
+	# Curved roof bows, with gussets and brass fasteners at the change of angle.
+	for z in [-1.61,1.29,2.66,4.38]:
+		for side in [-1.0,1.0]:
+			var s := float(side)
+			var a := Vector3(1.19*s,3.14,z)
+			var b := Vector3(1.16*s,3.53,z)
+			var c := Vector3(.88*s,3.84,z)
+			var d := Vector3(0,3.94,z)
+			Kit.beam(st,a,b,.112,oak)
+			Kit.beam(st,b,c,.12,oak)
+			Kit.beam(st,c,d,.105,oak)
+			Kit.beam(st,b.lerp(c,.16),b.lerp(c,.66),.132,iron)
+			Kit.limb(st,b.lerp(c,.4)+Vector3.FORWARD*.085,b.lerp(c,.4)+Vector3.BACK*.085,.033,.033,8,brass)
+	# Press bars on the bunk curtain.
+	for z in [2.93,4.17]:
+		var p := Vector3(.405,2.08,z)
+		Kit.limb(st,p,p+Vector3.UP*.6,.024,.024,8,brass)
+	# Open socket case, pin wrench, copper coils and a vice with a screw handle.
+	for i in 6:
+		var p := Vector3(.9,2.22,.48-i*.092)
+		Kit.limb(st,p,p+Vector3.UP*(.15+.025*i),.038,.038,8,iron)
+		Kit.limb(st,p+Vector3.UP*.1,p+Vector3.UP*.135,.04,.04,8,brass)
+	var foot := Vector3(.49,2.21,-.41)
+	Kit.limb(st,foot,foot+Vector3.UP*.14,.154,.085,10,enamel)
+	for z in [-.07,.07]:
+		var p := foot+Vector3(0,.18,z)
+		Kit.box(st,Transform3D(Basis(),p),Vector3(.21,.15,.075),enamel)
+		Kit.box(st,Transform3D(Basis(),p+Vector3.UP*.08),Vector3(.23,.04,.09),iron)
+	Kit.limb(st,foot+Vector3(0,.14,-.26),foot+Vector3(0,.14,.13),.022,.022,10,brass)
+	Kit.limb(st,foot+Vector3(-.11,.06,-.24),foot+Vector3(.11,.22,-.24),.018,.018,8,iron)
+	# The radio is an old round speaker horn with a fan grille.
+	var horn := Vector3(-.8,3.47,-2.13)
+	Kit.limb(st,horn-Vector3.UP*.48,horn,.064,.045,8,iron)
+	Kit.limb(st,horn,horn+Vector3.BACK*.24,.06,.215,14,brass)
+	Kit.limb(st,horn+Vector3.BACK*.24,horn+Vector3.BACK*.257,.185,.185,14,iron)
+	for i in 7:
+		var dir := Vector3.RIGHT.rotated(Vector3.BACK,i*PI/7.0)
+		Kit.beam(st,horn+Vector3.BACK*.26-dir*.17,horn+Vector3.BACK*.26+dir*.17,.012,leather)
+	# A vertical grab loop and offset stove chimney distinguish the galley.
+	var elbow := Vector3(-1.08,3.64,1.96)
+	Kit.limb(st,elbow,Vector3(-1.08,2.41,1.96),.078,.085,10,iron)
+	Kit.limb(st,elbow,Vector3(-1.23,3.78,1.96),.078,.08,10,iron)
+	for y in [2.44,2.76,3.42]:
+		Kit.limb(st,Vector3(-1.08,y,1.96),Vector3(-1.08,y+.053,1.96),.096,.096,10,brass)
+	var fittings := MeshInstance3D.new()
+	fittings.mesh = Kit.finish(st)
+	add_child(fittings)

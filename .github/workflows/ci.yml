@@ -55,6 +55,9 @@ jobs:
               exit 1
             fi
           }
+          run_plan --bot=tour
+          run_plan --start=-70 --bot=repair
+          run_plan --bot=bypass
           run_plan --bot=walk
           run_plan --start=300 --bot=chase
           run_plan --start=300 --bot=rammed

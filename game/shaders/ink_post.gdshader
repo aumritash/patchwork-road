@@ -104,6 +104,9 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 	return col;
 }
 
+uniform float lamps = 0.0;
+uniform float dusk = 0.0;
+
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
 	vec2 fc = FRAGCOORD.xy / px_scale;
@@ -135,7 +138,7 @@ void fragment() {
 	vec2 cell = fract(hr / 7.0) - 0.5;
 	float dark_a = clamp((0.4 - lum) / 0.28, 0.0, 1.0);
 	float dots = 1.0 - smoothstep(sqrt(dark_a) * 0.5 - 0.06, sqrt(dark_a) * 0.5 + 0.06, length(cell));
-	a = mix(a, shade_a, dots * 0.7 * float(!is_sky));
+	a = mix(a, shade_a, dots * mix(0.28, 0.68, smoothstep(1.0, 12.0, dist)) * float(!is_sky));
 
 	// Frostwood: paper white, cool washed-out colour, blue-pencil hatching.
 	vec3 cool = mix(vec3(lum), col, 0.72) * vec3(0.92, 0.98, 1.07);
@@ -146,6 +149,13 @@ void fragment() {
 	float hatch = clamp(h1 * step(lum, 0.6) + h2 * step(lum, 0.36), 0.0, 1.0);
 	b = mix(b, ink_b, hatch * 0.65 * float(!is_sky));
 
+	// Preserve the warm pool of lamplight against cold, dense blue shadows.
+	float beam = (1.0 - smoothstep(0.24, 0.56, abs(hp.x) / max(-hp.z, 0.01))) *
+		smoothstep(3.0, 7.0, -hp.z) * (1.0 - smoothstep(24.0, 64.0, -hp.z));
+	beam *= lamps * float(!is_sky);
+	float unlit = smoothstep(0.0, 0.8, dusk) * (1.0 - beam);
+	b *= mix(vec3(1.0), vec3(0.36, 0.46, 0.66), unlit);
+	b += vec3(0.14, 0.09, 0.025) * beam * dusk;
 	vec3 res = mix(a, b, t);
 
 	// Atmospheric fade toward the horizon colour.

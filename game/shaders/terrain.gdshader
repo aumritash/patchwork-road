@@ -4,8 +4,8 @@ render_mode diffuse_toon, specular_disabled;
 
 #include "res://game/shaders/seam.gdshaderinc"
 
-uniform vec3 sand_a : source_color = vec3(0.93, 0.72, 0.5);
-uniform vec3 sand_b : source_color = vec3(0.86, 0.6, 0.4);
+uniform vec3 sand_a : source_color = vec3(0.83, 0.565, 0.35);
+uniform vec3 sand_b : source_color = vec3(0.70, 0.414, 0.25);
 uniform vec3 snow_a : source_color = vec3(0.93, 0.95, 1.0);
 uniform vec3 snow_b : source_color = vec3(0.74, 0.82, 0.93);
 
@@ -18,7 +18,11 @@ void vertex() {
 void fragment() {
 	float t = seam_t(wp);
 	float n = seam_noise(wp.xz * 0.03) * 0.7 + seam_noise(wp.xz * 0.11) * 0.3;
-	vec3 sand = mix(sand_a, sand_b, step(0.56, n));
+	float ripples = sin(wp.z*1.9 + wp.x*.86 + n*17.0);
+	float detail = 1.0 - smoothstep(12.0, 48.0, distance(CAMERA_POSITION_WORLD, wp));
+	vec3 sand = mix(sand_a, sand_b, smoothstep(.38,.68,n));
+	sand *= 1.0 - detail*.11*smoothstep(.76,.87,ripples);
+	sand *= mix(.72,1.0,smoothstep(.52,.98,(INV_VIEW_MATRIX * vec4(NORMAL,0.0)).y));
 	vec3 snow = mix(snow_a, snow_b, step(0.62, n));
 	ALBEDO = mix(sand, snow, t);
 }

@@ -10,9 +10,11 @@ extends Node3D
 ## Buggies drive like Marge does (bicycle model on the terrain's height), only
 ## lighter, quicker and twitchier.
 
+signal side_hit(right: bool)
 signal rammed(damage: float)
 signal wrecked(count_left: int)
 
+const MeshKit := preload("res://game/world/mesh_kit.gd")
 const Threats := preload("res://game/world/threats.gd")
 const Seam := preload("res://game/world/seam.gd")
 const Route := preload("res://game/world/route.gd")
@@ -32,6 +34,7 @@ const SLOTS := [[-3.6, 9.0], [3.8, 12.0], [0.4, 17.0], [-4.2, 22.0], [4.4, 26.0]
 var marge: MargeScript
 var solids: SolidGrid
 var buggies: Array[Dictionary] = []
+var player_wreck := false
 var _seed := 11
 var _ram_timer := 5.0
 var _clock := 0.0
@@ -40,8 +43,9 @@ var _clock := 0.0
 ## Bring `count` buggies in from behind, `back` metres back down the road.
 func spawn_wave(count: int, back: float) -> void:
 	for i in count:
-		var slot: Array = SLOTS[(buggies.size() + i) % SLOTS.size()]
+		var slot: Array = SLOTS[buggies.size() % SLOTS.size()]
 		var node := Threats.buggy(_seed)
+		_add_picker_kit(node.get_node("Body"), _seed % 3)
 		_seed += 1
 		add_child(node)
 		var z: float = marge.position.z + back + i * 7.0
@@ -50,7 +54,7 @@ func spawn_wave(count: int, back: float) -> void:
 		var f := Route.forward(z)
 		var wheels: Array[Node3D] = []
 		for c in node.get_children():
-			if c.name == "Wheel":
+			if c.has_meta("radius"):
 				wheels.append(c)
 		buggies.append({
 			"node": node, "pos": p, "yaw": atan2(-f.x, -f.z), "speed": maxf(marge.speed + 6.0, 14.0),
@@ -85,7 +89,9 @@ func harpoon_hit(p: Vector3) -> bool:
 			b["speed"] = float(b["speed"]) * 0.7
 			b["roll"] = 0.25
 			if int(b["hp"]) <= 0:
+				player_wreck = true
 				_wreck(b)
+				player_wreck = false
 			return true
 	return false
 
@@ -142,6 +148,7 @@ func _step(b: Dictionary, delta: float) -> void:
 			want = clampf(marge.speed + gap * 0.9, 0.0, TOP)
 			if state == "ram" and _touching_marge(pos):
 				marge.damage(RAM_DAMAGE)
+				side_hit.emit((pos - marge.position).dot(marge.right()) > 0.0)
 				rammed.emit(RAM_DAMAGE)
 				b["roll"] = 0.3
 				state = "chase"
@@ -227,3 +234,40 @@ func _wreck(b: Dictionary) -> void:
 	fire.position = Vector3(0.0, 0.8, 0.0)
 	node.add_child(fire)
 	wrecked.emit(alive())
+
+
+# The rammer has a split plough, the catcher a forked boom, the scout a high sail.
+func _add_picker_kit(body: Node3D, kind: int) -> void:
+	var st := MeshKit.begin()
+	var crimson := Color("c41427")
+	var black := Color("211a29")
+	var ivory := Color("ffdf9c")
+	for side in [-1.0,1.0]:
+		var s := float(side)
+		var joint := Vector3(.82*s,1.0,-1.72)
+		var top := Vector3(1.37*s,1.5,-1.23)
+		MeshKit.beam(st,joint,top,.19,crimson)
+		MeshKit.beam(st,top,Vector3(.64*s,1.36,-.3),.17,black)
+		MeshKit.cylinder(st,Transform3D(Basis(Vector3.RIGHT,-PI/2),Vector3(.62*s,1.12,-1.84)),.21,.16,.19,9,black,ivory)
+		match kind:
+			0:
+				var blade := Transform3D(Basis(Vector3.UP,s*.37)*Basis(Vector3.RIGHT,.25),Vector3(.63*s,.83,-2.32))
+				MeshKit.box(st,blade,Vector3(1.4,.83,.14),crimson)
+				MeshKit.beam(st,blade*Vector3(-.65,.35,-.1),blade*Vector3(.65,.35,-.1),.11,ivory)
+				MeshKit.limb(st,blade*Vector3(s*.57,.06,0),Vector3(1.45*s,1.8,-2.52),.24,.015,5,ivory)
+			1:
+				var base := Vector3(.62*s,1.12,1.2)
+				var elbow := Vector3(1.66*s,3.28,.18)
+				var tip := Vector3(1.38*s,3.86,-.87)
+				MeshKit.beam(st,base,elbow,.21,crimson)
+				MeshKit.beam(st,elbow,tip,.17,ivory)
+				MeshKit.limb(st,tip,tip+Vector3(-s*.4,-.56,-.12),.16,.02,5,black)
+			2:
+				var mast := Vector3(.3*s,3.7,.91)
+				var edge := Vector3(1.56*s,2.03,.1)
+				MeshKit.beam(st,mast,edge,.11,ivory)
+				for face in [Vector3.FORWARD,Vector3.BACK]:
+					MeshKit.tri(st,mast,edge,Vector3(.14*s,2.23,.34),crimson,face)
+	var m := MeshInstance3D.new()
+	m.mesh = MeshKit.finish(st)
+	body.add_child(m)

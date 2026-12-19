@@ -34,7 +34,7 @@ const BOXES := [
 	[2.35, 2.6, ROOF, ROOF + 1.25, -1.6, 1.6],
 	[-5.0, -4.75, ROOF, ROOF + 1.25, -1.6, 1.6],
 	# Turret base.
-	[1.0, 2.1, ROOF, ROOF + 0.9, -0.55, 0.55],
+	[-3.8, -2.7, ROOF, ROOF + 1.22, -0.55, 0.55],
 	# Furniture: radio desk, workbench, map table, galley, bunks, crates, cans, ladder.
 	[1.95, 2.42, 1.4, 3.05, -1.24, -0.42],
 	[1.7, 2.42, 1.4, 2.34, 0.42, 1.24],

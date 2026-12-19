@@ -28,7 +28,7 @@ const WALLY_Z := 470.0
 const ECHO2_Z := 360.0
 const CHASE_Z := 270.0
 const WAVE2_Z := 110.0
-const STOWAWAY_Z := -400.0
+const STOWAWAY_Z := -443.0
 const SIGN_Z := -660.0
 const END_Z := -672.0
 
@@ -56,8 +56,12 @@ var night: NightScript
 var world: Node3D
 
 var beat := "intro"
-var facts := {"wally": "passed", "wrecked": 0, "wren": "", "hits": 0, "struck": 0}
+var facts := {"wally": "passed", "wrecked": 0, "wren": "", "hits": 0, "struck": 0, "repair":"none", "spring":"stock"}
 var checkpoint_z := 700.0
+var fault := false
+var surge := 0.0
+var spare := true
+var curtain := Node3D.new()
 var _van: Node3D
 var _wren: Node3D
 var _wren_radio: Node3D
@@ -67,14 +71,25 @@ var _seat_nag := 0.0
 var _failing := false
 
 
-func setup(w: Node3D) -> void:
+func setup(w: Node3D, van: Node3D) -> void:
 	world = w
-	_van = Props.wally_van(WALLY_Z)
+	_van = van
 	world.add_child(_van)
 	world.add_child(Props.frostwood_sign(SIGN_Z))
 	_wren = Props.wren()
 	_wren.visible = false
 	marge.body.add_child(_wren)
+	curtain.position = Vector3(.38,2.39,4.48)
+	marge.body.add_child(curtain)
+	for i in 16:
+		var fold := MeshInstance3D.new()
+		fold.mesh = BoxMesh.new()
+		fold.mesh.size = Vector3(.035,.86,.116)
+		fold.position = Vector3(.026*(i%2),0,-.054-.106*i)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("853942") if i%2 else Color("af4d46")
+		fold.material_override = mat
+		curtain.add_child(fold)
 	_wren_radio = Props.wren_at_radio(RigBuilder.FLOOR_V)
 	_wren_radio.visible = false
 	marge.body.add_child(_wren_radio)
@@ -102,12 +117,10 @@ func _intro() -> void:
 	hud.black()
 	hud.fade(0.0, 2.5)
 	hud.card("PATCHWORK ROAD", "Route Nine, Sunbleach. The fortieth summer.")
-	await get_tree().create_timer(3.5).timeout
+	await get_tree().create_timer(3.5, false).timeout
 	hud.card("", "")
 	_echo(SB1)
-	hud.say("DOT", "She recorded that? On what?")
-	hud.say("DOT", "Biscuit's on his bed. Don't tell him what she said.")
-	hud.say("DOT", "The Ribs are past Port Nowhere. Keep her in the middle of the road, Boss. This is Picker country.")
+	hud.say("DOT", "June left that tape under your seat. She made me promise to leave it there.")
 	hud.objective("Drive Route Nine to the Ribs")
 	beat = "route"
 
@@ -117,38 +130,71 @@ func _echo(lines: Array) -> void:
 		hud.say("JUNE", l, 2.4 + l.length() * 0.06)
 
 
+func _process(delta: float) -> void:
+	if not _van: return
+	var eye: Vector3 = world.camera.global_position
+	var speaker := hud.current_who if hud.speech.playing else ""
+	var mouth := hud.mouth_open()
+	world.dot_node.passenger = marge.driver != "dot"
+	world.dot_node.perform(delta,speaker=="DOT",eye,mouth)
+	var seller := _van.get_node("Wally") as Node3D
+	if seller.global_position.distance_squared_to(eye) < 1600:
+		var d := _van.to_local(eye)-seller.position
+		seller.rotation.y = lerp_angle(seller.rotation.y,atan2(-d.x,-d.z),1-exp(-delta*3))
+		seller.perform(delta,speaker=="WALLY",eye,mouth)
+	for guest in [_wren,_wren_radio]:
+		if guest.visible: guest.perform(delta,speaker=="WREN",eye,mouth)
+
+
 func _physics_process(delta: float) -> void:
 	if marge == null:
 		return
+	if _failing or beat == "end":
+		return
+	if fault:
+		surge = fposmod(surge - delta, 2.6)
+		marge.brownout = surge < 0.42
+		for lamp in marge.headlights:
+			lamp.visible = marge.lights_on and not marge.brownout
 	_bark_cool -= delta
 	var z := marge.position.z
 	match beat:
 		"route":
-			if z < WALLY_Z + 90.0:
+			if z < WALLY_Z + 160.0:
 				beat = "wally_near"
-				hud.say("DOT", "Is that... music? Out here?")
-				hud.objective("Pull over by the ice-cream van")
+				hud.finish_sentence()
+				hud.say("DOT", "Pink van on the shoulder. We can stop and see if he needs a hand.", 4.5)
+				hud.objective("Stop for the van or drive on")
 		"wally_near":
 			var d := marge.position.distance_to(_van.global_position)
+			if d >= 32.0 and _flags.has("wally_stop") and not _flags.has("wally_talk"):
+				_flags.erase("wally_stop")
+				_remove("wally")
+				hud.objective("Stop for the van or drive on")
 			if d < 32.0 and absf(marge.speed) < 0.6 and not _flags.has("wally_stop"):
 				_flags["wally_stop"] = true
-				hud.objective("Talk to the ice-cream man")
+				hud.objective("Meet the driver   /   Follow EXIT to the back door")
+				world.sound.cue("air")
 				if player.mode != PlayerScript.Mode.WORLD:
 					hud.hint("Get up [E], walk to the back door, and step outside", 6.0)
-				player.interactables.append({"id": "wally", "frame": "world", "pos": _van.global_transform * Vector3(2.0, 1.6, 0.9), "prompt": "Talk to Wally", "reach": 3.0, "modes": ["WORLD"]})
+				player.interactables.append({"id": "wally", "frame": "world", "pos": _van.global_transform * Vector3(2.0, 1.6, 0.9), "prompt": "Talk to the driver", "reach": 3.0, "modes": ["WORLD"]})
 			if z < WALLY_Z - 45.0 and not _flags.has("wally_talk"):
-				hud.say("DOT", "Fine. Leave the old man to it. He's been stuck longer than we have.")
+				hud.say("DOT", "All right. Keep going.")
 				_remove("wally")
 				_to_pre_chase()
 		"wally_done":
 			if player.mode != PlayerScript.Mode.WORLD:
 				_to_pre_chase()
 		"pre_chase":
+			if not _flags.has("rustle"):
+				_flags["rustle"] = true
+				world.sound.cue("knock")
+				hud.hint("A scrape behind the bunk curtain. Biscuit pricks up his ears.", 5.0)
 			if z < ECHO2_Z and not _flags.has("echo2"):
 				_flags["echo2"] = true
-				hud.say("DOT", "Radio's going again.")
+				hud.hint("Radio signal   ·   Tapes saved in the pause menu", 4.0)
 				_echo(SB2)
-				hud.say("DOT", "The whale. She means the Ribs. Everyone knows they came with the ship.")
+
 			if z < CHASE_Z:
 				_start_chase()
 		"chase":
@@ -168,36 +214,41 @@ func _physics_process(delta: float) -> void:
 func _to_pre_chase() -> void:
 	beat = "pre_chase"
 	hud.objective("Drive on to the Ribs")
+	hud.resume_tape()
 
 
 func _start_chase() -> void:
 	beat = "chase"
 	checkpoint_z = marge.position.z + 30.0
 	pickers.spawn_wave(3, 95.0)
-	hud.clear_lines()
-	hud.say("DOT", "Boss. Dust behind us. A lot of dust.")
-	if facts["wally"] != "passed":
-		hud.say("DOT", "Pickers! They heard that jingle for miles.")
+	hud.interrupt()
+	if player.mode == PlayerScript.Mode.SEAT:
+		hud.say("DOT", "Pickers behind us. I can steer. Take the ladder to the roof.")
+		hud.hint("[E] Let Dot steer   ·   Yellow ladder to the roof",6.0)
+	elif facts["wally"] != "passed":
+		hud.say("DOT", "Pickers! Coming up fast behind us!")
 	else:
 		hud.say("DOT", "Pickers! Floor it!")
-	hud.say("DOT", "June's gun's on the roof. Get up there. I'll steer.")
-	hud.objective("Get to June's harpoon gun on the roof")
+	hud.objective("Climb to the harpoon or outrun the Pickers")
 
 
 func _chase(delta: float) -> void:
 	var z := marge.position.z
+	if z < Seam.Z + 105 and not _flags.has("look"):
+		_flags["look"] = true
+		hud.hint("The Kettle ahead   ·   Look across the pink", 5.0)
 	if player.mode == PlayerScript.Mode.SEAT:
 		_seat_nag += delta
-		if _seat_nag > 7.0:
+		if _seat_nag > 7.0 and not _flags.has("look"):
 			_seat_nag = -12.0
 			hud.hint("Get up [E] and Dot steers. The ladder to the roof is in the middle of the cabin.", 6.0)
 	if player.mode == PlayerScript.Mode.TURRET and not _flags.has("on_gun"):
 		_flags["on_gun"] = true
 		hud.objective("Keep the Pickers off her")
-		hud.hint("Click to fire. Aim a little ahead of them.", 6.0)
+		hud.hint("Click to fire   ·   Lead the target   ·   [E] Leave gun", 8.0)
 	if marge.driver == "dot" and not _flags.has("steering"):
 		_flags["steering"] = true
-		hud.say("DOT", "I'm not driving. I'm steering.")
+		hud.reaction("DOT", "I'm not driving. I'm steering.")
 		marge.autopilot_speed = 14.0
 	if z < WAVE2_Z and not _flags.has("wave2"):
 		_flags["wave2"] = true
@@ -211,41 +262,109 @@ func _chase(delta: float) -> void:
 
 func _crossing() -> void:
 	checkpoint_z = Seam.Z - 25.0
-	hud.clear_lines()
+	hud.interrupt()
+	hud.objective("The Kettle   /   Watch the pink line")
+	world.sound.cue("seam")
 	hud.say("DOT", "Hold on. We're on the pink!")
-	await get_tree().create_timer(3.5).timeout
-	hud.say("DOT", "They stopped. They actually stopped.")
-	hud.say("DOT", "Ha! Sit there and cook, you sun-blind lunatics!")
+	await get_tree().create_timer(3.5, false).timeout
+	if pickers.buggies.any(func(b): return b.state == "brake"):
+		hud.say("DOT", "Look at them. Braking at the line.", 2.2)
+	hud.saved.clear()  # Earlier tapes remain in the log and at the physical radio.
+	fault = true
+	surge = 1.8
+	world.sound.cue("relay")
+	hud.hint("Light relay loose   ·   [E] at the red box on the map table, or keep driving", 9.0)
+	if marge.driver == "dot":
+		marge.autopilot_speed = 7.0
 	_echo(SB3)
 	hud.say("DOT", "...She knew I'd be on this road.")
-	hud.say("DOT", "Doesn't matter. Keep going. We find somewhere to stop before dark.")
-	hud.objective("Follow the road into Frostwood")
+	if _flags.has("rustle"):
+		hud.say("DOT", "That scratching again. Biscuit, what've you found?")
+	hud.objective("Fix the relay or keep driving")
 	beat = "frostwood"
 
 
 func _frostwood() -> void:
 	var z := marge.position.z
+	if z < -278 and not _flags.has("trees"):
+		_flags["trees"] = true
+		hud.drop_queued_tape()
+		hud.say("DOT", "See those long legs? Stilts. Light freezes them.")
+	if z < -339 and not _flags.has("false_echo") and _flags.has("echo2"):
+		_flags["false_echo"] = true
+		hud.drop_queued_tape()
+		hud.say("TRANSMISSION", "Kid? It's cold out here. Can you stop a minute?", 3.1)
+		hud.say("DOT", "Keep moving. June always gave the year.", 3.2)
 	if night.night > 0.3 and not _flags.has("dusk"):
 		_flags["dusk"] = true
-		hud.say("DOT", "It's getting dark fast. Lights, Boss.")
 		if not marge.lights_on:
+			world.sound.cue("relay")
 			hud.hint("[F] Lights. Lights on after dark: the Stilts freeze in light.", 7.0)
 	if beat == "frostwood" and z < STOWAWAY_Z and night.night > 0.45:
 		beat = "to_end"
+		if fault:
+			_fix_relay("dot")
 		_flags["thump"] = true
-		hud.say("DOT", "Did you hear that? From the back.")
-		hud.say("DOT", "That wasn't Biscuit. He's asleep.")
-		hud.objective("Check the bunks")
+		world.sound.cue("knock")
+		hud.hint("A thump from the bunks   ·   Check the curtain or drive on", 7.0)
+		hud.say("DOT", "That came from the bunks. Hello?")
+		hud.say("WREN", "Please... don't open it yet.")
+		hud.objective("Check the bunks or drive on")
 		if player.mode == PlayerScript.Mode.SEAT:
-			hud.hint("Get up [E]. Dot will steer.", 5.0)
+			hud.hint("[E] Let Dot steer   ·   Check the bunks or keep going", 6.0)
 		player.interactables.append({"id": "bunk", "frame": "rig", "pos": Vector3(0.75, 2.2, 3.7), "prompt": "Pull back the curtain", "reach": 2.2, "modes": ["RIG"]})
 	if beat == "to_end" and facts["wren"] == "" and z < END_Z + 120.0 and not _flags.has("wren_talk"):
-		# Wren gives herself up before the end, whether you looked or not.
-		_wren_talk()
+		# A final reminder leaves the player free to keep going.
+		# Nobody is forced into a conversation while driving.
+		if not _flags.has("called"):
+			_flags["called"] = true
+			hud.hint("Someone in the bunks   ·   Investigate or drive on", 7.0)
+
+
+func _fix_relay(who: String) -> void:
+	fault = false
+	marge.brownout = false
+	marge.set_lights(marge.lights_on)
+	facts["repair"] = who
+	world.sound.cue("relay")
+	if who == "dot":
+		hud.hint("Dot bridged the relay. The lights are steady.", 4.0)
+	else:
+		marge.set_lights(true)
+		hud.hint("Lights restored   ·   June's spare fuse held.", 4.0)
+		hud.objective("Follow the road into Frostwood")
 
 
 func _on_interact(id: String) -> void:
 	match id:
+		"door_out":
+			if beat == "wally_near" and player.mode == PlayerScript.Mode.WORLD:
+				hud.objective("Walk around Marge to the pink van")
+				hud.hint("Look at the driver and press [E] to talk", 7.0)
+		"door_in":
+			if beat in ["wally_near", "wally_done"]:
+				hud.hint("Walk to CAB and press [E] at the wheel", 6.0)
+		"marks":
+			if not _flags.has("marks"):
+				_flags["marks"] = true
+				hud.say("DOT", "See those two lines? Same summer. She caught you standing on a spanner.")
+				hud.say("DOT", "She kept both.")
+		"bench":
+			if fault:
+				_fix_relay("player")
+			elif spare:
+				spare = false
+				world.gun.improved = true
+				facts["spring"] = "fast"
+				world.sound.cue("relay")
+				hud.hint("June's return spring fitted   ·   Harpoon reload 35% faster")
+			else:
+				hud.hint("Spring fitted   ·   Relay steady")
+		"radio":
+			if not hud.talking():
+				hud.replay()
+			else:
+				hud.hint("Radio busy   ·   Pause to read the tapes")
 		"wally":
 			_wally_talk()
 		"bunk":
@@ -257,35 +376,45 @@ func _wally_talk() -> void:
 		return
 	_flags["wally_talk"] = true
 	_remove("wally")
-	# He turns to face you. His figure is built turned 0.6 PI in its node.
-	var wally := _van.get_node_or_null("Wally") as Node3D
-	if wally != null:
-		var to := player.global_position - wally.global_position
-		wally.global_rotation = Vector3(0.0, atan2(-to.x, -to.z) - PI * 0.6, 0.0)
 	player.frozen = true
-	hud.say("WALLY", "Afternoon! Don't mind the music. She's been stuck on that tune since the Promenade.")
-	hud.say("WALLY", "Stuck in second gear, too. Fifteen miles an hour across the whole Run. You'd be amazed what you see at fifteen.")
-	hud.say("WALLY", "Name's Wally Pruitt. I'm looking for my wife. Rosa.")
-	hud.say("WALLY", "She was at her sister's on the Long Night, and the line came down between us. Forty years ago, now.")
+	hud.interrupt()
+	var foot: Vector3 = _van.get_node("Wally").position
+	var side := clampf(_van.to_local(world.camera.global_position).z-foot.z,-1.0,1.0)
+	await player.frame_speaker(_van,foot+Vector3(1.24,1.61,side),foot+Vector3.UP*1.34)
+	hud.say("WALLY", "Easy there. You with those boys in the buggies?")
+	await hud.lines_done
+	hud.ask(["Just saw the van. Need a hand?", "No. Which way did they go?"])
+	var greeting: int = await hud.chosen
+	if greeting == 0:
+		hud.say("WALLY", "Oh. Sorry. Last lot helped themselves to my fuel.")
+	else:
+		hud.say("WALLY", "Over the ridge. Took my last can of fuel with them.")
+	hud.say("WALLY", "I'm Wally. Listen, have you passed a woman with a red suitcase?")
+	hud.say("WALLY", "My wife, Rosa. We said we'd meet here if we got split up.")
+	hud.say("WALLY", "Forty years... I still park where she can see the sign.")
 	await hud.lines_done
 	hud.ask(["Give him a can of blend from the back", "Say you'll keep an eye out for Rosa", "Wish him luck and go"])
 	var pick: int = await hud.chosen
 	match pick:
 		0:
 			facts["wally"] = "blend"
+			world.sound.cue("start")
+			world.keepsakes.can.visible = false
 			hud.say("WALLY", "Blend! Burns anywhere. You're a saint.")
 		1:
 			facts["wally"] = "rosa"
+			world.keepsakes.rosa.visible = true
 			hud.say("WALLY", "That's all anybody can do. Dark hair, a laugh like a kettle. You'd know her.")
 		_:
 			facts["wally"] = "luck"
-			hud.say("WALLY", "Luck, he says. I've had forty years of luck. Ha!")
-	hud.say("WALLY", "Here. One for the dog. He looks like a rocky road man.")
-	hud.say("WALLY", "Lights on past the pink, and don't stop in Picker country. Which you just did. Bye now!")
+			hud.say("WALLY", "Thanks. Mind that ridge, will you?")
+	hud.say("WALLY", "Here. Take a peach ice. It's going to melt on me anyway.")
+	hud.say("WALLY", "And if you see her... tell her I kept the van pink.")
 	await hud.lines_done
+	await player.release_view()
 	player.frozen = false
-	hud.hint("You got: one ice cream (for Biscuit)", 4.0)
-	hud.objective("Back aboard")
+	hud.hint("You got: a peach ice from Wally", 4.0)
+	hud.objective("Return through the rear door")
 	beat = "wally_done"
 
 
@@ -294,47 +423,68 @@ func _wren_talk() -> void:
 		return
 	_flags["wren_talk"] = true
 	_flags["talking"] = true
+	marge.safe = true
 	if marge.driver == "dot":
 		marge.autopilot_speed = minf(marge.autopilot_speed, 7.0)
 	_remove("bunk")
-	_wren.position = Vector3(0.0, RigBuilder.FLOOR_V, 3.2)
-	if player.mode == PlayerScript.Mode.SEAT:
-		# You're at the wheel: she comes up the aisle, and you turn round.
-		_wren.position = Vector3(-0.1, RigBuilder.FLOOR_V, 1.0)
-		player.yaw = PI
-		player.pitch = deg_to_rad(-4.0)
-	# She turns to face you, wherever you are in the cabin.
-	var you := player.global_position - Proxy.ORIGIN - _wren.position
-	_wren.rotation.y = atan2(-you.x, -you.z) if player.mode == PlayerScript.Mode.RIG else 0.0
-	_wren.visible = true
 	player.frozen = true
-	hud.clear_lines()
-	hud.say("WREN", "Don't turn around.")
-	hud.say("WREN", "...Okay, you can turn around. Hi. I'm from Sporefall.")
-	hud.say("DOT", "You are not from Sporefall. Nobody comes out of Sporefall that clean.")
-	hud.say("WREN", "I've been in your bunk since the Car Deck. Your dog knows. He didn't say anything.")
+	if hud.talking(): await hud.lines_done
+	await player.frame_speaker(marge.body,Vector3(-.39,2.76,3.11),Vector3(.48,2.47,3.59))
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color("ffcb88")
+	lamp.light_energy = 1.1
+	lamp.omni_range = 1.65
+	lamp.position = Vector3(-.22,2.85,3.4)
+	marge.body.add_child(lamp)
+	_wren.visible = true
+	world.sound.cue("bunk")
+	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(curtain,"scale:z",.12,.78).finished
+	hud.say("WREN", "I'll get out. Just... past the woods. Please.")
+	hud.say("DOT", "How long have you been back there?")
+	hud.say("WREN", "Since the Car Deck. I tried to ask for a ride. You were already pulling away.")
+	hud.say("DOT", "And you climbed in anyway?")
+	if _flags.has("false_echo"):
+		hud.say("WREN", "I heard her asking you to stop. There was no click from the tape deck.")
 	await hud.lines_done
-	hud.ask(["Who are you?", "You can stay. Sit down.", "We're dropping you at the first town."])
+	hud.ask(["Who are you?", "You can stay. Help with the radio.", "We're dropping you at the first town."])
 	var pick: int = await hud.chosen
 	match pick:
 		0:
 			facts["wren"] = "asked"
 			hud.say("WREN", "Wren. Just Wren. I'm good with radios.")
-			hud.say("WREN", "You've got a really good radio.")
+			hud.say("WREN", "I used to fix them on the Deck.")
 		1:
 			facts["wren"] = "stay"
-			hud.say("WREN", "...Okay. Thanks. I'm Wren.")
+			hud.say("WREN", "You mean it? ... Thank you. I'm Wren.")
 			hud.say("WREN", "I'm good with radios. I'll earn it.")
 		_:
 			facts["wren"] = "town"
-			hud.say("WREN", "Sure. Fine. I'm Wren, by the way. I'm good with radios.")
-			hud.say("WREN", "You'll want me before the first town.")
-	hud.say("DOT", "Great. A stowaway. June would've loved this.")
+			hud.say("WREN", "First town. Okay. I'm Wren.")
+			hud.say("WREN", "I'll stay back here.")
 	await hud.lines_done
-	_wren.visible = false
-	_wren_radio.visible = true
+	hud.wren_known = true
+	_wren.guarded = false
+	hud.say("DOT", "All right, Wren. Next time you knock.")
+	await hud.lines_done
+	if facts["wren"] != "town":
+		hud.fade(1.0,.32)
+		await get_tree().create_timer(.36,false).timeout
+		_wren.visible = false
+		_wren_radio.visible = true
+		world.sound.cue("step")
+		await player.release_view()
+		hud.fade(0.0,.47)
+	else:
+		await player.release_view()
+	lamp.queue_free()
+	if facts["wren"] == "stay":
+		world.sound.cue("relay")
+		hud.say("WREN", "Listen. There's someone on the other end.")
+		await hud.lines_done
+	hud.saved.clear()
 	player.frozen = false
 	_flags.erase("talking")
+	marge.safe = false
 	if marge.driver == "dot":
 		marge.autopilot_speed = 10.0
 	hud.objective("Find the edge of the woods")
@@ -342,25 +492,40 @@ func _wren_talk() -> void:
 
 func _ending() -> void:
 	beat = "end"
+	marge.safe = true
 	marge.driver = "dot" if marge.driver == "player" else marge.driver
 	marge.autopilot_speed = 0.0
 	player.frozen = true
-	hud.clear_lines()
+	hud.drop_queued_tape()
 	hud.objective("")
+	hud.hint("", 0.0)
+	if facts["wren"] == "stay":
+		world.sound.cue("static")
+		hud.say("TRANSMISSION", "Old Marge? Is that you? Where's June?", 4.0)
+		await hud.lines_done
+	if hud.talking(): await hud.lines_done
 	hud.fade(1.0, 2.0)
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	var road := PackedStringArray()
 	road.append({"blend": "You gave Wally Pruitt a can of blend.", "rosa": "You promised Wally you'd look out for Rosa.", "luck": "You wished Wally luck.", "passed": "You drove past the ice-cream van."}[facts["wally"]])
 	var wrecked := int(facts["wrecked"])
 	road.append("You didn't wreck a single Picker buggy." if wrecked == 0 else ("You wrecked one Picker buggy." if wrecked == 1 else "You wrecked %d Picker buggies." % wrecked))
 	road.append("Old Marge made it with her hull at %d%%." % int(marge.hull))
-	road.append({"asked": "Wren told you her name, and not much else.", "stay": "You let Wren stay.", "town": "Wren is staying until the first town. She says."}.get(facts["wren"], "Wren is still in the bunk."))
-	hud.card("PATCHWORK ROAD", "\n".join(road) + "\n\nThat's the end of the demo. Thanks for driving Old Marge.\nWishlist Patchwork Road on Steam (coming soon).\n\nR: drive it again    Q: quit")
+	road.append({"asked": "Wren told you her name, and not much else.", "stay": "You let Wren stay.", "town": "Wren is staying until the first town. She says."}.get(facts["wren"], "You left the bunk curtain closed."))
+	if facts["repair"] == "player":
+		road.append("You kept the lights burning with June's spare fuse.")
+	hud.card("PATCHWORK ROAD", "\n".join(road) + "\n\nThat's the end of the demo. Thanks for driving Old Marge.\n\nR / A   Drive again       Q / B   Quit")
 	_flags["ended"] = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _flags.has("ended"):
+		return
+	if event.is_action_pressed("ui_accept"):
+		get_tree().reload_current_scene()
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B:
+		get_tree().quit()
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed:
 		var k := (event as InputEventKey).physical_keycode
@@ -371,16 +536,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_hull(hull: float) -> void:
-	if hull > 0.0 or _failing:
+	if hull > 0.0 or _failing or beat == "end":
 		return
 	_failing = true
 	player.frozen = true
-	hud.clear_lines()
+	hud.interrupt()
 	hud.say("DOT", "She's done! She can't take any more!")
 	hud.fade(1.0, 1.5)
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(1.8, false).timeout
 	hud.card("MARGE IS DOWN", "Back to the last stretch of road.")
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	pickers.clear()
 	marge.place_on_road(checkpoint_z)
 	marge.hull = 70.0
@@ -392,16 +557,18 @@ func _on_hull(hull: float) -> void:
 	hud.card("", "")
 	hud.fade(0.0, 1.5)
 	player.frozen = false
+	hud.resume_tape()
 	_failing = false
 
 
 func _on_rammed(_dmg: float) -> void:
 	facts["hits"] = int(facts["hits"]) + 1
 	player.shake(0.7)
-	_bark(["They're ramming us!", "Left side! No, right side! Both sides!", "That's coming out of your share, Boss!", "Get them off her!"][randi() % 4])
+	_bark(["They're ramming us!", "Brace yourself!", "That's coming out of your share, Boss!", "Get them off her!"][randi() % 4])
 
 
 func _on_wrecked(_left: int) -> void:
+	if not pickers.player_wreck: return
 	facts["wrecked"] = int(facts["wrecked"]) + 1
 	_bark(["Got one!", "Ha! Scrap!", "That's one less!", "Nice shot, Boss!"][randi() % 4], true)
 
@@ -413,15 +580,20 @@ func _on_struck(_dmg: float) -> void:
 
 
 func _on_stilt_moving(distance: float) -> void:
-	if distance < 55.0 and not marge.lights_on:
-		_bark("Something's walking out there. Boss, the lights!")
+	if distance < 70.0 and not _flags.has("pursuit") and not _flags.has("talking") and beat in ["frostwood","to_end"]:
+		_flags["pursuit"] = true
+		world.sound.cue("hit")
+		hud.hint("A Stilt is closing in. Keep the headlights steady. [F] Lights", 5.0)
+		hud.drop_queued_tape()
+		hud.warn("That one's coming after us! Watch the lights!")
 
 
 func _bark(line: String, force := false) -> void:
-	if _bark_cool > 0.0 and not force:
+	if _flags.has("talking") or beat == "end" or _failing or (_bark_cool > 0.0 and not force):
 		return
+	if hud.talking(): return
 	_bark_cool = 6.0
-	hud.say("DOT", line, 2.2)
+	hud.reaction("DOT", line)
 
 
 func _remove(id: String) -> void:

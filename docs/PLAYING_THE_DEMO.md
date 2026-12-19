@@ -1,8 +1,8 @@
-# Playing the demo: "The Kettle Run" (v0.1)
+# Playing the demo: "The Kettle Run" (v0.5)
 
 For the owners. How to get the latest build, how to play it, and what to tell Claude afterwards.
 
-The demo is one drive of about 10 minutes: Route Nine through Sunbleach, a stranger at the roadside, the Pickers, the crossing into Frostwood, and nightfall. All the dialogue is a **draft** for you to edit.
+The demo is one drive with optional stops: Route Nine through Sunbleach, a stranger at the roadside, the Pickers, the crossing into Frostwood, and nightfall. All the dialogue is a **draft** for you to edit.
 
 ## Get the latest build
 
@@ -19,7 +19,7 @@ Every push to `main` builds Windows and Linux versions. You need to be signed in
 
 **Mac:** there's no Mac build yet. Open the project in Godot 4.8 and press Play instead.
 
-The game opens in a window. Full screen is in the pause menu (Esc).
+The first launch opens in a window. Full screen is in the pause menu (Esc).
 
 ## Controls
 
@@ -38,16 +38,16 @@ The game opens in a window. Full screen is in the pause menu (Esc).
 | Skip a line | Enter | Back |
 | Pause and settings | Esc | Start |
 
-Getting about the truck: get up from the seat with E (Dot takes the wheel if you're moving). The cabin is behind you. The ladder to the roof is in the middle of the cabin, the back door at the end. On the roof, the harpoon gun is at the front.
+Getting about the truck: get up from the seat with E (Dot takes the wheel if you're moving). The cabin is behind you. The ladder to the roof is in the middle of the cabin, the back door at the end. On the roof, the harpoon gun is at the rear.
 
 ## What happens
 
 1. You're at the wheel on Route Nine. June's voice comes over the radio.
-2. An ice-cream van has broken down by the road. Pull over, go out the back door and talk to the man.
-3. Past the beached cruise ship, the Pickers come up behind you. Get up, climb to the roof and use June's gun. Dot steers.
+2. An ice-cream van has broken down by the road. Pull over, go out the back door and talk to the driver, or drive past.
+3. Past the beached cruise ship, the Pickers come up behind you. Get up, climb to the roof and use June's gun. Dot steers. Try shooting a striped barrier or a crate.
 4. Cross the pink border into Frostwood. The Pickers won't follow.
 5. Night falls. Keep your lights on (F): the Stilts in the trees freeze in light.
-6. Something in the bunks.
+6. Check the bunk curtain or keep going. The choice is yours.
 7. The end card lists what you chose. R plays again, Q quits.
 
 If Marge's hull runs out, you go back to the last stretch of road.
@@ -61,7 +61,7 @@ Anything is useful, even "this felt off". The most useful things right now:
 - **The Pickers and the gun:** too easy, too hard, satisfying to hit?
 - **The night and the Stilts:** scary? Did you understand the lights rule?
 - **The story:** the dialogue is Claude's draft. Edit lines directly in `game/demo/director.gd`, or send changes in chat. June's lines come from the lore bible.
-- **Sound:** all of it is made in code (no recordings, nothing AI-generated). Too loud, too quiet, annoying?
+- **Sound:** Do voices sound believable? Did any line cut off? Can you hear speech over the engine and music? The synthetic cast is temporary.
 - **Anything that broke:** what you were doing, and where on the road.
 
 Settings are saved on your computer (in Godot's user data folder for "Patchwork Road").

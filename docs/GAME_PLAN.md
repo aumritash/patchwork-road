@@ -1,7 +1,11 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.14 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.16 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
+> **What changed in v0.16** — The owners approved temporary synthetic dialogue for local playtests. Human performances are planned for release. This supersedes the voice prohibition for scratch audio only. See [audio notes](AUDIO.md).
+>
+> **What changed in v0.15** — The owners want an announcement and playable demo in three to four months. [The Kettle Run schedule](KETTLE_RUN.md) supersedes older dates for the first public build and announcement. Marge gains customization and crew jobs through story milestones. The 2028 demo is a longer Act I expansion.
+>
 > **How to read this:** everything here is a proposal. Items marked **[Decision]** need your call before production starts; they are collected in §15. Story names, characters and places are placeholders you can rewrite.
 >
 > **What changed in v0.2:** re-scoped for a team of two with Claude as main developer. The engine is now Godot 4 (§8.1), 1.0 is trimmed from 8 Patches to 6 (§4.2), art production is planned around a team with no full-time modeller (§6.5), there is a new "How we build" section (§8.7), and the dates moved (§11).
@@ -49,14 +53,14 @@
 
 **Strategy in one line:** test the hooks → Steam page up early → demo at Steam Next Fest → Early Access with 3 Patches → co-op update → content updates → 1.0.
 
-**Headline dates** (two people part-time at ~15–20 hours a week each, plus Claude, starting now; see §11): marketing starts **2 Jan 2027** · Steam page live **~Jan 2027** (after Valve's review) · announce trailer **Feb 2028** · Next Fest demo **Oct 2028** · Early Access **~Oct 2029** · Co-op update **~Apr 2030** · 1.0 **~late 2031**.
+March 2027 announcement · short demo by 19 April 2027 · longer Act I demo in 2028 · Early Access target October 2029.
 
 ---
 
-## 1. What "marketing-first" means here
+## 1. Show the playable build
 
 1. **Design the trailer before the game.** Every pillar must produce a shot, a GIF or a story players retell. If a feature can't be shown in five seconds, it isn't a pillar.
-2. **Steam page early.** Wishlists compound. The page goes live as soon as we have a capsule and early footage that represent the game honestly: submitted to Valve by 30 Dec 2026, live once approved.
+2. **Steam page early.** Wishlists compound. The page goes live as soon as we have a capsule and early footage that represent the game honestly: schedule submission with the owners once the demo passes first playtests.
 3. **Test hooks on real audiences before spending production money** (table below).
 4. **Build in public:** a steady devlog and short-video cadence from month 1.
 5. **Numbers decide gates.** Each phase has a marketing exit gate as well as a build gate (§10.4, §11).
@@ -365,7 +369,7 @@ Neither of you makes art, and there is no money for commissions. The plan works 
 8. **Logo and type:** fonts under the SIL Open Font License (free for commercial use and embedding), styled by shaders for the logo.
 9. **The capsule art is composed in-engine** (first version done 19 Dec 2026, `game/marketing/`). The logo is drawn in code: each letter of PATCHWORK is a stitched fabric patch, warm Sunbleach colours to cold Frostwood blues, with the H torn by the Seam. The original brief: a staged shot (Old Marge on a road that crosses a Seam, the two ink styles split down the middle, crew and dog on the roof) plus the logo. The art director directs the shot; I build the scene and render it at full resolution. It will be weaker than a hired illustrator's, so it is the first thing to fund if money ever appears.
 10. **The art director still matters, maybe more.** One of you owns the style guide, picks packs, directs shots and says no. Taste is free.
-11. **No AI-generated images or voices.** A zero budget makes them tempting. I still recommend against them for the reasons in §8.7, and this plan doesn't need them.
+11. **No AI-generated images or final voice performances.** A zero budget makes them tempting. I still recommend against them for the reasons in §8.7, and this plan doesn't need them.
 
 **If money appears later** (a publisher, a fund, crowdfunding, launch sales), spend it in this order. Rough costs from v0.3; get quotes before committing:
 
@@ -476,7 +480,7 @@ With Claude as main developer, the engine has to be one I can work in fully from
   - Claude writing the code is a development tool, but we mention it anyway.
   - Our visuals are geometry and shaders built by that code, not output from an image generator. That's a grey area, so we describe it plainly rather than relying on the exemption.
 - **The rules we keep:**
-  1. **No AI-generated images, voices or music,** in the game or in marketing.
+  1. **No AI-generated images or music.** The voice exception covers internal builds only.
   2. **One of you edits and approves every line** before it ships. You own each character's voice; I keep a voice sheet per character so drafts stay consistent.
   3. **Steam's survey matches what ships,** and we update it whenever that changes.
   4. **One short answer, ready everywhere:** the landing page FAQ, Discord and the Steam page FAQ.
@@ -508,7 +512,7 @@ With Claude as main developer, the engine has to be one I can work in fully from
 | Teaser clip (20–30 s) | Jan 2027 | Early in-engine footage, labelled as early development |
 | Pitch deck | Jan 2028 (optional) | For publishers or funds: the most likely way to get an art budget (§15) |
 | Capsule art and logo | Jan 2027 (sprint version), refreshed Jan 2028 | Composed in-engine (§6.5); the single most important marketing image, and the first thing to fund if money appears |
-| Announce trailer (60–90 s) | Feb 2028 | Cut from in-engine captures. You direct the edit; I can script camera moves and assemble cuts from recorded footage. Open on the Seam crossing; show the rig before/after, the crew, the dog, the raiders, a storm |
+| Announce trailer (60–90 s) | Mar 2027 | Cut from in-engine captures. You direct the edit; I can script camera moves and assemble cuts from recorded footage. Open on the Seam crossing; show the rig before/after, the crew, the dog, the raiders, a storm |
 | Screenshots | Jan 2027 (sprint), refreshed per milestone | At least 5 on the Steam page |
 | Press kit and one-page fact sheet | Jan 2027 (on the landing page), refreshed Feb 2028 | |
 | Gameplay trailer | Spring 2029 | After Next Fest |
@@ -541,7 +545,7 @@ Common indie rules of thumb (rough; we adjust to our own data): around 7k wishli
 | Milestone | Target | If we miss it |
 |---|---|---|
 | Steam page + 3 months (~Apr 2027) | 500 | Re-test hooks; rework the capsule; post more often |
-| Announce trailer + 1 month (Mar 2028) | 3k total | Re-cut the trailer, rework the capsule, re-test hooks |
+| Announce trailer + 1 month (Apr 2027) | 3k total | Re-cut the trailer, rework the capsule, re-test hooks |
 | Before Next Fest (Oct 2028) | 7k | More beats before the fest, or move to the February 2029 fest |
 | After Next Fest | 15k | Study demo drop-off; fix the first 20 minutes |
 | Early Access launch | 15k+ (10k floor) | Delay and keep marketing rather than launch weak |
@@ -550,9 +554,10 @@ Common indie rules of thumb (rough; we adjust to our own data): around 7k wishli
 
 | When | Beat |
 |---|---|
-| 2 Jan 2027 | **15-day sprint done:** first hook posts, Discord, landing page; Steam page live once Valve approves ([MARKETING_SPRINT.md](MARKETING_SPRINT.md)) |
+| January 2027 | Five first drives of The Kettle Run |
 | 2027 | Weekly Screenshot Saturday and short clips; monthly devlogs; hook-test results feed the Phase 0 art gate |
-| Feb 2028 | **Announce trailer** and press push (the Steam page has been live since early 2027) |
+| March 2027 | Announce with playable footage |
+| By 19 April 2027 | Release The Kettle Run after testing |
 | Summer 2028 | Closed demo through Steam Playtest; showcase submissions |
 | Oct 2028 | **Steam Next Fest** with the Act I demo |
 | Spring 2029 | Gameplay trailer; creator keys |
@@ -586,9 +591,9 @@ Assumes both of you part-time at roughly **15–20 hours a week each** from Jan 
 
 | Phase | Dates | Deliverables | Exit gate |
 |---|---|---|---|
-| **0 Pre-production** | Dec 2026–Jun 2027 | **The 15-day marketing sprint first** ([MARKETING_SPRINT.md](MARKETING_SPRINT.md)); repo, CI and Godot environment; pillars; style guide; **Seam style-shift prototype**; **art-pipeline test** (the code-built rig and restyled free assets under our shaders); grey-box driving with our vehicle controller; **first-person controller that walks the moving rig**; 2-client networked rig; story fact system; narrative bible; licence manifest | 5 outside players enjoy 10 minutes of grey-box driving and walking the cabin while it moves, without motion sickness; **hard gate:** screenshots of the art test beat our hook-test baseline (otherwise see the fallback in §13) |
+| **0 Pre-production** | Dec 2026–Jun 2027 | **Kettle Run public demo first**, then revisit the paused sprint ([MARKETING_SPRINT.md](MARKETING_SPRINT.md)); repo, CI and Godot environment; pillars; style guide; **Seam style-shift prototype**; **art-pipeline test** (the code-built rig and restyled free assets under our shaders); grey-box driving with our vehicle controller; **first-person controller that walks the moving rig**; 2-client networked rig; story fact system; narrative bible; licence manifest | 5 outside players enjoy 10 minutes of grey-box driving and walking the cabin while it moves, without motion sickness; **hard gate:** screenshots of the art test beat our hook-test baseline (otherwise see the fallback in §13) |
 | **1 Vertical slice** | Jul–Dec 2027 | Port Nowhere, a slice of Sunbleach and the first Seam into Frostwood; code-built Old Marge T1, walkable inside, with 6 modules, 4 working stations and crew aboard; Pickers and one Stilt encounter; restyled free characters with masks and gear; Dot and Biscuit; one comic-panel campfire scene; 3 Echoes; trailer capture | 20 polished minutes; trailer footage captured |
-| **1b Announce** | Jan–Mar 2028 | Refreshed capsule, announce trailer, press and creator push; optional publisher and fund pitches | 3k total wishlists a month after the trailer |
+| **1b Campaign preview** | Jan–Mar 2028 | Refreshed capsule, campaign trailer, press and creator push; optional publisher and fund pitches | 3k total wishlists a month after the trailer |
 | **2 Demo** | Mar–Sep 2028 | Act I (45–60 min); onboarding polish; Steam Playtest; Steam Deck pass | Most playtesters finish the demo and want more |
 | **2b Next Fest** | Oct 2028 | Demo live in Next Fest | 15k wishlists after the fest |
 | **3 Early Access build** | Nov 2028–Aug 2029 | Sunbleach, Frostwood, Sporefall; Dot, Wren and Biscuit, with Hal as antagonist; Act I and the first half of Act II, ending on the Port Nowhere chapter finale; T1–T2 rig; ~20 modules and one trailer; 8–12 h | Content complete plus 6 weeks of polish; 10k+ wishlists |
@@ -676,6 +681,10 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 ---
 
 ## 15. Open decisions for you
+
+Temporary synthetic voices are approved for internal testing. Keep marketing and public builds on human performances.
+
+**December update** — Aim for a March 2027 announcement and a short public demo by 19 April. Make the truck customizable. Introduce crew and weapon upgrades one by one.
 
 **Answered so far:** two people plus Claude as main developer → Godot 4 · neither of you makes art → shader-driven, code-built, free assets · no art budget → zero-cash plan · part-time → Early Access with a roadmap sized for part-time hours (your call over a smaller standalone game) · first person, so you can do things inside the truck (v0.9) · Claude drafts the words players read, you edit them, and the Steam page discloses it (v0.10) · a playable demo before Steamworks (v0.14).
 

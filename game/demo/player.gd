@@ -30,7 +30,7 @@ const RUN := 5.0
 const GRAVITY := 18.0
 const JUMP := 4.6
 ## Where your eye sits on the harpoon gun, in the turret's frame.
-const TURRET_EYE := Vector3(0.0, 1.8, 0.9)
+const TURRET_EYE := Vector3(0.0, 1.76, 0.68)
 
 var mode := Mode.SEAT
 var marge: MargeScript
@@ -43,13 +43,20 @@ var frozen := false
 var yaw := 0.0
 var pitch := 0.0
 
+var reduce_shake := false
 var mouse_sensitivity := 0.0022
 var stick_speed := 2.6
 var invert_y := false
 var head_bob := true
+var conversation_frame: Node3D
+var closeup := Transform3D.IDENTITY
+var blend := 0.0
 var base_fov := 75.0
 
 var _bob_t := 0.0
+var recoil := 0.0
+var recoil_speed := 0.0
+var _braking := false
 var _shake := 0.0
 var _shake_t := 0.0
 
@@ -95,8 +102,15 @@ func _look(dyaw: float, dpitch: float) -> void:
 			pitch = clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
 
 
+func kick() -> void:
+	if not reduce_shake:
+		recoil_speed = 2.8
+	if not Input.get_connected_joypads().is_empty():
+		Input.start_joy_vibration(Input.get_connected_joypads()[0],.45,.84,.13)
+
+
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	_shake = 0.0 if reduce_shake else maxf(_shake, amount)
 
 
 func _physics_process(delta: float) -> void:
@@ -120,6 +134,14 @@ func _drive_input() -> void:
 		marge.handbrake = true
 		return
 	marge.throttle = Input.get_axis("brake", "throttle")
+	# Require a fresh press for reverse after a forward stop.
+	if not Input.is_action_pressed("brake"):
+		_braking = false
+	elif marge.speed > 0.3:
+		_braking = true
+	if _braking and marge.speed <= .30:
+		marge.throttle = 0.0
+		marge.speed = 0.0
 	marge.steer_in = Input.get_axis("move_left", "move_right")
 	marge.handbrake = Input.is_action_pressed("handbrake")
 
@@ -160,7 +182,7 @@ func view_transform() -> Transform3D:
 			return Transform3D(body_xf.basis * look, body_xf * RigBuilder.DRIVER_EYE)
 		Mode.TURRET:
 			var t: Node3D = marge.turret
-			var txf := body_xf * t.transform
+			var txf := body_xf * Transform3D(Basis(Vector3.UP,yaw),t.position)
 			return Transform3D(txf.basis * Basis(Vector3.RIGHT, pitch), txf * TURRET_EYE)
 		Mode.RIG:
 			var local := get_global_transform_interpolated().origin - Proxy.ORIGIN + Vector3(0.0, EYE, 0.0)
@@ -174,6 +196,10 @@ func _process(delta: float) -> void:
 		return
 	if mode == Mode.TURRET:
 		marge.turret.rotation.y = yaw
+		var cradle := marge.turret.get_node("TurretMesh") as Node3D
+		cradle.rotation.x = clampf(pitch,-.8,.65)
+		var hinge := Vector3(0,.82,0)
+		cradle.position = hinge - cradle.basis * hinge
 	var xf := view_transform()
 	if head_bob and (mode == Mode.RIG or mode == Mode.WORLD):
 		xf.origin += xf.basis * Vector3(cos(_bob_t * 0.5) * 0.02, absf(sin(_bob_t)) * 0.035, 0.0)
@@ -181,8 +207,29 @@ func _process(delta: float) -> void:
 	if _shake > 0.001:
 		xf.origin += xf.basis * Vector3(sin(_shake_t * 1.3), sin(_shake_t * 1.7 + 1.0), 0.0) * _shake * 0.06
 		_shake = move_toward(_shake, 0.0, delta * 2.5)
+	# Apply kick to the view only. It returns to the original aim before reload.
+	var dt := minf(delta,.032)
+	recoil_speed += (-260.0 * recoil - 23.0 * recoil_speed)*dt
+	recoil += recoil_speed*dt
+	if mode == Mode.TURRET and not reduce_shake:
+		xf.origin += xf.basis.z*recoil*1.65
+		xf.basis *= Basis(Vector3.RIGHT, recoil*.74)
+	if conversation_frame:
+		var shot := conversation_frame.get_global_transform_interpolated()*closeup
+		xf = xf.interpolate_with(shot,blend)
 	camera.global_transform = xf
-	camera.fov = base_fov
+	camera.fov = lerpf(base_fov,49.0,blend)
+
+
+func frame_speaker(frame: Node3D, eye: Vector3, point: Vector3) -> void:
+	conversation_frame = frame
+	closeup = Transform3D(Basis.looking_at(point-eye),eye)
+	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(self,"blend",1.0,.05 if reduce_shake else .46).finished
+
+
+func release_view() -> void:
+	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(self,"blend",0.0,.05 if reduce_shake else .33).finished
+	conversation_frame = null
 
 
 ## Into the driver's seat.
@@ -204,7 +251,8 @@ func stand_from_seat() -> void:
 func climb_to_roof() -> void:
 	mode = Mode.RIG
 	_place(Proxy.at(-0.7, Proxy.ROOF + 0.02, 0.15))
-	yaw = 0.0
+	yaw = PI
+	pitch = -.19
 
 
 func climb_down() -> void:
@@ -215,7 +263,7 @@ func climb_down() -> void:
 
 func man_turret() -> void:
 	mode = Mode.TURRET
-	pitch = deg_to_rad(4.0)
+	pitch = deg_to_rad(-7.0)
 	yaw = marge.turret.rotation.y
 
 

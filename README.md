@@ -2,12 +2,11 @@
 
 A first-person road-trip survival game for Steam (PC and Steam Deck): live aboard a battered expedition truck and grow her into a rolling fortress your crew lives on, survive raiders and stranger things, and drive a patchwork continent where every border crossing is a new world, and a new art style.
 
-**Status:** pre-production, building a playable demo. On 19 Dec the owners paused the 15-day marketing sprint and Steamworks: the demo comes first. Built with Godot 4.8.
+**Status:** The Kettle Run v0.5 is a Windows playtest candidate. Godot 4.8 opens the playable demo. Target announcement in March 2027 and a short public demo by 19 April. See [the plan](docs/KETTLE_RUN.md) and [playtest guide](docs/PLAYTEST.md).
 
 **Picking up the work?** Read [docs/HANDOFF.md](docs/HANDOFF.md): what's being built right now, how far it got, and the next steps. Keep it updated as you go.
 
 - [Handoff](docs/HANDOFF.md): the work in progress, its status and next steps.
-- [Playing the demo](docs/PLAYING_THE_DEMO.md): for the owners. Download the latest build, controls, and what feedback helps most.
 - [Game plan](docs/GAME_PLAN.md): concept, design, art, tech, marketing and roadmap. The source of truth for design.
 - [15-day marketing sprint](docs/MARKETING_SPRINT.md): the day-by-day plan and a progress log.
 - [Steam page draft](docs/STEAM_PAGE.md): descriptions, Early Access answers, tags, requirements, image order and a submission checklist.
@@ -21,7 +20,7 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 |---|---|
 | Team | Two people, part-time, neither makes art, plus Claude as main developer |
 | Engine | Godot 4.8, Compatibility renderer, GDScript |
-| Art | No budget. Everything is built in code and restyled by our ink shaders; later, free CC0 or CC-BY assets only. No AI-generated images, voices or music |
+| Art | No budget. Everything is built in code and restyled by our ink shaders; later, free CC0 or CC-BY assets only. Temporary synthetic voices are approved for internal playtesting only. No AI-generated images or music |
 | Release | Early Access (~Oct 2029), then a co-op update and content updates to 1.0 |
 | Camera | **First person**, so the player can do things inside the truck. The only outside camera is photo mode |
 | The rig | Old Marge is a big cab-over expedition truck the crew lives on. Modules, decks and trailers make her bigger at each tier |
@@ -33,7 +32,19 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 
 **Still open** (the list is in plan §15): the lore bible's remaining big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
 
-**What exists:** one in-engine marketing scene; the logo and the full set of Steam store and library images, rendered from that scene (approved as temporary placeholders); a drafted lore bible; and tools that render stills, clips and those images without a screen. A playable demo, "The Kettle Run", in `game/demo/` and now the main scene: drive Old Marge, walk around inside her while she moves, stop for a stranger, man June's harpoon gun against Picker raiders, cross into Frostwood and keep the lights on against the Stilts. It has a pause menu with settings, sound made in code, a bot that plays it start to finish, and Windows and Linux builds from CI (status in [docs/HANDOFF.md](docs/HANDOFF.md)). The marketing scene's driving and walking are still scripted camera paths.
+**What exists:** drive, explore the moving cabin, help Wally, fight or evade Pickers, cross the Seam, repair the lights and meet Wren. Esc opens settings and the tape log. Run the separate hook scene with tools/render.sh. The store images remain temporary.
+
+## Audio in 0.5
+
+[Voice and score notes](docs/AUDIO.md) list the scratch cast, timing tests and source credits. Esc controls music volume and temporary voice playback. The Windows playtest includes 66 generated takes.
+
+## Run the demo
+
+Read [the controls and build guide](docs/PLAYING_THE_DEMO.md) for Windows and Linux. See [the 0.5 handoff](docs/V05.md) for behavior changes, tests and known limitations.
+
+With Godot 4.8 on PATH, run `godot --path .`. For the full story test run `godot --headless --fixed-fps 30 -- --bot=story`. See .github/workflows/ci.yml for the other routes.
+
+For Windows, install the matching Godot export templates and create out/windows first. Run `godot --headless --export-release "Windows Desktop" out/windows/PatchworkRoad.exe`. The tracked Windows and Linux presets embed the PCK. Earlier local playtest builds may use a separate PCK that must stay beside the executable. Include the CC0 notice from assets/impact, the font OFLs and Godot licence and copyright notices when distributing it.
 
 ## The hook scene
 
@@ -63,8 +74,7 @@ Everything in it is generated by code: the rig, crew, raiders, creatures, terrai
 | `assets/fonts/` | The two logo fonts (SIL Open Font License), each with its licence file |
 | `docs/LICENCES.md` | Where every file not made in code came from, and its licence |
 | `tools/render.sh` | Renders stills, clips and the Steam images headless |
-| `.github/workflows/ci.yml` | On every push: runs both scenes headless and every demo bot plan, failing on script errors or a failed step. On `main`, it then exports the Windows and Linux builds and uploads them as workflow artifacts |
-| `export_presets.cfg` | The Windows and Linux export settings (single file, x86_64) |
+| `.github/workflows/ci.yml` | Runs smoke tests and 11 demo routes. Successful main builds export Windows and Linux. |
 
 ## Working on this repo
 
@@ -118,20 +128,10 @@ Type-check one script, after every edit:
 godot --headless --path . --check-only --script game/vehicle/rig_builder.gd
 ```
 
-The smoke tests CI runs, one per scene. No output means they passed:
+The smoke test, the same check CI runs. No output means it passed:
 
 ```bash
 godot --headless --path . res://game/scenes/hook_scene.tscn --quit-after 120 2>&1 | grep -E "SCRIPT ERROR|Parse Error|Failed to load"
-```
-
-```bash
-godot --headless --path . res://game/demo/demo.tscn --quit-after 200 2>&1 | grep -E "SCRIPT ERROR|Parse Error|Failed to load"
-```
-
-The demo's bot plays the whole story headless in seconds and exits with 1 if a step fails. CI runs all its plans; the list and the other commands are in [docs/HANDOFF.md](docs/HANDOFF.md), section 4:
-
-```bash
-godot --headless --path . res://game/demo/demo.tscn --fixed-fps 30 -- --bot=story
 ```
 
 Render every preset still to `out/shots/` (about 30–60 s each):
@@ -213,7 +213,7 @@ To inspect values such as positions or sizes, write a throwaway script that `ext
 - They are two part-time people and neither makes art. They judge feel and looks, run the Steam account and the business, and post the marketing. Claude writes the code, shaders and tools, and renders the captures.
 - Use plain language and show pictures. They review on the Claude app, often on a phone.
 - Don't re-ask a settled decision (see "Where things stand").
-- **AI use:** Claude drafts the words players read (dialogue, store text, devlogs). Every line goes to the owners to edit and approve before it ships, and Steam's AI survey must match what ships (plan §8.7). No AI-generated images, voices or music, in the game or in marketing.
+- **AI use:** Claude drafts the words players read (dialogue, store text, devlogs). Every line goes to the owners to edit and approve before it ships, and Steam's AI survey must match what ships (plan §8.7). Temporary synthetic voices are approved for internal playtesting only. No AI-generated images or music, in the game or in marketing. Replace the voice takes with human performances before public use.
 
 ### Next up
 
@@ -228,4 +228,4 @@ Paused until the demo is done, from the sprint, in order (details in [MARKETING_
 
 The owners approved the logo and Steam images as **temporary placeholders** on 19 Dec. Don't commit the renders yet; revisit the key art once the lore is approved (for example to show Port Nowhere, the pink or June's radio).
 
-Known gaps in the scene: a playable first-person controller that walks the moving rig (plan §8.2; right now it's a scripted camera path), a driving controller, real mirror reflections, a first-person view from the turret, and the top rig tier (the Landship).
+The scripted hook scene remains separate from the playable demo. Campaign progression, real side mirrors, the Landship and multiplayer remain future work.

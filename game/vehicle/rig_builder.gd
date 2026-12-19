@@ -95,7 +95,7 @@ static func build(modules: Array = MODULES_HERO) -> Node3D:
 	if "ram" in modules:
 		_ram(st)
 	if "deck" in modules:
-		_deck(st)
+		_deck(st, "rear_gun" in modules)
 	if "lookout" in modules:
 		_lookout(st, glow)
 	_antenna(st, glow)
@@ -336,7 +336,7 @@ static func _ram(st: SurfaceTool) -> void:
 		MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), _p(5.25, 1.0, x)), 0.09, 0.0, 0.5, 5, CHROME)
 
 
-static func _deck(st: SurfaceTool) -> void:
+static func _deck(st: SurfaceTool, rear_gun: bool) -> void:
 	var hw := BOX_W * 0.5
 	_wall(st, _flat(ROOF_V + 0.04), -hw + 0.05, hw - 0.05, -4.7, 2.35, [[HATCH[2], HATCH[3], HATCH[0], HATCH[1]]], 0.08, WOOD)
 	MeshKit.box(st, _at(HATCH[1] + 0.02, ROOF_V + 0.38, (HATCH[2] + HATCH[3]) * 0.5, Basis(Vector3.RIGHT, -0.25)), Vector3(0.62, 0.62, 0.05), IRON)
@@ -356,6 +356,13 @@ static func _deck(st: SurfaceTool) -> void:
 			continue  # Ladder gap at the back.
 		MeshKit.beam(st, a + Vector3(0, 0.85, 0), b + Vector3(0, 0.85, 0), 0.06, IRON)
 		MeshKit.beam(st, a + Vector3(0, 0.45, 0), b + Vector3(0, 0.45, 0), 0.05, IRON)
+	# On the Kettle Run the water tank is strapped over the cab, out of the gunner's sightline.
+	if rear_gun:
+		MeshKit.cylinder(st, Transform3D(Basis(Vector3.BACK,PI*.5), _p(1.49,ROOF_V+.55,.85)),.45,.45,1.7,12,TEAL)
+		for x in [-.61,.61]:
+			MeshKit.cylinder(st, Transform3D(Basis(Vector3.BACK,PI*.5), _p(1.49,ROOF_V+.55,x)),.46,.46,.08,12,IRON)
+		MeshKit.cylinder(st,_at(-3.25,ROOF_V),.58,.5,.42,12,PLATE)
+		return
 	# Water tank, solar panel, crates, stovepipe, potted plants, laundry line.
 	MeshKit.cylinder(st, Transform3D(Basis(Vector3.BACK, PI * 0.5), _p(-1.6, ROOF_V + 0.55, 0.85)), 0.45, 0.45, 1.7, 10, TEAL)
 	var panel := _at(-0.05, ROOF_V + 0.45, 0.35, Basis(Vector3.RIGHT, -0.35))
@@ -430,9 +437,16 @@ static func _turret(modules: Array) -> Node3D:
 	MeshKit.cylinder(st, barrel * Transform3D(Basis(), Vector3(0, 1.9, 0)), 0.1, 0.0, 0.35, 6, JERRY)
 	for s in [-1.0, 1.0]:
 		MeshKit.beam(st, Vector3(s * 0.08, 0.75, -1.55), Vector3(s * 0.32, 0.75, -1.85), 0.05, CHROME)
-	MeshKit.box(st, Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, 0.95, -0.45)), Vector3(1.2, 0.7, 0.06), PLATE)
-	for k in 3:
-		MeshKit.box(st, Transform3D(Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.BACK, 0.6), Vector3(-0.35 + k * 0.35, 0.95, -0.49)), Vector3(0.12, 0.7, 0.02), HAZARD)
+	if "rear_gun" in modules:
+		# Leave a sight channel down the barrel when the nearest buggy is alongside.
+		for s in [-1.0,1.0]:
+			var cheek := Transform3D(Basis(Vector3.UP,s*.28), Vector3(s*.49,.85,-.44))
+			MeshKit.box(st,cheek,Vector3(.36,.48,.065),PLATE)
+			MeshKit.box(st,cheek * Transform3D(Basis(),Vector3(0,.19,.04)),Vector3(.36,.06,.024),HAZARD)
+	else:
+		MeshKit.box(st, Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, 0.95, -0.45)), Vector3(1.2, 0.7, 0.06), PLATE)
+		for k in 3:
+			MeshKit.box(st, Transform3D(Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.BACK, 0.6), Vector3(-0.35 + k * 0.35, 0.95, -0.49)), Vector3(0.12, 0.7, 0.02), HAZARD)
 	MeshKit.beam(st, Vector3(-0.25, 0.75, 0.15), Vector3(-0.25, 0.95, 0.35), 0.05, IRON)
 	MeshKit.beam(st, Vector3(0.25, 0.75, 0.15), Vector3(0.25, 0.95, 0.35), 0.05, IRON)
 	if "crew" in modules:

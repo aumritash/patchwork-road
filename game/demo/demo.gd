@@ -33,8 +33,6 @@ const PickerScript := preload("res://game/demo/pickers.gd")
 const HarpoonGun := preload("res://game/demo/harpoon_gun.gd")
 const NightScript := preload("res://game/demo/night.gd")
 const Director := preload("res://game/demo/director.gd")
-const PauseMenu := preload("res://game/demo/pause_menu.gd")
-const Sound := preload("res://game/demo/sound.gd")
 
 ## Where the demo starts: on Route Nine, well north of Port Nowhere.
 const START_Z := 700.0
@@ -57,12 +55,15 @@ var pickers: PickerScript
 var gun: HarpoonGun
 var night: NightScript
 var director: Director
-var menu: PauseMenu
-var sound: Sound
-var _bot := false
 
 var _ground_tile: StaticBody3D
 var _tile_center := Vector3(INF, 0.0, INF)
+var breakables := preload("res://game/demo/breakables.gd").new()
+var sound := preload("res://game/demo/soundscape.gd").new()
+var keepsakes := preload("res://game/demo/keepsakes.gd").new()
+var mirror := SubViewport.new()
+var rear := Camera3D.new()
+var glass := TextureRect.new()
 var _paused := false
 
 
@@ -81,7 +82,9 @@ func _ready() -> void:
 	add_child(TerrainBuilder.build_terrain())
 	add_child(TerrainBuilder.build_road(ROAD_START))
 	add_child(Props.build_all())
+	add_child(preload("res://game/demo/sunbleach.gd").build())
 	add_child(Threats.build_set(false))
+	var van := preload("res://game/demo/demo_props.gd").wally_van(Director.WALLY_Z)
 	solids = SolidGrid.new(Solids.circles)
 	_build_colliders()
 	add_child(Proxy.build())
@@ -128,6 +131,8 @@ func _ready() -> void:
 	hud = HudScript.new()
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
+	hud.pause_toggled.connect(_on_pause)
+	_build_mirror()
 
 	pickers = PickerScript.new()
 	pickers.name = "Pickers"
@@ -159,15 +164,6 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bot="):
 			bot = a.get_slice("=", 1)
-	_bot = bot != ""
-	menu = PauseMenu.new()
-	menu.name = "PauseMenu"
-	menu.capture_mouse = not _bot
-	add_child(menu)
-	menu.toggled.connect(_on_pause)
-	menu.settings_changed.connect(_apply_settings)
-	menu.restart_requested.connect(_restart)
-	menu.load_settings()
 	if bot != "":
 		var b: Node = BotScript.new()
 		b.set("demo", self)
@@ -176,24 +172,47 @@ func _ready() -> void:
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# After the bot, so a bot plan's first frame already sees the story set up.
-	director.setup(self)
-	sound = Sound.new()
-	sound.name = "Sound"
-	sound.marge = marge
-	sound.player = player
-	sound.hud = hud
-	sound.night = night
-	sound.pickers = pickers
-	sound.gun = gun
-	sound.director = director
+	director.setup(self,van)
 	add_child(sound)
-	sound.setup()
+	sound.setup(self)
+	add_child(breakables)
+	breakables.setup(self)
+	gun.breakables = breakables
+	marge.body.add_child(keepsakes)
+	keepsakes.setup(self)
+	gun.fired.connect(player.kick)
+	gun.hit.connect(func(): hud.hit_left = 0.23)
+	pickers.side_hit.connect(func(right): hud.hint("Impact   ▸   RIGHT" if right else "LEFT   ◂   Impact", 1.2))
 	_controls_hint()
 
 
+func _build_mirror() -> void:
+	mirror.size = Vector2i(432,150)
+	mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(mirror)
+	rear.fov = 39
+	rear.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	mirror.add_child(rear)
+	rear.make_current()
+	glass.texture = mirror.get_texture()
+	glass.flip_h = true
+	glass.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	glass.position = Vector2(-470,30)
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.get_child(0).add_child(glass)
+	var rim := ReferenceRect.new()
+	rim.editor_only = false
+	rim.border_width = 8
+	rim.border_color = Color("291e24")
+	rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	glass.add_child(rim)
+
+
 func _controls_hint() -> void:
-	await get_tree().create_timer(4.0).timeout
-	hud.hint("W/S drive and brake · A/D steer · Space handbrake · F lights · E get up · Esc pause", 9.0)
+	await get_tree().create_timer(4.0, false).timeout
+	if director.beat not in ["route","intro"]:
+		return
+	hud.hint("RT  Drive     LT  Brake     Left stick  Steer     X  Let Dot drive" if hud.pad else "W  Drive     S  Brake     A / D  Steer     E  Let Dot drive", 9.0)
 
 
 func _process(_delta: float) -> void:
@@ -207,33 +226,43 @@ func _process(_delta: float) -> void:
 	var mat: StandardMaterial3D = (dust.mesh as SphereMesh).material
 	mat.albedo_color = Color("e8eef8") if Seam.d(marge.position.x, marge.position.z) > 0.0 else Threats.DUST
 	var seated := player.mode == PlayerScript.Mode.SEAT
-	hud.show_gauges(seated)
+	hud.stop_guide(seated and director.beat == "wally_near" and not player.frozen,
+		marge.position.z - Director.WALLY_Z, marge.speed,
+		marge.position.distance_to(director._van.global_position) < 32.0 and absf(marge.speed) < .6)
+	hud.reload_fraction = maxf(gun._cooldown,0.0) / gun.reload_time()
+	glass.visible = seated and director.beat in ["chase","crossing"]
+	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if glass.visible else SubViewport.UPDATE_DISABLED
+	if glass.visible:
+		rear.global_transform = body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,5.4))
+	if player.frozen:
+		hud.prompt("")
+		hud.set_aim("")
+		hud.show_gauges(false)
+		return
+	hud.show_gauges(seated or player.mode == PlayerScript.Mode.TURRET)
 	hud.set_gauges(marge.speed, marge.hull, marge.lights_on)
 	hud.set_aim("reticle" if player.mode == PlayerScript.Mode.TURRET else ("" if seated else "dot"))
 	var f: Dictionary = player.focus
-	if hud.card_showing() or player.frozen:
-		hud.prompt("")
-	elif not f.is_empty():
-		hud.prompt("[E]  " + String(f["prompt"]))
+	if not f.is_empty():
+		var action := String(f["prompt"])
+		if f.id == "bench":
+			action = "Replace light fuse" if director.fault else ("Check repair kit" if gun.improved else "Upgrade harpoon   /   Faster reload")
+		hud.prompt("[E]  " + action)
 	else:
-		# Only offer to get up when she's nearly stopped; the hint and Dot
-		# say how while you're driving.
-		hud.prompt("[E]  Get up" if seated and absf(marge.speed) < 2.0 else "")
+		hud.prompt("[E]  Stand up" if seated and absf(marge.speed)<0.5 else "")
 
 
 func _physics_process(_delta: float) -> void:
 	if player.mode == PlayerScript.Mode.WORLD:
 		_follow_ground_tile()
 	if player.mode == PlayerScript.Mode.TURRET and not player.frozen and Input.is_action_pressed("fire") and gun.ready_to_fire():
-		if gun.fire(player.view_transform()):
-			player.shake(0.25)
+		marge.turret.rotation.y = player.yaw
+		gun.fire(player.view_transform())
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("lights"):
 		marge.set_lights(not marge.lights_on)
-	elif event.is_action_pressed("horn"):
-		sound.horn()
 	elif event.is_action_pressed("advance") and hud.talking():
 		hud.skip_line()
 	elif event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not _paused:
@@ -244,33 +273,17 @@ func _on_pause(paused: bool) -> void:
 	_paused = paused
 
 
-func _apply_settings(s: Dictionary) -> void:
-	player.mouse_sensitivity = PauseMenu.mouse_to_radians(float(s["mouse"]))
-	player.base_fov = float(s["fov"])
-	player.invert_y = bool(s["invert_y"])
-	player.head_bob = bool(s["head_bob"])
-	var vol := float(s["volume"]) / 100.0
-	AudioServer.set_bus_mute(0, vol <= 0.0)
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.001)))
-	if not _bot and DisplayServer.get_name() != "headless":
-		var full := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(s["fullscreen"]) else DisplayServer.WINDOW_MODE_WINDOWED
-		if DisplayServer.window_get_mode() != full:
-			DisplayServer.window_set_mode(full)
-
-
-func _restart() -> void:
-	get_tree().paused = false
-	get_tree().reload_current_scene()
-
-
 ## Things you can use. Positions are in Marge's frame for "rig" ones.
 func _interactables() -> Array[Dictionary]:
 	var roof: float = Proxy.ROOF
 	return [
+		{"id":"marks","frame":"rig","pos":Vector3(1.14,2.78,4.12),"prompt":"Read June's pencil marks","reach":1.85,"modes":["RIG"]},
+		{"id":"bench","frame":"rig","pos":Vector3(.58,2.42,.36),"prompt":"Fit return spring","reach":1.8,"modes":["RIG"]},
+		{"id":"radio","frame":"rig","pos":Vector3(-.84,2.72,-1.98),"prompt":"Replay tapes","reach":1.7,"modes":["RIG"]},
 		{"id": "seat", "frame": "rig", "pos": Vector3(-0.55, 2.4, -3.2), "prompt": "Take the wheel", "reach": 2.0, "modes": ["RIG"]},
 		{"id": "ladder", "frame": "rig", "pos": Vector3(-0.75, 2.7, 0.38), "prompt": "Climb to the roof", "reach": 1.9, "modes": ["RIG"]},
 		{"id": "hatch", "frame": "rig", "pos": Vector3(-0.75, roof + 0.05, 0.7), "prompt": "Climb down", "reach": 2.3, "modes": ["RIG"]},
-		{"id": "turret", "frame": "rig", "pos": Vector3(0.0, roof + 0.8, -1.55), "prompt": "Man June's harpoon gun", "reach": 2.8, "modes": ["RIG"]},
+		{"id": "turret", "frame": "rig", "pos": Vector3(0.0, roof + 1.12, 3.25), "prompt": "Man June's harpoon gun", "reach": 3.0, "modes": ["RIG"]},
 		{"id": "door_out", "frame": "rig", "pos": Vector3(-0.07, 2.5, 4.75), "prompt": "Step outside", "reach": 1.8, "modes": ["RIG"]},
 		{"id": "door_in", "frame": "rig", "pos": Vector3(-0.07, 2.2, 4.95), "prompt": "Climb aboard", "reach": 2.6, "modes": ["WORLD"]},
 	]
@@ -285,7 +298,7 @@ func _on_interact(id: String) -> void:
 			if absf(marge.speed) > 1.5:
 				marge.driver = "dot"
 				marge.autopilot_speed = maxf(marge.speed, 10.0)
-				hud.say("DOT", "Got her. Go on.")
+				hud.reaction("DOT", "Got her. Go on.")
 			else:
 				marge.driver = "none"
 		"ladder":
@@ -300,7 +313,7 @@ func _on_interact(id: String) -> void:
 			if absf(marge.speed) > 1.0:
 				if marge.driver == "dot":
 					marge.autopilot_speed = 0.0
-					hud.say("DOT", "Pulling over. Hang on.")
+					hud.reaction("DOT", "Pulling over. Hang on.")
 				else:
 					hud.hint("She's still rolling.", 3.0)
 			else:
@@ -315,18 +328,20 @@ func _show_crew() -> void:
 	var b: Node3D = marge.body
 	(b.get_node("Driver") as Node3D).visible = false
 	(b.get_node("FPArms") as Node3D).visible = player.mode == PlayerScript.Mode.SEAT
-	dot_node.position.x = 0.0 if marge.driver == "dot" else 1.1
+	dot_node.position.x = -.55 if marge.driver == "dot" else .55
 
 
 func _dress_cabin() -> void:
 	var b: Node3D = marge.body
 	(b.get_node("CrewInside") as Node3D).visible = false
-	dot_node = b.get_node("DriverDot")
-	dot_node.visible = true
+	dot_node = preload("res://game/characters/road_actor.gd").new("DOT","drive")
+	dot_node.position = Vector3(.55,1.45,-3.3)
+	b.add_child(dot_node)
 	var st := MeshKit.begin()
-	FigureKit.dog(st, Transform3D(Basis(Vector3.UP, PI * 0.8), Vector3(-0.72, RigBuilder.FLOOR_V + 0.12, 3.65)))
+	FigureKit.dog(st, Transform3D.IDENTITY)
 	biscuit = MeshInstance3D.new()
 	biscuit.name = "Biscuit"
+	biscuit.position = Vector3(-0.72, RigBuilder.FLOOR_V + 0.12, 3.65)
 	(biscuit as MeshInstance3D).mesh = MeshKit.finish(st)
 	b.add_child(biscuit)
 
@@ -385,3 +400,7 @@ func _mat(n: GeometryInstance3D) -> ShaderMaterial:
 	if n is MeshInstance3D:
 		return ((n as MeshInstance3D).mesh as QuadMesh).material as ShaderMaterial
 	return ((n as CPUParticles3D).mesh as QuadMesh).material as ShaderMaterial
+
+
+# Haulers mark the two sides of the Kettle with knotted strips of cloth.
+# The ones beyond the line have faded to pencil blue.

@@ -4,7 +4,7 @@ extends RefCounted
 ## Built from code like everything else (MeshKit, FigureKit).
 
 const MeshKit := preload("res://game/world/mesh_kit.gd")
-const FigureKit := preload("res://game/characters/figure_kit.gd")
+const Actor := preload("res://game/characters/road_actor.gd")
 const Route := preload("res://game/world/route.gd")
 const Ground := preload("res://game/demo/ground.gd")
 const Solids := preload("res://game/world/solids.gd")
@@ -18,8 +18,6 @@ const TYRE := Color("24211f")
 const CHROME := Color("c9c2b5")
 const WOOD := Color("5b4131")
 const INK := Color("1b1416")
-const WALLY := {"coat": Color("f1ece0"), "pants": Color("6b5a8a"), "skin": Color("e2b48f"), "accent": Color("e86a9a"), "hat": true}
-const WREN := {"coat": Color("e0b13a"), "pants": Color("3d4a5c"), "skin": Color("d8a07a"), "accent": Color("e0b13a"), "hood": true, "mask": Color("2f8f8a"), "phones": true}
 
 
 ## Pruitt's Polar Treats, parked on the shoulder at road position `z`, with
@@ -46,7 +44,7 @@ static func wally_van(z: float) -> Node3D:
 	MeshKit.box(st, Transform3D(Basis(Vector3.BACK, -0.5), Vector3(1.45, 2.45, 0.6)), Vector3(0.9, 0.05, 2.4), PINK)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(1.12, 1.25, 0.6)), Vector3(0.06, 0.12, 2.3), CHROME)
 	# The giant cone on the roof, a bit dented, and the loudspeaker.
-	MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 4.25, 1.3)), 0.55, 0.06, 1.4, 8, Color("d9a35a"))
+	MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 4.20, 1.3)), 0.55, 0.09, 1.41, 8, Color("d9a35a"))
 	MeshKit.cylinder(st, Transform3D(Basis(), Vector3(0, 4.15, 1.3)), 0.62, 0.0, 0.7, 8, PINK)
 	MeshKit.box(st, Transform3D(Basis(), Vector3(0, 2.95, -0.6)), Vector3(0.3, 0.3, 0.3), IRON)
 	MeshKit.cylinder(st, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 3.0, -0.75)), 0.12, 0.3, 0.35, 8, CHROME)
@@ -64,18 +62,30 @@ static func wally_van(z: float) -> Node3D:
 	var label := Label3D.new()
 	label.text = "PRUITT'S\nPOLAR TREATS"
 	label.font_size = 96
-	label.pixel_size = 0.004
+	label.render_priority = 12
+	label.outline_render_priority = 11
+	label.pixel_size = 0.00238
+	label.double_sided = false
+	label.shaded = true
 	label.modulate = PINK.darkened(0.25)
 	label.outline_modulate = CREAM
 	label.outline_size = 18
-	label.position = Vector3(0.0, 1.9, 2.64)
+	label.position = Vector3(0.0, 1.9, 2.609)
 	root.add_child(label)
 
-	var w := MeshKit.begin()
-	FigureKit.figure(w, Transform3D(Basis(Vector3.UP, PI * 0.6), Vector3.ZERO), FigureKit.outfit(WALLY["coat"], WALLY["pants"], WALLY["skin"], WALLY["accent"], WALLY), "stand")
-	var wally := MeshInstance3D.new()
+	# A painted panel on the cab, visible as you approach from behind Marge.
+	var plate := MeshKit.begin()
+	MeshKit.box(plate,Transform3D(Basis(),Vector3(0,1.38,-3.215)),Vector3(2.04,.73,.05),MINT)
+	var sign := MeshInstance3D.new()
+	sign.mesh = MeshKit.finish(plate)
+	root.add_child(sign)
+	var front := label.duplicate() as Label3D
+	front.rotation.y = PI
+	front.position = Vector3(0,1.38,-3.249)
+	root.add_child(front)
+	var wally := Actor.new("WALLY","stand")
 	wally.name = "Wally"
-	wally.mesh = MeshKit.finish(w)
+	wally.rotation.y = -PI*.5
 	wally.position = Vector3(2.0, 0.0, 0.9)
 	root.add_child(wally)
 
@@ -84,29 +94,28 @@ static func wally_van(z: float) -> Node3D:
 	var f := Route.forward(z)
 	# Pulled over facing back up the road, hatch and Wally on the road side.
 	root.transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z) + PI - 0.12), p)
-	var c := root.transform * Vector3(0, 0, 0.0)
-	Solids.add(c.x, c.z, 2.6)
+	var foot := root.transform * wally.position
+	wally.position.y = Ground.height(foot.x,foot.z)-p.y
+	for offset in [-2.0,0.0,1.55]:
+		var c := root.transform * Vector3(0,0,offset)
+		Solids.add(c.x,c.z,1.14)
 	return root
 
 
-## Wren, standing, for when she gives herself up.
-static func wren() -> MeshInstance3D:
-	var st := MeshKit.begin()
-	FigureKit.figure(st, Transform3D(), FigureKit.outfit(WREN["coat"], WREN["pants"], WREN["skin"], WREN["accent"], WREN), "stand")
-	var m := MeshInstance3D.new()
-	m.name = "Wren"
-	m.mesh = MeshKit.finish(st)
-	return m
+static func wren() -> Node3D:
+	var actor := Actor.new("WREN","sit")
+	actor.position = Vector3(.556,2.02,3.59)
+	actor.rotation.y = PI*.5
+	actor.scale = Vector3.ONE*.864
+	return actor
 
 
-## Wren at the Echo radio, headphones on: where she sits once she's crew.
-static func wren_at_radio(floor_v: float) -> MeshInstance3D:
-	var st := MeshKit.begin()
-	FigureKit.figure(st, Transform3D(Basis(), Vector3(-0.8, floor_v + 0.51, -1.45)), FigureKit.outfit(WREN["coat"], WREN["pants"], WREN["skin"], WREN["accent"], WREN), "radio")
-	var m := MeshInstance3D.new()
-	m.name = "WrenRadio"
-	m.mesh = MeshKit.finish(st)
-	return m
+static func wren_at_radio(floor_v: float) -> Node3D:
+	var actor := Actor.new("WREN","radio")
+	actor.position = Vector3(-.8,floor_v+.51,-1.45)
+	actor.scale = Vector3.ONE*.864
+	actor.guarded = false
+	return actor
 
 
 ## The hand-painted sign at the edge of the woods: the end of the demo.
@@ -124,6 +133,8 @@ static func frostwood_sign(z: float) -> Node3D:
 	var big := Label3D.new()
 	big.text = "WELCOME TO FROSTWOOD"
 	big.font_size = 120
+	big.render_priority = 12
+	big.outline_render_priority = 11
 	big.pixel_size = 0.0036
 	big.modulate = Color("1f3a6b")
 	big.position = Vector3(0, 3.45, 0.15)
@@ -132,6 +143,8 @@ static func frostwood_sign(z: float) -> Node3D:
 	var small := Label3D.new()
 	small.text = "LIGHTS ON AFTER DARK"
 	small.font_size = 110
+	small.render_priority = 12
+	small.outline_render_priority = 11
 	small.pixel_size = 0.0034
 	small.modulate = Color("b8322a")
 	small.position = Vector3(0, 2.7, 0.15)

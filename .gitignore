@@ -6,3 +6,5 @@ build/
 
 # Local captures
 out/
+
+export_credentials.cfg

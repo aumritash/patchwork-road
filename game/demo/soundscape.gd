@@ -1,0 +1,189 @@
+extends Node
+
+var silent := DisplayServer.get_name() == "headless"
+var music := {}
+var game
+var loops := {}
+var bank := {}
+var step := 0.0
+var hush := 0.0
+var gear := 0
+var shift := 0.0
+var breath := 0.0
+var last_voice := ""
+var last_light := false
+var cool := 0.0
+
+
+func setup(scene: Node) -> void:
+	game = scene
+	if not silent and (AudioServer.get_bus_effect_count(0) == 0 or not (AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter)):
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.0
+		AudioServer.add_bus_effect(0,limiter,0)
+	for file in ["load","pressure","air","cab","tape","bunk","counter","diesel","tyres","pines","pursuit","van","hit","start","seam","crash","static","relay","step","knock","bolt","horn"]:
+		bank[file] = load("res://assets/foley/" + file + ".wav")
+	for id in ["impact_metal_heavy_000","impact_metal_heavy_003","impact_wood_heavy_001","impact_metal_light_002","footstep_wood_001","footstep_wood_003"]:
+		bank[id] = load("res://assets/impact/" + id + ".ogg")
+	if silent:
+		set_process(false)
+		return
+	for id in ["load","diesel","tyres","pines","pursuit","van"]:
+		var clip: AudioStreamWAV = bank[id]
+		clip.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		clip.loop_end = int(clip.get_length()*clip.mix_rate)
+		var voice
+		if id == "van":
+			voice = AudioStreamPlayer3D.new()
+			game.director._van.add_child(voice)
+			voice.unit_size = 9
+			voice.max_distance = 120
+			voice.volume_db = -14
+		else:
+			voice = AudioStreamPlayer.new()
+			add_child(voice)
+			voice.volume_db = -60
+		voice.stream = clip
+		voice.play()
+		loops[id] = voice
+	for title in ["Desert Fox Underscore","Guerilla Tactics","Ice and Snow"]:
+		var track := AudioStreamPlayer.new()
+		track.stream = load("res://assets/score/"+title+".mp3")
+		track.stream.loop = true
+		track.volume_db = -70
+		add_child(track)
+		music[title] = track
+	game.gun.fired.connect(_launch)
+	game.gun.latched.connect(func(): _layer("impact_metal_light_002",-10,.77))
+	game.hud.speaking.connect(_speaker)
+	game.gun.hit.connect(func(): _layer("impact_metal_heavy_003",-10,.80))
+	game.pickers.wrecked.connect(func(_n): cue("crash"))
+	game.pickers.rammed.connect(func(_n): cue("crash"))
+	game.night.struck.connect(func(_n): cue("crash"))
+	game.marge.crashed.connect(func(_n): cue("crash"))
+	game.player.interacted.connect(func(id):
+		if id in ["door_in","door_out","leave_seat","seat","turret","hatch"]:
+			_layer("impact_wood_heavy_001",-10,.76)
+		else:
+			cue("relay"))
+
+
+func cue(id: String) -> void:
+	if silent: return
+	if id == "crash":
+		if cool > 0: return
+		cool = 0.4
+		_layer("impact_metal_heavy_000",-5,.66)
+	if id == "seam": hush = 4
+	var v := AudioStreamPlayer.new()
+	add_child(v)
+	v.stream = bank[id]
+	v.pitch_scale = randf_range(0.95,1.05)
+	v.volume_db = -6.0 + float({"step":-19,"relay":-17,"static":-19,"horn":-14,"hit":-11,"bolt":-8}.get(id,-10))
+	v.finished.connect(v.queue_free)
+	v.play()
+
+
+func _process(delta: float) -> void:
+	var m: Node = game.marge
+	var speed := absf(m.speed)
+	var cab: bool = (game.player.mode == 2 and game.player.global_position.y < -996) or game.player.mode == 0
+	var muffled := 5 if cab else 0
+	cool -= delta
+	hush = maxf(0,hush-delta)
+	var dialogue: bool = game.hud.speech.playing
+	breath = move_toward(breath,1.0 if dialogue else 0.0,delta*(15.0 if dialogue else 2.5))
+	var duck := minf(1,hush)*18 + breath*8.0
+	_score(delta)
+	shift = maxf(0,shift-delta)
+	var next := gear
+	if speed > (gear+1)*5.2 and gear < 3:
+		next += 1
+	elif speed < gear*5.2-1.2 and gear > 0:
+		next -= 1
+	if next != gear:
+		gear = next
+		shift = .28
+		_layer("impact_wood_heavy_001",-16,.53)
+	var pulling := clampf(m.power,0,1)
+	var rpm := .84 + maxf(0,speed-gear*5.2)*.105 + pulling*.26
+	loops.diesel.pitch_scale = lerpf(loops.diesel.pitch_scale,rpm,1-exp(-6*delta))
+	loops.load.pitch_scale = loops.diesel.pitch_scale*.996
+	loops.load.volume_db = -28 + 17*pulling - duck - shift*26
+	loops.diesel.volume_db = -14.0 + minf(speed,16)*.18 - duck - shift*14
+	loops.tyres.volume_db = -43.0 + minf(19,speed*1.55) - duck
+	loops.pines.volume_db = -35 + 15*game.night.night - muffled - duck
+	loops.pursuit.volume_db = move_toward(loops.pursuit.volume_db,-18.0-muffled if game.director.beat=="chase" and game.pickers.alive()>0 else -65.0,delta*26)
+	if last_light != m.lights_on:
+		last_light = m.lights_on
+		cue("relay")
+	if Input.is_action_just_pressed("horn"): cue("horn")
+	if game.player.mode in [2,3] and game.player.is_on_floor():
+		step += game.player.velocity.length()*delta
+		if step > 1.65:
+			step = 0
+			_layer(["footstep_wood_001","footstep_wood_003"].pick_random(),-15,randf_range(.78,.97))
+
+func stop_all() -> void:
+	set_process(false)
+	for voice in loops.values():
+		voice.stop()
+	for child in get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+	silent = true
+
+
+
+func _layer(id: String, db: float, pitch: float) -> void:
+	if silent: return
+	var voice := AudioStreamPlayer.new()
+	voice.stream = bank[id]
+	voice.volume_db = db
+	voice.pitch_scale = pitch
+	add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+func _launch() -> void:
+	_layer("pressure", -7.0,randf_range(.91,1.02))
+	_layer("impact_metal_heavy_000",-11,.7)
+	_layer("bolt",-11,.74)
+
+
+
+func _speaker(who: String) -> void:
+	if who == "TRANSMISSION": cue("static")
+	if game.hud.menu.voices:
+		breath = 1
+		if who == "JUNE" and last_voice != who:
+			_layer("tape",-24,1)
+		last_voice = who
+		return
+	breath = 1
+	if who == last_voice and who != "TRANSMISSION": return
+	last_voice = who
+	var id: String = {"DOT":"cab","JUNE":"tape","WALLY":"counter","WREN":"bunk"}.get(who,"static")
+	_layer(id,-15 if id!="static" else -23,1)
+
+
+
+func _score(delta: float) -> void:
+	var title := "Desert Fox Underscore"
+	match game.director.beat:
+		"intro","crossing","end": title = ""
+		"chase": title = "Guerilla Tactics"
+		"frostwood","to_end": title = "Ice and Snow"
+	# Let the chimes and the false Echo have the foreground.
+	var level: float = game.hud.menu.music*.01
+	if game.director.beat == "wally_near": level *= .26
+	if game.hud.current_who == "TRANSMISSION" and game.hud.talking(): level *= .18
+	for key in music:
+		var track: AudioStreamPlayer = music[key]
+		var active: bool = title == key and level > 0
+		if active and not track.playing: track.play()
+		if not track.playing: continue
+		var target := linear_to_db(maxf(.0001,level)) - 13.0 - breath*10.0 if active else -70.0
+		track.volume_db = move_toward(track.volume_db,target,delta*(36 if active else 54))
+		if not active and track.volume_db <= -69.9: track.stop()

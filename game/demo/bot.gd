@@ -17,11 +17,6 @@ extends Node
 ##   choose N                  pick choice N (1-3) of the question on screen
 ##   lights ON                 Marge's lights on or off
 ##   track ON                  keep the gun's aim on the nearest Picker, with lead
-##   face stilt                look at the nearest Stilt's head
-##   menu ON                   open or close the pause menu
-##   dot SPEED                 Dot takes the wheel at SPEED m/s
-## With `--hq` after `--`, every frame renders at full size (for recording
-## clips with --write-movie); otherwise frames between shots render small.
 ##   expect KEY VALUE          fail unless the director's beat or a story fact
 ##                             (wally, wren) equals VALUE
 ##   expect_min KEY N          fail unless a story fact (wrecked, hits) is >= N
@@ -41,27 +36,60 @@ const Proxy := preload("res://game/demo/cabin_proxy.gd")
 const Route := preload("res://game/world/route.gd")
 
 const WAIT_LIMIT := 150.0
-## Between screenshots the 3D view renders at this fraction of the window's
-## resolution, so software rendering keeps up; each shot is taken at full size.
-const FAST_SCALE := 0.25
+
+const FAST_SCALE := .25
 
 const PLANS := {
+	# Start at 540. Take the second greeting and give Wally fuel.
+	"wally": [
+		[1.5, "shot", "x00_title"], [2.0, "press", "throttle"], [2.0, "autosteer", true],
+		[2.1, "waitz", 500.0], [2.2, "release", "throttle"], [2.2, "press", "brake"], [2.3, "waitspeed", 0.3],
+		[2.4, "release", "brake"], [2.4, "autosteer", false], [2.5, "do", "leave_seat"],
+		[2.7, "walkto", "door_out"], [2.8, "use", "door_out"], [2.9, "walkrig", 3.6, 6.5], [3.0, "walkto", "wally"],
+		[3.1, "use", "wally"], [3.2, "waitask"], [3.25, "choose", 2], [3.3, "waitask"], [3.4, "shot", "x01_wally"], [3.6, "choose", 1],
+		[3.7, "waitbeat", "wally_done"], [3.8, "expect", "wally", "blend"], [4.0, "quit"],
+	],
+	# Start at -540. Walk to the optional curtain and offer a ride to town.
+	"ending": [
+		[.1,"lights",true],[.2,"waitbeat","to_end"],[.3,"do","leave_seat"],[.35,"dot",7.0],
+		[.4,"walkto","bunk"],[.5,"use","bunk"],[.6,"waitask"],[.7,"shot","x02_wren"],
+		[.8,"choose",3],[.9,"waitbeat","end"],[1.0,"waitcard"],
+		[1.1,"shot","x03_end_card"],[1.2,"expect","wren","town"],[1.3,"quit"],
+	],
+	"clip_gun": [
+		[0.1, "do", "leave_seat"], [0.12, "dot", 14.0], [0.15, "do", "ladder"], [0.2, "do", "turret"],
+		[0.3, "track", true], [5.5, "press", "fire"], [7.0, "release", "fire"], [8.5, "press", "fire"],
+		[10.0, "release", "fire"], [11.0, "press", "fire"], [13.0, "release", "fire"], [13.5, "log"], [14.0, "quit"],
+	],
 	# Drive, get up and walk to the back, step out, look at her, climb back in,
 	# go up the ladder to the roof and take the harpoon gun.
 	"tour": [
 		[0.2, "log"], [0.5, "press", "throttle"], [0.5, "autosteer", true],
 		[3.0, "shot", "01_drive_seat"], [10.0, "log"], [12.0, "shot", "02_drive_speed"],
 		[12.5, "look", 75.0, -8.0], [13.5, "shot", "03_drive_look_left"], [14.0, "look", 0.0, -6.0],
-		[16.0, "release", "throttle"], [16.0, "press", "brake"], [18.2, "release", "brake"], [24.0, "log"],
+		[15.9, "shot", "stop_brake"], [16.0, "release", "throttle"], [16.0, "press", "brake"], [21.0, "verify_stop"], [21.1, "release", "brake"], [23.8, "shot", "stop_park"], [24.0, "log"],
 		[24.5, "do", "leave_seat"], [25.0, "shot", "04_cabin_from_cab"],
 		[25.2, "press", "move_forward"], [27.4, "release", "move_forward"], [27.6, "log"],
-		[27.8, "aim", "door_out"], [28.2, "shot", "05_back_door"], [28.4, "use", "door_out"],
+		[27.6,"look",129.0,-60.0], [27.7,"shot","dog"], [27.8, "aim", "door_out"], [28.2, "shot", "05_back_door"], [28.4, "use", "door_out"],
 		[28.8, "look", 0.0, 4.0], [29.6, "shot", "06_outside_marge"], [30.0, "log"],
 		[30.2, "aim", "door_in"], [30.6, "use", "door_in"], [31.0, "look", 0.0, 0.0],
 		[31.2, "press", "move_forward"], [32.9, "release", "move_forward"], [33.0, "log"],
-		[33.2, "aim", "ladder"], [33.6, "use", "ladder"], [34.0, "look", 0.0, -5.0], [34.6, "shot", "07_roof_deck"],
+		[33.2, "aim", "ladder"], [33.6, "use", "ladder"], [34.0, "look", 0.0, -5.0], [34.1, "aim", "turret"],[34.6, "shot", "07_roof_deck"],
 		[34.8, "aim", "turret"], [35.2, "use", "turret"], [35.6, "look", 160.0, 2.0], [36.4, "shot", "08_turret"],
 		[36.6, "log"], [37.0, "quit"],
+	],
+	"menu": [[5.0,"pause_game"],[5.6,"shot","m01_book"],[6.0,"pause_game"],[6.3,"quit"]],
+	"repair": [
+		[0.2,"press","throttle"],[0.2,"autosteer",true],[0.3,"waitz",-140.0],
+		[0.5,"shot","r01_seam"],[0.6,"waitbeat","frostwood"],[0.7,"release","throttle"],
+		[0.7,"autosteer",false],[0.8,"do","leave_seat"],[1.0,"walkto","bench"],
+		[1.2,"shot","r02_bench"],[1.4,"use","bench"],[1.6,"expect","repair","player"],
+		[1.8,"use","bench"],[2.0,"expect","spring","fast"],[2.2,"log"],[2.4,"quit"],
+	],
+	"bypass": [
+		[0.2,"press","throttle"],[0.2,"autosteer",true],[0.3,"lights",true],
+		[0.4,"waitbeat","end"],[0.6,"waitcard"],[1.0,"expect","wally","passed"],
+		[1.0,"expect","wren",""],[1.1,"expect","repair","dot"],[1.2,"quit"],
 	],
 	# The walking part of the tour without the drive: she's parked at the start.
 	"walk": [
@@ -84,11 +112,9 @@ const PLANS := {
 		[0.4, "waitbeat", "chase"], [0.5, "log"], [3.0, "autosteer", false], [3.0, "release", "throttle"],
 		[3.1, "do", "leave_seat"], [3.3, "walkto", "ladder"], [3.4, "use", "ladder"], [3.6, "log"],
 		[3.8, "aim", "turret"], [4.0, "use", "turret"], [4.1, "track", true], [4.1, "press", "fire"],
-		[5.0, "shot", "c01_gun"], [6.2, "shot", "c02_gun"], [7.5, "release", "fire"], [8.0, "log"],
-		[8.1, "waitbeat", "crossing"], [8.2, "track", false], [8.2, "look", 180.0, -3.0],
-		[9.5, "shot", "c03_seam_behind"], [11.5, "shot", "c04_pickers_stopped"], [12.0, "log"],
-		[12.1, "waitbeat", "frostwood"], [12.2, "look", 0.0, 0.0], [13.0, "shot", "c05_frostwood"],
-		[13.2, "expect_min", "wrecked", 1], [13.4, "quit"],
+		[5.0, "shot", "c01_gun"], [9.0, "log"], [9.5, "shot", "c02_gun"], [12.0,"shot","picker_close"], [14.0, "log"], [19.0, "log"],
+		[19.5, "waitbeat", "frostwood"], [19.6, "release", "fire"], [19.6, "track", false], [19.7, "log"],
+		[20.0, "expect_min", "wrecked", 1], [20.2, "quit"],
 	],
 	# Run it with --start=300: nobody shoots, so the Pickers ram her all the way
 	# to the Seam.
@@ -102,18 +128,18 @@ const PLANS := {
 	"night": [
 		[0.2, "log"], [0.3, "press", "throttle", 0.5], [0.3, "autosteer", true], [0.4, "lights", false],
 		[3.0, "log"], [6.0, "log"], [6.5, "release", "throttle"], [6.5, "press", "brake"], [8.5, "release", "brake"],
-		[9.0, "log"], [12.0, "log"], [15.0, "log"], [17.5, "face", "stilt"], [18.0, "log"], [18.5, "shot", "n01_dark"],
-		[19.0, "expect_min", "struck", 1], [19.0, "lights", true], [19.5, "face", "stilt"], [21.0, "shot", "n02_lit"],
+		[9.0, "log"], [12.0, "log"], [15.0, "log"], [18.0, "log"], [18.3, "face", "stilt"], [18.5, "shot", "n01_dark"],
+		[19.0, "expect_min", "struck", 1], [19.0, "lights", true], [21.0, "shot", "n02_lit"],
 		[21.5, "log"], [30.0, "log"], [30.5, "quit"],
 	],
 	# The whole demo with choices: Wally, the chase on the gun, the crossing,
 	# the night with the lights on, Wren in the bunk, the end card.
 	"story": [
-		[0.2, "log"], [1.0, "shot", "s00_title"], [5.0, "shot", "s01_june"], [6.0, "press", "throttle"], [6.0, "autosteer", true],
+		[0.2, "log"], [6.0, "press", "throttle"], [6.0, "autosteer", true],
 		[6.1, "waitz", 500.0], [6.2, "release", "throttle"], [6.2, "press", "brake"], [6.3, "waitspeed", 0.3],
 		[6.4, "release", "brake"], [6.4, "autosteer", false], [6.5, "log"], [7.0, "do", "leave_seat"],
 		[7.2, "walkto", "door_out"], [7.3, "use", "door_out"], [7.4, "walkrig", 3.6, 6.5], [7.5, "walkto", "wally"], [7.6, "log"],
-		[7.7, "use", "wally"], [7.8, "waitask"], [8.0, "shot", "s02_wally"], [8.2, "choose", 2],
+		[7.7, "use", "wally"], [7.8, "waitask"], [7.85, "choose", 1], [7.9, "waitask"], [8.0, "shot", "s01_wally"], [8.2, "choose", 2],
 		[8.3, "waitbeat", "wally_done"], [8.35, "walkrig", 3.6, 7.0], [8.4, "walkto", "door_in"], [8.5, "use", "door_in"],
 		[8.6, "walkto", "seat"], [8.7, "use", "seat"], [8.8, "log"],
 		[9.0, "press", "throttle"], [9.0, "autosteer", true], [9.1, "waitbeat", "chase"],
@@ -121,37 +147,11 @@ const PLANS := {
 		[12.3, "walkto", "ladder"], [12.4, "use", "ladder"], [12.6, "aim", "turret"], [12.8, "use", "turret"],
 		[12.9, "track", true], [12.9, "press", "fire"], [13.0, "log"],
 		[13.1, "waitbeat", "frostwood"], [13.2, "release", "fire"], [13.2, "track", false], [13.3, "log"],
-		[14.0, "lights", true], [14.1, "waitbeat", "to_end"], [14.2, "log"],
+		[13.5, "shot", "s_crossed"], [14.0, "lights", true], [14.1, "waitbeat", "to_end"], [14.2, "log"],
 		[14.3, "do", "leave_turret"], [14.5, "aim", "hatch"], [14.7, "use", "hatch"], [14.8, "walkto", "bunk"],
-		[14.9, "use", "bunk"], [15.0, "waitask"], [15.2, "shot", "s03_wren"], [15.4, "choose", 2],
-		[15.5, "waitbeat", "end"], [19.0, "shot", "s04_end"], [19.1, "log"],
-		[19.2, "expect", "wally", "rosa"], [19.2, "expect", "wren", "stay"], [19.3, "quit"],
-	],
-	# Run it with --start=540: the title card, then stop for Wally and talk.
-	"wally": [
-		[1.5, "shot", "x00_title"], [2.0, "press", "throttle"], [2.0, "autosteer", true],
-		[2.1, "waitz", 500.0], [2.2, "release", "throttle"], [2.2, "press", "brake"], [2.3, "waitspeed", 0.3],
-		[2.4, "release", "brake"], [2.4, "autosteer", false], [2.5, "do", "leave_seat"],
-		[2.7, "walkto", "door_out"], [2.8, "use", "door_out"], [2.9, "walkrig", 3.6, 6.5], [3.0, "walkto", "wally"],
-		[3.1, "use", "wally"], [3.2, "waitask"], [3.4, "shot", "x01_wally"], [3.6, "choose", 1],
-		[3.7, "waitbeat", "wally_done"], [3.8, "expect", "wally", "blend"], [4.0, "quit"],
-	],
-	# Run it with --start=-540: Wren gives herself up, then the end card.
-	"ending": [
-		[0.3, "lights", true], [0.5, "press", "throttle", 0.6], [0.5, "autosteer", true],
-		[0.6, "waitask"], [0.8, "shot", "x02_wren"], [1.0, "choose", 3], [1.1, "waitbeat", "end"],
-		[5.5, "shot", "x03_end_card"], [5.6, "expect", "wren", "town"], [5.8, "quit"],
-	],
-	# For a clip (record with --hq and --write-movie), run with --start=255:
-	# straight onto June's gun with Dot steering, the Pickers closing in.
-	"clip_gun": [
-		[0.1, "do", "leave_seat"], [0.12, "dot", 14.0], [0.15, "do", "ladder"], [0.2, "do", "turret"],
-		[0.3, "track", true], [5.5, "press", "fire"], [7.0, "release", "fire"], [8.5, "press", "fire"],
-		[10.0, "release", "fire"], [11.0, "press", "fire"], [13.0, "release", "fire"], [13.5, "log"], [14.0, "quit"],
-	],
-	# The pause menu, open and closed again.
-	"menu": [
-		[1.0, "menu", true], [1.6, "shot", "m01_pause_menu"], [2.0, "menu", false], [2.4, "quit"],
+		[14.9, "use", "bunk"], [15.0, "waitask"], [15.2, "shot", "s02_wren"], [15.4, "choose", 2],
+		[15.5, "waitbeat", "end"], [15.6, "waitcard"], [19.0, "shot", "s03_end"], [19.1, "log"],
+		[19.2, "verify_story"], [19.2, "expect", "wally", "rosa"], [19.2, "expect", "wren", "stay"], [19.3, "quit"],
 	],
 	# Drive the whole road with nobody touching anything but the wheel.
 	"drive": [
@@ -170,21 +170,37 @@ var _failures := 0
 var _blocked := false
 var _wait := 0.0
 var _walking := false
+var mix: AudioEffectCapture
+var peak := 0.0
 var _headless := DisplayServer.get_name() == "headless"
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_steps = PLANS.get(plan, []).duplicate()
+	if not _headless:
+		mix = AudioEffectCapture.new()
+		AudioServer.add_bus_effect(0,mix)
+	_steps = PLANS.get(plan, []).duplicate(true)
+	if plan == "silhouettes":
+		_steps = PLANS.chase.duplicate(true)
+		_steps = _steps.filter(func(s): return s[1] != "expect_min" and (s[1] != "press" or s[2] == "throttle"))
+		for step in _steps:
+			if step[1] == "shot": step[2] = "lineup_" + step[2]
 	if _steps.is_empty():
 		push_error("bot: no plan named " + plan)
 		get_tree().quit(1)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://out/demo"))
+	if not _headless:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://captures" if OS.has_feature("template") else "res://out/demo"))
+
+
 	if not _headless and not OS.get_cmdline_user_args().has("--hq"):
 		get_viewport().scaling_3d_scale = FAST_SCALE
 
 
 func _physics_process(delta: float) -> void:
+	if mix and mix.get_frames_available() > 0:
+		for pair in mix.get_buffer(mix.get_frames_available()):
+			peak = maxf(peak, maxf(absf(pair.x),absf(pair.y)))
 	if _blocked:
 		_wait += delta
 		if _wait > WAIT_LIMIT:
@@ -225,6 +241,16 @@ func _physics_process(delta: float) -> void:
 func _run(s: Array) -> void:
 	var player: Node = demo.player
 	match String(s[1]):
+		"face":
+			_face_stilt()
+		"dot":
+			demo.marge.set("driver", "dot")
+			demo.marge.set("autopilot_speed", float(s[2]))
+		"pause_game":
+			var event := InputEventAction.new()
+			event.action = "pause"
+			event.pressed = true
+			demo.hud._unhandled_input(event)
 		"press":
 			Input.action_press(s[2], float(s[3]) if s.size() > 3 else 1.0)
 		"release":
@@ -260,16 +286,16 @@ func _run(s: Array) -> void:
 			demo.marge.call("set_lights", bool(s[2]))
 		"track":
 			_track = s[2]
-		"face":
-			_face_stilt()
-		"dot":
-			demo.marge.set("driver", "dot")
-			demo.marge.set("autopilot_speed", float(s[2]))
-		"menu":
-			if bool(s[2]):
-				demo.menu.call("open")
-			else:
-				demo.menu.call("close")
+		"verify_stop":
+			if absf(demo.marge.speed) > 0.05 or not demo.hud.stop_box.visible or not demo.hud.stop_label.text.contains("PARKED"):
+				printerr("bot: FAIL brake did not hold a parked stop")
+				_failures += 1
+		"verify_story":
+			print("bot: voiced captions ",demo.hud.spoken_count," missing ", demo.hud.voice_misses)
+			if demo.hud.voice_misses != 0: _failures += 1
+			if demo.hud.tapes.size() != 9 or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 11:
+				printerr("bot: FAIL radio log or passenger keepsake")
+				_failures += 1
 		"expect":
 			var got := _fact(String(s[2]))
 			if got != String(s[3]):
@@ -281,6 +307,16 @@ func _run(s: Array) -> void:
 				printerr("bot: FAIL expected %s >= %d, got %d" % [s[2], int(s[3]), n])
 				_failures += 1
 		"quit":
+			set_physics_process(false)
+			if mix:
+				print("bot: mix peak ",peak)
+				AudioServer.remove_bus_effect(0,AudioServer.get_bus_effect_count(0)-1)
+			demo.hud.speech.stop()
+			demo.sound.stop_all()
+			if DisplayServer.get_name() != "headless":
+				var deadline := Time.get_ticks_msec() + 200
+				while Time.get_ticks_msec() < deadline:
+					await get_tree().process_frame
 			print("bot: done, %d failure(s)" % _failures)
 			get_tree().quit(1 if _failures > 0 else 0)
 
@@ -295,6 +331,9 @@ func _done(s: Array) -> bool:
 			return absf(float(marge.get("speed"))) < float(s[2])
 		"waitbeat":
 			return String(demo.director.get("beat")) == String(s[2])
+		"waitcard":
+			var hud: Node = demo.hud
+			return hud._card.visible and hud._card.get_index() > hud._fade.get_index() and hud._card_sub.text.contains("Drive again") and hud._fade.color.a >= 0.99
 		"waitask":
 			return bool(demo.hud.call("asking"))
 		"walkrig":
@@ -382,7 +421,7 @@ func _aim_at_picker() -> void:
 	player.set("pitch", asin(clampf(d.normalized().y, -1.0, 1.0)))
 
 
-## Look at the nearest Stilt's head (relative to the truck, from aboard).
+## Point the view at an interactable.
 func _face_stilt() -> void:
 	var marge: Node3D = demo.marge
 	var best := Vector3.INF
@@ -431,7 +470,7 @@ func _shot(shot_name: String) -> void:
 	var img := vp.get_texture().get_image()
 	if not OS.get_cmdline_user_args().has("--hq"):
 		vp.scaling_3d_scale = FAST_SCALE
-	var path := "res://out/demo/%s.png" % shot_name
+	var path := ("user://captures/" if OS.has_feature("template") else "res://out/demo/") + shot_name + ".png"
 	img.save_png(ProjectSettings.globalize_path(path))
 	print("bot: shot ", path)
 
@@ -446,8 +485,7 @@ func _log() -> void:
 	var night: Node = demo.night
 	var near := INF
 	for st: Dictionary in night.get("stilts"):
-		var off: Vector3 = Vector3(st["pos"]) - marge.position
-		near = minf(near, Vector2(off.x, off.z).length())
+		near = minf(near, Vector3(st["pos"]).distance_to(marge.position))
 	print("bot:   beat=%s facts=%s pickers=%d night=%.2f nearest-stilt=%.0f" % [
 		demo.director.get("beat"), str(demo.director.get("facts")), int(demo.pickers.call("alive")),
 		float(night.get("night")), near])

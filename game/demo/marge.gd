@@ -22,7 +22,7 @@ const Route := preload("res://game/world/route.gd")
 const SolidGrid := preload("res://game/demo/solid_grid.gd")
 
 ## The demo rig: the starting truck plus a roof deck and June's harpoon turret.
-const MODULES := ["deck", "turret"]
+const MODULES := ["deck", "turret", "rear_gun"]
 const FRONT_U := 3.0
 const REAR_U := -2.425
 const WHEELBASE := FRONT_U - REAR_U
@@ -49,6 +49,7 @@ var speed := 0.0
 var steer := 0.0
 var yaw := 0.0
 var hull := HULL_MAX
+var brownout := false
 var lights_on := false
 var solids: SolidGrid
 
@@ -77,6 +78,8 @@ func _ready() -> void:
 	turret = model.get_node("Turret")
 	model.remove_child(turret)
 	body.add_child(turret)
+	turret.position = Vector3(0, RigBuilder.ROOF_V+.40,3.25)
+	turret.rotation.y = PI
 	for c in model.get_children():
 		if c.name.begins_with("Wheel"):
 			wheels.append(c)
@@ -86,7 +89,7 @@ func _ready() -> void:
 		l.position = Vector3(s * 0.92, 1.75, -4.7)
 		l.rotation.x = deg_to_rad(-4.0)
 		l.light_color = Color("fff0c8")
-		l.light_energy = 6.0
+		l.light_energy = 10.0
 		l.spot_range = 55.0
 		l.spot_angle = 28.0
 		l.spot_attenuation = 0.6
@@ -121,7 +124,13 @@ func set_lights(on: bool) -> void:
 		l.visible = on
 
 
+var power := 0.0
+var safe := false
+
+
 func damage(amount: float) -> void:
+	if safe:
+		return
 	hull = maxf(hull - amount, 0.0)
 	hull_changed.emit(hull)
 
@@ -145,11 +154,12 @@ func _drive(delta: float) -> void:
 	var road := Ground.on_road(position.x, position.z)
 	var top := TOP_SPEED if road else TOP_ROUGH
 	var a := 0.0
+	power = move_toward(power,maxf(0,throttle),delta * (2.3 if throttle>power else 6.5))
 	if throttle > 0.05:
 		if speed < -0.3:
 			a = BRAKE * throttle
 		else:
-			a = ENGINE * throttle * clampf(1.0 - speed / top, -1.0, 1.0)
+			a = ENGINE * power * clampf(1.0 - speed / top, -1.0, 1.0)
 	elif throttle < -0.05:
 		if speed > 0.3:
 			a = BRAKE * throttle
@@ -165,7 +175,7 @@ func _drive(delta: float) -> void:
 		speed -= signf(speed) * minf(drag * delta, absf(speed))
 	# Steering gets heavier with speed, and the wheel comes back by itself.
 	var lock := lerpf(MAX_STEER, 0.12, clampf(absf(speed) / 22.0, 0.0, 1.0))
-	steer = move_toward(steer, steer_in * lock, 1.4 * delta)
+	steer = move_toward(steer, steer_in * lock, 1.05 * delta)
 	# Bicycle model about the rear axles, so she pivots like a long truck.
 	var rear := position + forward() * REAR_U
 	rear += forward() * speed * delta
@@ -221,8 +231,8 @@ func _settle(delta: float) -> void:
 		_prev_speed = speed
 		var rough := 0.0 if Ground.on_road(position.x, position.z) else 1.0
 		var bump := sin(_clock * 9.0) * 0.018 * rough * minf(absf(speed) / 8.0, 1.0)
-		var target := Vector3(clampf(acc * 0.004, -0.035, 0.035), clampf(-speed * _yaw_rate * 0.006, -0.05, 0.05), bump)
-		_sway_v += ((target - _sway) * 60.0 - _sway_v * 9.0) * delta
+		var target := Vector3(clampf(acc * 0.006, -0.052, 0.042), clampf(-speed * _yaw_rate * 0.006, -0.05, 0.05), bump)
+		_sway_v += ((target - _sway) * 48.0 - _sway_v * 7.5) * delta
 		_sway += _sway_v * delta
 	body.rotation = Vector3(_sway.x, 0.0, _sway.y)
 	body.position.y = _sway.z

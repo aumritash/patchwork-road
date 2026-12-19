@@ -19,6 +19,9 @@ void fragment() {
 	vec3 asphalt = vec3(0.46, 0.41, 0.43);
 	float patch = step(0.7, seam_noise(UV * vec2(6.0, 0.25)));
 	asphalt = mix(asphalt, vec3(0.38, 0.34, 0.37), patch);
+	float ruts = abs(abs(across-.23)-.102);
+	asphalt *= 1.0 - .17*(1.0-smoothstep(.014,.058,ruts));
+	asphalt = mix(asphalt,vec3(.68,.48,.34),smoothstep(.449,.51,across+.033*(seam_noise(wp.xz*.66)-.5)));
 	float centre = step(across, 0.014) * step(fract(UV.y / 9.0), 0.5);
 	float edge = step(0.445, across) * step(across, 0.468);
 	asphalt = mix(asphalt, vec3(0.98, 0.78, 0.2), centre);
