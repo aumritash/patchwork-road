@@ -3,18 +3,20 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled;
 uniform sampler2D sheet : source_color,filter_linear_mipmap_anisotropic;
 uniform vec4 expression; // blink, gaze x, gaze y, brow lift
 uniform float tension;
+uniform float center;
+uniform vec4 eye_shape;
+uniform vec3 lid_shape;
 void fragment(){
 	vec2 p = UV*1254.;
-	float side = sign(p.x-627.);
-	float x = abs(p.x-627.);
+	float x = abs(p.x-center);
 	float inner = clamp((315.-x)/201.,0.,1.);
 	float lift = expression.w + tension*(.45-inner)*51.;
-	p.y += lift*(1.-smoothstep(35.,88.,abs(p.y-423.)))*(1.-smoothstep(143.,204.,abs(x-214.)));
+	p.y += lift*(1.-smoothstep(35.,88.,abs(p.y-eye_shape.w)))*(1.-smoothstep(143.,204.,abs(x-214.)));
 	// Keep the corners fixed as the lid comes down over the eye.
-	float a = (x-205.)/97.;
+	float a = (x-eye_shape.x)/eye_shape.y;
 	float lid = max(0.,1.-a*a);
-	float top = 551.-40.*lid-11.*a;
-	float bottom = 551.+16.*lid-11.*a;
+	float top = eye_shape.z-lid_shape.x*lid+lid_shape.z*a;
+	float bottom = eye_shape.z+lid_shape.y*lid+lid_shape.z*a;
 	float closure = (bottom-top)*expression.x;
 	float open_top = top+closure;
 	float eye = smoothstep(open_top-1.,open_top+1.,p.y)*(1.-smoothstep(bottom-2.,bottom+1.,p.y))*smoothstep(.0,.18,lid);

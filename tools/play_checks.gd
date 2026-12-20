@@ -252,9 +252,10 @@ func run() -> void:
 		actor.jaw.pose(.25,Vector2(.8,.32))
 		check(actor.jaw.get_blend_shape_value(1)>.2 and actor.jaw.get_blend_shape_value(0)>.3,"Open and rounded vowels on "+actor.role)
 		actor.jaw.pose(.25,Vector2.ZERO)
-	var dot = game.dot_node
-	check(dot.face_paint!=null and dot.jaw.material_override==dot.face_paint,"Dot speaks through the painted face mesh")
-	check(dot.jaw.mesh.get_aabb().size.y>.25 and dot.jaw.mesh.get_aabb().size.z>.15,"Dot's speech mesh includes the brow, nose and chin")
+		check(actor.face_paint!=null and actor.jaw.material_override==actor.face_paint,"Painted face on "+actor.role)
+		check(actor.jaw.mesh.get_aabb().size.y>.25 and actor.jaw.mesh.get_aabb().size.z>.15,"Speech moves the full face on "+actor.role)
+	var radio = game.director._wren_radio
+	check(radio.jaw.mesh==game.director._wren.jaw.mesh and radio.face_paint!=game.director._wren.face_paint,"Wren keeps her sculpt and independent expressions at the radio")
 	for take in ["dot_76","wally_23","wren_81"]:
 		hud.speech.select_take(take)
 		check(hud.speech.frames.size()>24 and hud.speech.frames[0]==0,"Lip track has a silent onset for "+take)

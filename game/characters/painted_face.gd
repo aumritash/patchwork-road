@@ -1,5 +1,5 @@
 ﻿extends RefCounted
-## Front landmarks measured on Dot's 1254 px paint sheet. Depth is in mm.
+## Front landmarks measured on the 1254 px paint sheets. Depth is in mm.
 ## Each row is y, half-width, mid-face depth, depth at the side of the jaw.
 const ROWS := [
 	[-55,310,80,0],[0,365,104,0],[80,398,123,0],[180,410,135,0],
@@ -11,9 +11,33 @@ const ROWS := [
 	[1058,289,140,31],[1110,226,143,48],[1160,169,142,70],
 	[1190,125,138,86],[1210,88,131,97],[1220,49,123,104],[1226,1,114,113]
 ]
+const Accessories := preload("res://game/characters/headwear.gd")
 const N := 64
 const K := preload("res://game/world/mesh_kit.gd")
-static var sculpt: ArrayMesh
+static var meshes := {}
+const SHEETS := {
+	"DOT": preload("res://assets/models/dot_ink.png"),
+	"WREN": preload("res://assets/models/wren_ink.png"),
+	"WALLY": preload("res://assets/models/wally_ink.png")
+}
+# Eye centres, half-width, level of the corners and brow height.
+const EYES := {"DOT":Vector4(205,97,551,423),"WREN":Vector4(209,102,562,461),"WALLY":Vector4(190,91,504,395)}
+const LIDS := {"DOT":Vector3(40,16,-11),"WREN":Vector3(49,25,-12),"WALLY":Vector3(39,14,2)}
+
+static func paint_pixel(role: String,x: float,y: float,lip: float) -> Vector2:
+	var mouth := bell((y-946.)/100.)
+	if role=="WREN":
+		return Vector2(632.+x*(1.015-.1*smoothstep(715.,951.,y)),y+16.*bell((y-680.)/400.)+mouth*(7.+18.*lip*lip))
+	if role=="WALLY":
+		var beard := smoothstep(840.,1200.,y)
+		return Vector2(632.+x*(1.077+.53*beard),y-lerpf(44.,67.,smoothstep(550.,920.,y))+76.*beard+mouth*10.*lip*lip)
+	var edge := 942.-13.*lip-14.*lip*lip-9.*pow(maxf(0.,lip),8.)
+	return Vector2(627.+x,y+(edge-946.)*bell((y-946.)/95.)*bell(x/305.))
+
+static func width(role: String,y: float) -> float:
+	if role=="WALLY": return 1.1+.34*smoothstep(900.,1200.,y)
+	if role=="WREN": return .98-.03*smoothstep(785.,1070.,y)
+	return 1.
 
 static func bell(x: float) -> float:
 	return exp(-x*x)
@@ -32,7 +56,7 @@ static func depth(x: float,y: float,r: Array) -> float:
 	z += 5.*bell((y-904.)/32.)*bell(x/155.)+7.*bell((y-981.)/37.)*bell(x/141.)
 	return z
 
-static func surface(gap: float,rounding: float) -> Array:
+static func surface(role: String,gap: float,rounding: float) -> Array:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var index := PackedInt32Array()
@@ -45,14 +69,19 @@ static func surface(gap: float,rounding: float) -> Array:
 		for step in (6 if seam else 1):
 			for j in N+1:
 				var x := float(r[1])*sin(PI*(float(j)/N-.5))
-				var lip := clampf((x-12.)/186.,-1.,1.)
+				var span := 147. if role=="WREN" else 192. if role=="WALLY" else 186.
+				var lip := clampf((x-(12. if role=="DOT" else 0.))/span,-1.,1.)
 				var weight := maxf(0.,1.-lip*lip)
 				var y := float(r[0])
-				var edge := 942.-13.*lip-14.*lip*lip-9.*pow(maxf(0.,lip),8.)
-				y += (edge-946.)*bell((y-946.)/95.)*bell(x/305.)
+				var pixel := paint_pixel(role,x,y,lip)
+				if role=="DOT": y = pixel.y
 				var f := float([0.,.08,.26,.78,.94,1.][step]) if seam else float(y>946.)
 				var d := depth(x,y,r)
-				var p := Vector3(-x*.000245,.123-(y-535.)*.000245,-d*.001)
+				if role=="WREN":
+					d -= 11.*bell(x/101.)*bell((y-728.)/78.)
+				elif role=="WALLY":
+					d += 10.*bell(x/116.)*bell((y-715.)/102.)+9.*bell(x/185.)*bell((y-860.)/47.)
+				var p := Vector3(-x*width(role,y)*.000245,.123-(y-535.)*.000245,-d*.001)
 				var mouth := bell((y-940.)/128.)
 				p.x *= 1.-.36*rounding*mouth*weight
 				p.z -= .009*rounding*mouth*weight
@@ -62,7 +91,7 @@ static func surface(gap: float,rounding: float) -> Array:
 				if seam and step in [1,2,3,4]:
 					p.z += .004*gap*weight
 				v.append(p)
-				uv.append(Vector2(627.+x,y)/1254.)
+				uv.append(pixel/1254.)
 				info.append(Vector2(f,weight))
 				if rings>0 and j>0:
 					var i := v.size()-1
@@ -89,22 +118,27 @@ static func surface(gap: float,rounding: float) -> Array:
 	return arr
 
 static func build(actor) -> ShaderMaterial:
-	if sculpt==null:
-		sculpt = ArrayMesh.new()
+	var role: String = actor.role
+	if not meshes.has(role):
+		var sculpt := ArrayMesh.new()
 		sculpt.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 		var shapes: Array[Array] = []
 		for pose in [["Speak",1.,0.],["Purse",.74,1.]]:
 			sculpt.add_blend_shape(pose[0])
-			var arr := surface(pose[1],pose[2])
+			var arr := surface(role,pose[1],pose[2])
 			for attr in [Mesh.ARRAY_INDEX,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2]:
 				arr[attr] = null
 			shapes.append(arr)
-		sculpt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface(0.,0.),shapes)
+		sculpt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface(role,0.,0.),shapes)
+		meshes[role] = sculpt
 	var paint := ShaderMaterial.new()
-	paint.shader = preload("res://game/shaders/dot_ink.gdshader")
-	paint.set_shader_parameter("sheet",preload("res://assets/models/dot_ink.png"))
+	paint.shader = preload("res://game/shaders/face_ink.gdshader")
+	paint.set_shader_parameter("sheet",SHEETS[role])
+	paint.set_shader_parameter("eye_shape",EYES[role])
+	paint.set_shader_parameter("lid_shape",LIDS[role])
+	paint.set_shader_parameter("center",627. if role=="DOT" else 632.)
 	actor.head.position.y += .034
-	actor.jaw.mesh = sculpt
+	actor.jaw.mesh = meshes[role]
 	actor.jaw.material_override = paint
 
 	_details(actor)
@@ -115,7 +149,7 @@ static func _details(actor) -> void:
 	var st := K.begin()
 	var ink := Color("21171c")
 	var gold := Color("d99338")
-	var skin := Color("814328")
+	var skin := Color("814328") if actor.role=="DOT" else Color("b16744") if actor.role=="WREN" else Color("bb7551")
 	# Back of skull and the taper under the chin.
 	for i in range(1,ROWS.size()):
 		var strip := PackedVector3Array()
@@ -124,9 +158,14 @@ static func _details(actor) -> void:
 				var a := PI*j/24.
 				var y := .123-(float(r[0])-535.)*.000245
 				var radius := .13*smoothstep(-.05,.085,y)
-				strip.append(Vector3(cos(a)*float(r[1])*.000245,y,-float(r[3])*.001+radius*sin(a)))
+				strip.append(Vector3(cos(a)*float(r[1])*width(actor.role,r[0])*.000245,y,-float(r[3])*.001+radius*sin(a)))
 		for j in 24:
 			K.quad(st,strip[j],strip[j+1],strip[j+26],strip[j+25],skin.darkened(.18),Vector3(cos(PI*j/24.),0,sin(PI*j/24.)))
+	if actor.role!="DOT":
+		Accessories.build(actor,st,skin)
+		actor.mount(actor.head,st)
+		_scarf(actor)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 772
 	actor.oval(st,Vector3(0,.175,.038),Vector3(.122,.135,.138),ink)
@@ -196,13 +235,24 @@ static func _scarf(actor) -> void:
 		[.166,.449,-.02,"236365"],[.164,.429,-.019,"174e51"],
 		[.154,.406,-.014,"102831"]
 	]
+	if actor.role=="WALLY":
+		var dyes := ["3d2021","793936","bd6b4c","8b3729","56202a","9d483a","b3563e","612930","934535","7b3931","46222a"]
+		for i in rows.size():
+			rows[i][3] = dyes[i]
+			rows[i][2] *= -.8
+	if actor.role=="WREN":
+		var dyes := ["231e34","453050","725580","563b61","33233d","664772","53375b","291b32","533856","462b49","231e34"]
+		for i in rows.size():
+			rows[i][3] = dyes[i]
+			rows[i][1] -= .021
+			rows[i][2] *= -.6
 	var prev := PackedVector3Array()
 	for row in rows:
 		var ring := PackedVector3Array()
 		for j in 40:
 			var a := TAU*j/40.
 			var front := maxf(0.,cos(a))
-			var sag := (.60-float(row[1]))*.55*pow(front,4.)
+			var sag := (.60-float(row[1]))*(.35 if actor.role=="WALLY" else .55)*pow(front,4.)
 			var radius := float(row[0])+.004*sin(3.*a+.7)+.004*sin(7.*a)
 			var y := float(row[1])+float(row[2])*sin(a)-sag+.006*cos(4.*a-.5)
 			ring.append(Vector3(radius*sin(a),y,-.012-(radius+.02*front)*cos(a)))

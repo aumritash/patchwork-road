@@ -16,8 +16,6 @@ var busy := false
 var alarm := false
 var head := Node3D.new()
 var spine := Node3D.new()
-var eyes := Node3D.new()
-var brows: Array[Node3D] = []
 const Mouth := preload("res://game/characters/mouth.gd")
 var face_paint: ShaderMaterial
 var jaw: Mouth
@@ -55,7 +53,6 @@ func mount(parent: Node3D, st: SurfaceTool) -> void:
 	m.mesh = Kit.finish(st)
 	parent.add_child(m)
 
-var pupils := Node3D.new()
 var wrists: Array[Node3D] = []
 var glance := 0.
 var look_out := false
@@ -86,7 +83,6 @@ func _init(who: String, stance: String) -> void:
 	var w := who == "WALLY"
 	var kid := who == "WREN"
 	var skin := Color("ce8860") if w else Color("c98259") if kid else Color("915335")
-	var hair := Color("c9b8a0") if w else Color("432631") if kid else INK
 	var coat := LINEN if w else GOLD if kid else Color("bd4726")
 	var trim := Color("773729") if w else Color("187f80")
 	var pants := Color("494059") if w else Color("293648")
@@ -119,8 +115,7 @@ func _init(who: String, stance: String) -> void:
 	if who=="DOT":
 		Kit.cylinder(st,neck_base,.074,.069,.169,10,Color("6f3827"))
 	else:
-		Kit.cylinder(st,neck_base,.081,.071,.135,10,skin)
-		oval(st,Vector3(0,.49,-.023),Vector3(.19,.069,.163),trim)
+		Kit.cylinder(st,neck_base,.078,.069,.17,10,skin.darkened(.25))
 	if w:
 		# Faded striped apron with a little enamel name badge.
 		loft(st,[[-.172,.244,.204,0],[.045,.251,.187,0],[.2,.282,.222,-.018],[.32,.273,.194,-.01]],Color("924539"))
@@ -146,27 +141,6 @@ func _init(who: String, stance: String) -> void:
 	spine.add_child(rig)
 	skeleton = rig.find_children("*","Skeleton3D",true,false)[0]
 	neck = skeleton.find_bone("Neck")
-	var eye_mesh := Kit.begin()
-	var iris := Kit.begin()
-	for side in [-1,1]:
-		oval(eye_mesh,Vector3(.055*side,0,-.13),Vector3(.024,.011,.009),Color("d2b99a"))
-		oval(iris,Vector3(.053*side,0,-.137),Vector3(.01,.011,.005),INK)
-		oval(iris,Vector3(.053*side-.003,.004,-.142),Vector3(.003,.003,.002),LINEN)
-		var brow := Node3D.new()
-		head.add_child(brow)
-		brows.append(brow)
-		brow.position = Vector3(.057*side,.158,-.126)
-		if who=="DOT": continue
-		var brow_mesh := Kit.begin()
-		Kit.limb(brow_mesh,Vector3(-.03*side,0,-.015),Vector3(.033*side,0,.018),.011,.007,7,hair)
-		mount(brow,brow_mesh)
-	head.add_child(eyes)
-	eyes.position.y = .12
-	eyes.add_child(pupils)
-	if who!="DOT":
-		mount(eyes,eye_mesh)
-		mount(pupils,iris)
-		pupils.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if pose=="radio":
 		var phones := Kit.begin()
 		var last := Vector3(.185,.109,.014)
@@ -185,9 +159,9 @@ func _init(who: String, stance: String) -> void:
 				var slot := ear+out*.064+Vector3.UP*.013*(j-1)
 				Kit.beam(phones,slot+Vector3.FORWARD*.021,slot+Vector3.BACK*.021,.006,INK)
 		mount(head,phones)
-	jaw = Mouth.new(who)
+	jaw = Mouth.new()
 	head.add_child(jaw)
-	if who=="DOT": face_paint = preload("res://game/characters/dot_face.gd").build(self)
+	face_paint = preload("res://game/characters/painted_face.gd").build(self)
 	for side in [-1,1]:
 		var arm := Node3D.new()
 		arms.append(arm)
@@ -333,8 +307,8 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 	elif role=="WREN" and not nervous:
 		turn = lerpf(turn,-.72,window)
 	glance = lerpf(glance,turn,1.-exp(-dt*19.))
-	pupils.position.x = clampf((head.rotation.y-glance)*.014,-.007,.007)
-	pupils.position.y = clampf(gaze.y*.002,-.003,.003) if speaking else -.001
+	var gaze_x := clampf((head.rotation.y-glance)*.014,-.007,.007)
+	var gaze_y := clampf(gaze.y*.002,-.003,.003) if speaking else -.001
 	for i in 2:
 		var gesture := speech_weight*sin(clock*4.1+i)
 		var relaxed := .07*sin(clock*2.+i) if pose!="drive" else 0.
@@ -347,14 +321,11 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 		spine.rotation.y = lerp_angle(spine.rotation.y,turn*.23*speech_weight,ease)
 	else:
 		spine.rotation.y = turn*.16 if pose!="drive" else 0.0
-	for i in 2:
-		var tension := .29 if alarm else -.26 if nervous else -.08 if role=="WALLY" else .035
-		brows[i].rotation.z = (2*i-1)*(tension+sin(clock*2.8)*.082*speech_weight)
-		brows[i].position.y = .157+speech_weight*.006*(1.0+sin(clock*4.1+i*.4))
-	eyes.scale.y = clampf(absf(fmod(clock+blink_offset,3.71)-2.8)*18,.055,1)
-	if face_paint:
-		face_paint.set_shader_parameter("expression",Vector4(1.-eyes.scale.y,-pupils.position.x*2050.,-pupils.position.y*1600.,(brows[0].position.y-.157)*1800.))
-		face_paint.set_shader_parameter("tension",brows[1].rotation.z)
+	var tension := .29 if alarm else -.26 if nervous else -.08 if role=="WALLY" else .035
+	var lift := speech_weight*10.8*(1.+sin(clock*4.1))
+	var blink := 1.-clampf(absf(fmod(clock+blink_offset,3.71)-2.8)*15.,0.,1.)
+	face_paint.set_shader_parameter("expression",Vector4(blink,-gaze_x*2050.,-gaze_y*1600.,lift))
+	face_paint.set_shader_parameter("tension",tension+sin(clock*2.8)*.082*speech_weight)
 	jaw.pose(dt,mouth if speaking else Vector2.ZERO)
 	head.rotation.z = lerp_angle(head.rotation.z, .025*sin(clock*1.3)+speech_weight*.045*sin(clock*2.2),ease)
 	if pose=="drive":

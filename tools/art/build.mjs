@@ -334,7 +334,6 @@ for(const who of ['wally','wren','dot']){
  plate(w?0x824334:oil,[0,.164,z],[.22,.138,.033],.015)
  plate(w?0x995444:0x41504b,[0,.207,z-.018],[.223,.061,.015],.006)
  for(const s of sides)disc(brass,s*.072,.19,z-.03,.009,-.007,10)
- if(who!=='dot')for(let j=0;j<3;j++)rim(accent,[0,.475+j*.018,-.031],.143+j*.006,.021,[H,0,0])
  await save(who+'_workwear')
 }
 // Bent wind pumps, abandoned on the verge.
