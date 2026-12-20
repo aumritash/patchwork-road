@@ -1,23 +1,37 @@
 ﻿// Run node tools/pitch.mjs first, then node tools/eleven.mjs [dot_01|Dot|all].
-// Fill in the printed JSON file with voice IDs. Use a restricted ELEVENLABS_API_KEY
+// Use a restricted ELEVENLABS_API_KEY
 // with a hard credit limit, subscription read and speech generation permissions.
 // Only --generate plus an interactive confirmation will submit dialogue.
 import fs from 'node:fs'
 import {createInterface} from 'node:readline/promises'
 const [target='dot_01',flag]=process.argv.slice(2)
-const map='out/casting.json',dest='out/KettleRun-Pitch/Pitch voices/'
+const free=process.argv.includes('--noncommercial')
+const casting={Dot:'Laura',June:'Sarah',Wren:'Jessica',Wally:'Bill',Relay:'Alice',North:'Chris',Patrol:'Daniel',Bull:'Harry',Snare:'Matilda',Kite:'Liam',Weather:'River',Caller:'Lily',Rook:'Adam'}
+const map='out/casting.json',dest=free?'out/Kettle Run - elevenlabs.io/Pitch voices/':'out/KettleRun-Pitch/Pitch voices/'
 const lines=fs.readFileSync('out/Cast/Recording.tsv','utf8').trim().split(/\r?\n/).slice(1).map(x=>{
  const [role,id,,,text]=x.split('\t')
  if(!/^[a-z]+_[a-z0-9]+$/.test(id)||!text)throw Error('Invalid script')
  return {role:role==='Echo'?'June':role,id,text}
 })
 if(!fs.existsSync(map))fs.writeFileSync(map,JSON.stringify(Object.fromEntries(lines.map(x=>[x.role,''])),null,2))
-const voices=JSON.parse(fs.readFileSync(map,'utf8'))
-const chosen=lines.filter(x=>['all',x.role,x.id].includes(target))
+const voices=free?{}:JSON.parse(fs.readFileSync(map,'utf8'))
+if(free){
+ const r=await fetch('https://api.elevenlabs.io/v1/voices',{signal:AbortSignal.timeout(15000)})
+ if(!r.ok)throw Error('Could not check premade voices')
+ const list=(await r.json()).voices
+ for(const [role,name] of Object.entries(casting)){
+  const voice=list.find(x=>x.category==='premade'&&x.name.split(' - ')[0]===name)
+  if(!voice)throw Error('Missing premade voice '+name)
+  voices[role]=voice.voice_id
+ }
+ console.log('Noncommercial only | Patchwork Road - elevenlabs.io')
+ console.table(casting)
+}
+const chosen=lines.filter(x=>target==='audition'?['dot_01','dot_07','dot_77'].includes(x.id):['all',x.role,x.id].includes(target))
 if(!chosen.length)throw Error('Unknown role or take')
 const pending=chosen.filter(x=>!['wav','mp3'].some(ext=>fs.existsSync(dest+x.id+'.'+ext)))
 const total=pending.reduce((s,x)=>s+x.text.length,0)
-console.log(map, pending.length,'new takes,',total,'characters')
+console.log(free?'Free plan':map, pending.length,'new takes,',total,'characters')
 if(flag!=='--generate'||!pending.length)process.exit(0)
 for(const {role} of pending)if(!/^[a-zA-Z0-9_-]{8,64}$/.test(voices[role]||''))throw Error('Set voice ID for '+role)
 const key=process.env.ELEVENLABS_API_KEY
@@ -29,9 +43,10 @@ async function request(path,data){
  return r
 }
 const plan=await (await request('user/subscription')).json()
-if(!['starter','creator','pro','scale','business','enterprise'].includes(plan.tier)||plan.status!=='active')throw Error('Requires an active commercial plan')
+if(free && plan.tier!=='free')throw Error('Free plan only. No audio requested.')
+if(!free && (!['starter','creator','pro','scale','business','enterprise'].includes(plan.tier)||plan.status!=='active'))throw Error('Requires an active commercial plan')
 const available=plan.character_limit-plan.character_count
-if(!(available>=total))throw Error('Insufficient included quota')
+if(!Number.isFinite(available)||!(available>=total))throw Error('Insufficient included quota')
 const input=createInterface({input:process.stdin,output:process.stdout})
 const confirm=await input.question('Send '+target+' dialogue to ElevenLabs on '+plan.tier+'? '+available+' credits remain. Costs vary by voice. Confirm voice rights and key spending cap, then type GENERATE to spend credits. ')
 input.close()
@@ -43,5 +58,5 @@ for(const {id,role,text} of pending){
  const audio=Buffer.from(await r.arrayBuffer())
  if(audio.length<1600)throw Error('Short response '+id)
  fs.writeFileSync(dest+id+'.mp3',audio,{flag:'wx'})
- console.log(id)
+ console.log(id,role,'saved')
 }
