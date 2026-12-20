@@ -34,7 +34,7 @@ const NightScript := preload("res://game/demo/night.gd")
 const Director := preload("res://game/demo/director.gd")
 
 ## Where the demo starts: on Route Nine, well north of Port Nowhere.
-const START_Z := 6200.0
+const START_Z := Route.LAST_STOP_Z + 1500.
 const ROAD_START := START_Z+60.
 ## How far from the road solid things get colliders for walking (metres).
 const COLLIDER_REACH := 140.0
@@ -421,6 +421,12 @@ func _dress_cabin() -> void:
 	b.add_child(dot_node)
 	biscuit = preload("res://assets/models/biscuit.glb").instantiate()
 	biscuit.name = "Biscuit"
+	var coat := ShaderMaterial.new()
+	coat.shader = preload("res://game/shaders/coat_ink.gdshader")
+	var enamel := coat.duplicate() as ShaderMaterial
+	enamel.set_shader_parameter("enamel",true)
+	for part in biscuit.find_children("*","MeshInstance3D",true,false):
+		part.material_override = enamel if part.name in ["EyeL","EyeR","Scarf"] else coat
 	biscuit.position = Vector3(-0.72, RigBuilder.FLOOR_V + 0.12, 3.65)
 	b.add_child(biscuit)
 	b.add_child(preload("res://assets/models/crew_bay.glb").instantiate())

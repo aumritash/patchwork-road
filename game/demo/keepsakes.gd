@@ -350,10 +350,6 @@ func _coachwork() -> void:
 			Kit.beam(st,c,d,.105,oak)
 			Kit.beam(st,b.lerp(c,.16),b.lerp(c,.66),.132,iron)
 			Kit.limb(st,b.lerp(c,.4)+Vector3.FORWARD*.085,b.lerp(c,.4)+Vector3.BACK*.085,.033,.033,8,brass)
-	# Press bars on the bunk curtain.
-	for z in [2.93,4.17]:
-		var p := Vector3(.405,2.08,z)
-		Kit.limb(st,p,p+Vector3.UP*.6,.024,.024,8,brass)
 	# Open socket case, pin wrench, copper coils and a vice with a screw handle.
 	for i in 6:
 		var p := Vector3(.9,2.22,.48-i*.092)

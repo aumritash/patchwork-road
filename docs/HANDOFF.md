@@ -50,7 +50,7 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 **June’s drawing on road-art, 20 Dec.** The horn or silence now leads to a three-storey plan and a close-up of Wren where she actually is. If the curtain stayed closed she introduces herself. The old duplicate truck is off the story path. The Wally and Wren face sheets and the plan are original generated art. Their landmarks and forms are in painted_face.gd and headwear.gd. Takes 112–119 are Kokoro drafts. To check the scene, start at -1260 and turn on the lights. Try leaving the curtain shut as well as each bunk choice.
 
-**The Last Stop on road-art, 20 Dec.** The run starts at z=6200. The extra 5.5 km adds about five minutes in the longstory bot compared with story at 700. Fuel burns more slowly on the approach. The optional station at z=3200 has a fuel can, tomorrow's weather and a phone. Answering changes Captain Rook's dialogue and the journal. Four hits drive him off and free his place in the five-picker wave. New voices are Kokoro drafts. Run the station bot at 3200 for the on-foot round trip or longstory at 6200 for the uninterrupted drive. See game/demo/approach.gd, last_stop.gd, station_model.gd and pickers.gd.
+**The Last Stop on road-art, 20 Dec.** The run starts at z=3975. Allow 1,500 m to the pumps and 725 m from the last freight car to the pink van. Fuel burns more slowly on the approach. The optional station at z=2475 has a fuel can, tomorrow's weather and a phone. Answering changes Captain Rook's dialogue and the journal. Four hits drive him off and free his place in the five-picker wave. Run the station bot at 2475 for the on-foot round trip or longstory at 3975 for the uninterrupted drive. See game/demo/approach.gd, last_stop.gd, station_model.gd and pickers.gd.
 
 **Headlights on road-art, 20 Dec.** The cab is the default. C or D-pad left toggles an exterior view while seated, with mouse/stick orbit and automatic recentring. Conversation framing and leaving the wheel return the player to first person. The manual mirror still works. Terrain and nearby obstacle samples raise the camera. Narrow gaps, cables and opaque scenery can still obstruct it. Verify these on a physical controller in a future pass.
 
@@ -189,7 +189,7 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 ## 5. Next steps, in order
 
 1. Listen to the voiced build and note the ID of any take to redo (1,341 free ElevenLabs credits left). Use the launch coordinates in .github/workflows/ci.yml for automated checks.
-2. Watch a first-time player approach the pump and pass the freight cars. Recheck the request to halve each stretch before changing route distances. Confirm they notice the pie and understand why Wren seeing her name matters.
+2. Watch a first-time player approach the pump and pass the freight cars. Both stretches have been halved. Check how the timing feels with the new signs and radio cues. Confirm they notice the pie and understand why Wren seeing her name matters.
 3. Check June’s live answer and the imitation over engine noise, then test each ending with the bunks open and closed.
 
 Verify the full route on physical controls, including gamepad, and listen for dialogue and engine balance. Local rendered tests used dummy audio.
@@ -203,6 +203,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Codex. Shortened Route Nine, moved the pump and yard as a unit and updated the station test. Wren hugs her knees inside the lower bunk. Biscuit’s coat uses brush marks and the same edge shading as the painted faces. Rook recalls the Pickers 192 m before the Seam. Frostwood reaches night 145 m past the line. The first Stilt crosses at 178 m, the pack waits 11 seconds from the approach and sustained darkness at close range is required for a hit. The private voiced export is in `out/Frostwood - elevenlabs.io/`. The published release is unchanged.
 
 20 Dec 2026, Codex. The tour stopped at z=5987 after the route extension. The parking prompt only appears at Wally’s van. Starting at z=700 restores the timed stop at z=487 with the original speed and HUD checks. The short story, early Wren, bypass and relay plans also use the original approach. Night and ending now begin in Frostwood. CI covers the new approach with ignition and station plans. The Linux export runs `--bot=longstory` from the default start. Its intermediate waypoint at z=3450 keeps each leg within the 210-second wait limit. The release tag remains at 9fac8c9.
 

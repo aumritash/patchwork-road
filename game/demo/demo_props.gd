@@ -112,7 +112,7 @@ static func wally_van(z: float) -> Node3D:
 
 static func wren() -> Node3D:
 	var actor := Actor.new("WREN","sit")
-	actor.position = Vector3(.556,2.02,3.59)
+	actor.position = Vector3(.982,2.035,3.59)
 	actor.rotation.y = PI*.5
 	actor.scale = Vector3.ONE*.864
 	return actor

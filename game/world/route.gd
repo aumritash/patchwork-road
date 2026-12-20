@@ -5,6 +5,9 @@ const ROAD_HALF_WIDTH := 5.8
 # Track just inside the right lane centre to leave space for debris.
 const DRIVING_OFFSET := ROAD_HALF_WIDTH * .41
 const SPUR_HALF_WIDTH := 4.15
+# The demo travels toward decreasing Z. Keep the station and yard 555 m apart.
+const LAST_STOP_Z := 2475.
+const FREIGHT_END_Z := LAST_STOP_Z - 1280.
 const START_Z := 600.0
 const END_Z := -1250.0
 

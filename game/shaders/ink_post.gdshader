@@ -81,6 +81,8 @@ float fbm(vec2 p) {
 }
 
 // Comic sky: gradient, inked cumulus, sun disc. Returns colour; `line` is ink coverage.
+uniform float dusk = 0.0;
+
 vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 	float h = clamp(dir.y, 0.0, 1.0);
 	vec3 top = mix(sky_top_a, sky_top_b, t);
@@ -96,11 +98,13 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 		float belly = smoothstep(th, th + 0.22, n) * cloud;
 		vec3 cloud_col = mix(vec3(0.74, 0.575, 0.423), vec3(0.7, 0.74, 0.82), t);
 		vec3 belly_col = mix(vec3(0.222, 0.222, 0.241), vec3(0.42, 0.47, 0.6), t);
+		cloud_col = mix(cloud_col, vec3(.11,.17,.29), t*dusk);
+		belly_col = mix(belly_col, vec3(.045,.065,.14), t*dusk);
 		col = mix(col, mix(cloud_col, belly_col, belly * 0.95), cloud);
 		line = (1.0 - smoothstep(0.0, 0.012, abs(n - th))) * fade * .07;
 	}
 	float s = dot(dir, normalize(sun_dir));
-	col += vec3(.42,.235,.074)*pow(max(s,0.0),18.0);
+	col += mix(vec3(.42,.235,.074),vec3(.036,.066,.12),t*dusk)*pow(max(s,0.0),18.0);
 	float disc = smoothstep(0.9975, 0.9978, s);
 	col = mix(col, mix(vec3(1.0, 0.97, 0.8), vec3(1.0), t), disc);
 	line = max(line, 1.0 - smoothstep(0.0, 0.00025, abs(s - 0.99765)));
@@ -108,7 +112,7 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 }
 
 uniform float lamps = 0.0;
-uniform float dusk = 0.0;
+
 
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
@@ -169,8 +173,8 @@ void fragment() {
 		smoothstep(3.0, 7.0, -hp.z) * (1.0 - smoothstep(24.0, 64.0, -hp.z));
 	beam *= lamps * float(!is_sky);
 	float unlit = smoothstep(0.0, 0.8, dusk) * (1.0 - beam);
-	b *= mix(vec3(1.0), vec3(0.36, 0.46, 0.66), unlit);
-	b += vec3(0.14, 0.09, 0.025) * beam * dusk;
+	b *= mix(vec3(1.0), vec3(0.28, 0.38, 0.59), unlit);
+	b += vec3(0.20, 0.14, 0.065) * beam * dusk;
 	vec3 res = mix(a, b, t);
 
 	// Atmospheric fade toward the horizon colour.

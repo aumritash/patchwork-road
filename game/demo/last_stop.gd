@@ -1,7 +1,7 @@
 ﻿extends Node3D
 const Route := preload("res://game/world/route.gd")
 const Cast := preload("res://assets/voices/cast.gd")
-const Z := 3200.
+const Z := Route.LAST_STOP_Z
 const PHONE := Vector3(3.24,1.53,-.91)
 const RADIO := Vector3(-2.9,1.47,-1.)
 const CAN := Vector3(-10.62,.66,11.38)
@@ -172,7 +172,7 @@ func _physics_process(dt: float) -> void:
 			seen.pie = true
 			say("dot_111")
 			return
-	for cue in [[4960.,"dot_93"],[2660.,"dot_107"],[820.,"dot_108"]]:
+	for cue in [[Z+1120.,"dot_93"],[Z-540.,"dot_107"],[820.,"dot_108"]]:
 		if z<cue[0] and z>cue[0]-80. and not seen.has(cue[1]):
 			seen[cue[1]] = true
 			say(cue[1])

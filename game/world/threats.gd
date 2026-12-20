@@ -436,16 +436,22 @@ static func _frost_wreck(st: SurfaceTool, z: float) -> void:
 const STILT_SPOTS := [
 	[-236.0, 1.0, 30.0, 1.15], [-318.0, -1.0, 21.0, 1.35], [-352.0, 1.0, 26.0, 1.2],
 	[-418.0, -1.0, 28.0, 1.25], [-505.0, 1.0, 24.0, 1.3], [-600.0, -1.0, 34.0, 1.4]]
+# Both the pine clearings and the live actors must use the same positions.
+const FIRST_CROSSING := 178.
+const DEMO_SPOTS := [[FIRST_CROSSING,-8.4],[265.,-23.],[313.,23.],[233.,Route.ROAD_HALF_WIDTH+.4]]
 const STILT_CLEARING := 7.0
 
 
 static func stilt_positions() -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for s in STILT_SPOTS:
+	for i in STILT_SPOTS.size():
+		var s: Array = STILT_SPOTS[i]
 		var z: float = s[0]-Seam.extra
-		var side: float = s[1]
-		var dist: float = s[2]
-		var p := Route.point(z) + Route.right(z) * side * dist
+		var offset: float = s[1]*s[2]
+		if Seam.extra>0. and i<DEMO_SPOTS.size():
+			z = Seam.boundary()-DEMO_SPOTS[i][0]
+			offset = DEMO_SPOTS[i][1]
+		var p := Route.point(z) + Route.right(z) * offset
 		p.y = _ground(p.x, p.z) - 0.2
 		out.append(p)
 	return out

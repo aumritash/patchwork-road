@@ -161,6 +161,10 @@ func run() -> void:
 	truck.place_on_road(-1105.)
 	truck.set_lights(false)
 	sentinel.wait = 0.
+	night.lesson_left = night.LESSON_TIME
+	night._step(sentinel,.15)
+	check(sentinel.t==1.,"The pack waits for the first crossing lesson")
+	night.lesson_left = 0.
 	night._step(sentinel,.02)
 	night._step(sentinel,.12)
 	var legs = sentinel.node.get_node("Skeleton")
@@ -174,6 +178,17 @@ func run() -> void:
 	truck.set_lights(false)
 	night._step(sentinel,.08)
 	check(sentinel.t>phase and not legs.shins[0].global_transform.is_equal_approx(pose),"Stilt resumes its stride in darkness")
+	# One brief outage must not be enough to land a blow.
+	var saved_position = truck.position
+	var hull_before = truck.hull
+	truck.position = sentinel.pos + Vector3.BACK*6.
+	night._step(sentinel,.42)
+	check(sentinel.windup>0. and truck.hull==hull_before,"A fuse flicker leaves time to react")
+	truck.set_lights(true)
+	night._step(sentinel,.02)
+	check(sentinel.windup==0. and truck.hull==hull_before,"Restoring light cancels the strike")
+	truck.position = saved_position
+	truck.set_lights(false)
 	# Verify that the actual shortwave interaction resolves voiced takes.
 	game.director.facts["relay_kit"] = "taken"
 	var seen := {}
@@ -242,7 +257,7 @@ func run() -> void:
 	check(not hud._stilt_panel.visible,"Stilt guide clears outside Frostwood")
 	for actor in [game.dot_node,game.director._wren,game.director._van.get_node("Wally")]:
 		check(actor.skeleton!=null and actor.skeleton.find_bone("Neck")>=0,"Neck rig on "+str(actor.name))
-	truck.place_on_road(-962.)
+	truck.place_on_road(game.night.stilts[0].home.z+51.)
 	truck.set_lights(false)
 	var stilt = game.night.stilts[0]
 	game.night._step(stilt,.32)
@@ -420,7 +435,9 @@ func run() -> void:
 	check(wake.written==old_marks+2,"Checkpoint jumps do not draw long tracks")
 	check(wake.tracks.instance_count==216,"Tire track memory is bounded")
 	var station = game.stop
-	truck.place_on_road(3200.)
+	check(game.START_Z-station.Z==1500.,"The pump is 1.5 km from ignition")
+	check(game.Route.FREIGHT_END_Z-d.WALLY_Z==725.,"The final freight car is 725 m from Wally")
+	truck.place_on_road(station.Z)
 	p.frozen = false
 	p.step_outside()
 	d.beat = "route"

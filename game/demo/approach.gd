@@ -19,7 +19,7 @@ static func build() -> Node3D:
 	var root := Node3D.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 409
-	for section in 19:
+	for section in 13:
 		var base := 720.+section*300.
 		var st := K.begin()
 		for i in 10:
@@ -30,7 +30,7 @@ static func build() -> Node3D:
 				var marker := site(z,side*7.45)
 				K.limb(st,marker,marker+Vector3.UP*.96,.081,.065,6,PALE)
 				K.limb(st,marker+Vector3.UP*.7,marker+Vector3.UP*.9,.086,.081,6,RUST)
-			if absf(z-3200.)<73.: continue
+			if absf(z-Route.LAST_STOP_Z)<73.: continue
 			var a := site(z,-9.9)
 			if i%2==0:
 				var t := a+Vector3.UP*8.
@@ -59,15 +59,15 @@ static func build() -> Node3D:
 					var radius := (.46-.045*band)*h
 					K.cylinder(st,Transform3D(Basis(Vector3.UP,section*.71),mesa),radius,radius*.81,h*.167,7,[Color("913d39"),Color("c46e43"),Color("904436"),Color("c98954"),Color("bd6342"),Color("963e33")][band],PALE)
 					mesa.y += h*.167
-		if base>4200.: _catchers(st,base)
-		elif base>3400.: _viaduct(st,base)
-		elif base<2850. and base>1900.: _train(st,base)
-		elif base<1900.: _wind(root,base)
+		if section in [9,10,11]: _catchers(st,base)
+		elif section in [7,8]: _viaduct(st,base)
+		elif section in [2,3,4]: _train(st,Route.FREIGHT_END_Z+(section-2)*300.)
+		elif section<2: _wind(root,base)
 		var strip := MeshInstance3D.new()
 		strip.mesh = K.finish(st)
 		strip.visibility_range_end = 1160.
 		root.add_child(strip)
-	for row in [[6090.,"SAL’S YARD","LAST STOP    3 km"],[5500.,"ROUTE  9","SOUTH   /   THE KETTLE"],[4840.,"FOG FIELDS","COLLECTION SUSPENDED"],[4040.,"DRY RIVER","ROAD OPEN"],[3630.,"LAST STOP","FUEL    /    400 m"],[3310.,"GAS   →","SLOW    /    100 m"],[2760.,"FREIGHT YARD","DO NOT COUNT THE CARS"],[1820.,"WIND FARM","POWER OFFLINE"],[1020.,"RELAY  6","KEEP RIGHT"]]:
+	for row in [[3870.,"SAL’S YARD","LAST STOP    1.4 km"],[3640.,"FOG FIELDS","COLLECTION SUSPENDED"],[3240.,"DRY RIVER","ROAD OPEN"],[2875.,"LAST STOP","FUEL    /    400 m"],[2580.,"GAS   →","SLOW    /    100 m"],[2140.,"FREIGHT YARD","DO NOT COUNT THE CARS"],[1160.,"WIND FARM","POWER OFFLINE"],[940.,"RELAY  6","KEEP RIGHT"]]:
 		_sign(root,row)
 	return root
 

@@ -23,11 +23,14 @@ const DAY_SKY_TOP := Color(0.38, 0.44, 0.58)
 const DAY_SKY_HOR := Color(0.78, 0.82, 0.89)
 const DAY_PAPER := Color(0.86, 0.89, 0.95)
 const NIGHT_SKY_TOP := Color("080d24")
-const NIGHT_SKY_HOR := Color("26305a")
-const NIGHT_PAPER := Color("303a5e")
+const NIGHT_SKY_HOR := Color("192747")
+const NIGHT_PAPER := Color("243151")
 ## Night falls over this stretch of road past the Seam (metres).
-const DUSK_FROM := 40.0
-const DUSK_TO := 300.0
+const DUSK_FROM := 0.0
+const DUSK_TO := 145.0
+const CROSSING := Threats.FIRST_CROSSING
+const LESSON_TIME := 11.0
+var lesson_left := LESSON_TIME
 const STRIDE := 5.0
 const STRIDE_TIME := 0.9
 const REACH := 9.0
@@ -52,14 +55,6 @@ var _roof_light: OmniLight3D
 func _ready() -> void:
 	_prepare_tracks()
 	var spots := Threats.stilt_positions()
-	# A lone crossing before the pack wakes. The light cone catches it
-	# part way across the road and the faulty fuse releases its stride.
-	spots[0] = Route.point(Seam.boundary()-123.) - Route.right(Seam.boundary()-123.)*8.4
-	spots[0].y = Ground.height(spots[0].x,spots[0].z)-.2
-	# A sentinel on the verge, silhouetted against the snow in the driver's sightline.
-	var verge := Route.point(Seam.boundary()-233.) + Route.right(-403.0) * (Route.ROAD_HALF_WIDTH + .4)
-	verge.y = Ground.height(verge.x,verge.z)-0.2
-	spots[3] = verge
 	for i in spots.size():
 		var p := spots[i]
 		var size: float = Threats.STILT_SPOTS[i][3]
@@ -91,6 +86,10 @@ func _physics_process(delta: float) -> void:
 	post.set_shader_parameter("lamps", 1.0 if marge.lights_on and not marge.brownout else 0.0)
 	_light()
 	_roof_light.visible = marge.lights_on and not marge.brownout and night > 0.2
+	if past < 0.:
+		lesson_left = LESSON_TIME
+	elif past >= CROSSING-105.:
+		lesson_left = maxf(0.,lesson_left-delta)
 	frozen_count = 0
 	for s in stilts:
 		_step(s, delta)
@@ -101,7 +100,7 @@ func _physics_process(delta: float) -> void:
 func _light() -> void:
 	sun.light_energy = lerpf(1.1, 0.1, night)
 	sun.light_color = Color("ffcf95").lerp(Color("9fb0ff"), night)
-	env.ambient_light_energy = lerpf(0.89, 0.38, night)
+	env.ambient_light_energy = lerpf(0.89, 0.29, night)
 	env.ambient_light_color = Color("a2acae").lerp(Color("4b5a92"), night)
 	post.set_shader_parameter("sky_top_b", DAY_SKY_TOP.lerp(NIGHT_SKY_TOP, night))
 	post.set_shader_parameter("sky_hor_b", DAY_SKY_HOR.lerp(NIGHT_SKY_HOR, night))
@@ -121,6 +120,10 @@ func _step(s: Dictionary, delta: float) -> void:
 		var wide := marge.powered_floods()
 		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(44. if wide else 32.)) and dist < (92. if wide else LIT_CONE))
 	s["lit"] = lit
+	# Freeze cancels the wind-up. A short fuse flicker can release a foot
+	# but cannot land a blow before the driver has time to react.
+	var close_enough: bool = lesson_left<=0. and dist<REACH and not lit and night>.45 and s.cool<=0.
+	s["windup"] = float(s.get("windup",0.))+delta if close_enough else 0.
 	# Establish the spawn pose even if the first frame is already lit.
 	if lit and s.has("posed"):
 		return
@@ -129,7 +132,7 @@ func _step(s: Dictionary, delta: float) -> void:
 	if crossing and not lit and s.t>=1.:
 		s["steps"] = int(s.get("steps",0))+1
 		s["from"] = pos
-		s["to"] = pos+Route.right(Seam.boundary()-123.)*4.35
+		s["to"] = pos+Route.right(Seam.boundary()-CROSSING)*4.35
 		s["t"] = 0.
 	var t: float = s["t"]
 	var before := t
@@ -140,7 +143,7 @@ func _step(s: Dictionary, delta: float) -> void:
 			s["t"] = t
 			pos = Vector3(s["from"]).lerp(Vector3(s["to"]), smoothstep(0.0, 1.0, t))
 			pos.y = Ground.height(pos.x, pos.z) - 0.2 + sin(t * PI) * .24
-	elif night > 0.45 and dist < 80.0 and not lit and (node.name != "Stilt3" or dist < 31.0):
+	elif lesson_left<=0. and night > 0.45 and dist < 80.0 and not lit and (node.name != "Stilt3" or dist < 31.0):
 		s["wait"] = float(s["wait"]) - delta
 		if float(s["wait"]) <= 0.0:
 			s["wait"] = STRIDE_TIME * 0.45
@@ -156,7 +159,7 @@ func _step(s: Dictionary, delta: float) -> void:
 				s["t"] = 0.0
 				stilt_moving.emit(dist)
 	s["pos"] = pos
-	if dist < REACH and not lit and float(s["cool"]) <= 0.0 and night > 0.45:
+	if s.windup>=1.15:
 		s["cool"] = 7.0
 		marge.damage(12.0)
 		struck.emit(12.0)

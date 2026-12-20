@@ -38,8 +38,8 @@ static func height(x: float, z: float) -> float:
 		var shoulder := smoothstep(5.,12.,absf(x-Route.spur_x(z)))
 		var pad := smoothstep(3.9,10.,Vector2(x-Route.spur_x(610.)-7.8,z-610.).length())
 		corridor *= minf(shoulder,pad)
-	if Seam.extra>0. and absf(z-3200.)<41.:
-		corridor *= smoothstep(23.,41.,absf(z-3200.))
+	if Seam.extra>0. and absf(z-Route.LAST_STOP_Z)<41.:
+		corridor *= smoothstep(23.,41.,absf(z-Route.LAST_STOP_Z))
 	var spread := 1.0 + dx / 110.0
 	var ridge := 1.0 - absf(_dune.get_noise_2d(x * 0.55, z * 1.3))
 	var dune := ridge * ridge * 8.0

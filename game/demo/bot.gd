@@ -247,7 +247,7 @@ func _ready() -> void:
 			if step[1]=="expect": step[3] = "asked" if plan=="ending_asked" else "stay"
 	if plan=="longstory":
 		_steps = PLANS.story.duplicate(true)
-		_steps.insert(3,[6.05,"waitz",3450.])
+		_steps.insert(3,[6.05,"waitz",Route.LAST_STOP_Z+250.])
 	if plan == "silhouettes":
 		_steps = PLANS.chase.duplicate(true)
 		_steps = _steps.filter(func(s): return s[1] != "expect_min" and (s[1] != "press" or s[2] == "throttle"))

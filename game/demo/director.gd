@@ -28,6 +28,7 @@ const WALLY_Z := 470.0
 const ECHO2_Z := 402.0
 const CHASE_Z := 20.0
 const CHASE_CRUISE := 12.0
+const RECALL_DISTANCE := 192.
 const STOWAWAY_Z := -443.0-Seam.EXTRA_ROAD
 const SIGN_Z := -660.0-Seam.EXTRA_ROAD
 const END_Z := -672.0-Seam.EXTRA_ROAD
@@ -112,7 +113,7 @@ func setup(w: Node3D, van: Node3D) -> void:
 		facts.rook = "fled"
 		world.run.scrap += 1
 		world.run.recovered += 1
-		if beat=="chase" and marge.position.z>Seam.boundary()+90.: world.stop.say("rook_109"))
+		if beat=="chase" and marge.position.z>Seam.boundary()+RECALL_DISTANCE: world.stop.say("rook_109"))
 	pickers.alert.connect(func(text: String): hud.hint(text,2.4))
 	pickers.rammed.connect(_on_rammed)
 	pickers.wrecked.connect(_on_wrecked)
@@ -200,7 +201,7 @@ func turn_key() -> void:
 func _begin_road() -> void:
 	if not cold_start: _echo(SB1)
 	if not cold_start: hud.say("DOT", "June left that tape under your seat. She made me promise to leave it there.")
-	hud.objective("Follow Route Nine to the Last Stop" if marge.position.z>3200. else "Drive Route Nine to the Ribs")
+	hud.objective("Follow Route Nine to the Last Stop" if marge.position.z>Route.LAST_STOP_Z else "Drive Route Nine to the Ribs")
 	beat = "route"
 	player.interactables.append(BUNK)
 
@@ -243,7 +244,7 @@ func _physics_process(delta: float) -> void:
 	_lights_were_on = marge.lights_on
 	if fault:
 		surge = fposmod(surge - delta, 2.6)
-		marge.brownout = surge < 0.42
+		marge.brownout = night.lesson_left<=0. and surge < 0.42
 		for lamp in marge.headlights:
 			lamp.visible = marge.lights_on and not marge.brownout
 	_bark_cool -= delta
@@ -336,10 +337,13 @@ func _start_chase() -> void:
 func _chase(delta: float) -> void:
 	var z := marge.position.z
 	var remaining := z-Seam.boundary()
-	if remaining<114. and not _flags.has("rook_warning"):
+	if remaining<RECALL_DISTANCE and not _flags.has("rook_warning"):
 		_flags.rook_warning = true
+		# Let his order carry over the engines before the pink line cuts the radio.
+		pickers.radio_cool = 12.
+		pickers._ram_timer = 12.
 		hud.say("ROOK", "That's enough! Everybody back! I'm not losing anyone else to that line.")
-	elif not hud.talking() and remaining>150.:
+	elif not hud.talking() and remaining>RECALL_DISTANCE+44.:
 		if not _flags.has("rook_intro"):
 			_flags.rook_intro = true
 			world.stop.say("rook_101")
@@ -384,6 +388,10 @@ func _chase(delta: float) -> void:
 		beat = "crossing"
 		_crossing()
 		return
+	if _flags.has("rook_warning"):
+		# No new attacks if the player slows down to watch the retreat.
+		pickers._ram_timer = maxf(pickers._ram_timer,1.)
+		return
 	if pickers.reinforce(delta) and not _flags.has("reinforcements"):
 		_flags["reinforcements"] = true
 		_bark("More of them! Off the dunes on the right!", true)
@@ -425,7 +433,7 @@ func _first_stilt() -> void:
 	var distance := marge.position.distance_to(first.pos)
 	if marge.position.z < first.pos.z-7. and stilt_stage != "noticed":
 		hud.cancel_dark_warning()
-		if marge.position.z > Seam.boundary()-166. and not hud.talking():
+		if marge.position.z > Seam.boundary()-222. and not hud.talking():
 			hud.say("DOT", "Those tall creatures are Stilts. Our headlights freeze them. In the dark, they move again.")
 		stilt_stage = "done"
 		quiet_left = maxf(quiet_left,2.)
@@ -434,7 +442,7 @@ func _first_stilt() -> void:
 		if distance > 103.: return
 		world.sound.growl()
 		stilt_stage = "listen"
-		stilt_delay = .72
+		stilt_delay = 1.35
 		return
 	if stilt_delay > 0.: return
 	if stilt_stage == "listen":
@@ -469,17 +477,17 @@ func _first_stilt() -> void:
 func _frostwood() -> void:
 	var z := marge.position.z
 	_first_stilt()
-	if stilt_stage == "done" and not _flags.has("last_tape") and quiet_left<=0. and not hud.talking() and not _flags.has("talking") and z > (Seam.boundary()-169.):
+	if stilt_stage == "done" and not _flags.has("last_tape") and quiet_left<=0. and not hud.talking() and not _flags.has("talking") and z > (Seam.boundary()-225.):
 		_flags["last_tape"] = true
 		_echo(SB3)
 		hud.say("DOT", "...She knew I'd be on this road.")
-	if z <= (Seam.boundary()-169.) and not _flags.has("last_tape"):
+	if z <= (Seam.boundary()-225.) and not _flags.has("last_tape"):
 		# Fast drivers can listen at the radio after the immediate danger.
 		_flags["last_tape"] = true
 		for line in SB3:
 			hud.tapes.append(line)
 			hud.archive.append("JUNE  /  " + line)
-	if z < (Seam.boundary()-169.) and not _flags.has("false_echo") and _flags.has("echo2"):
+	if z < (Seam.boundary()-225.) and not _flags.has("false_echo") and _flags.has("echo2"):
 		_flags["false_echo"] = true
 		hud.drop_queued_tape()
 		hud.say("TRANSMISSION", "Kid? It's cold out here. Can you stop a minute?", 3.1)
@@ -659,18 +667,18 @@ func _wren_talk() -> void:
 	player.frozen = true
 	hud.objective("")
 	hud.hint("Listen at the curtain",2.5)
-	await player.frame_speaker(marge.body,Vector3(-.39,2.76,3.11),Vector3(.48,2.47,3.59))
+	await player.frame_speaker(marge.body,Vector3(-.23,2.72,3.32),Vector3(.89,2.523,3.59))
 	if hud.talking(): await hud.lines_done
 	hud.hint("",0.0)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color("ffcb88")
 	lamp.light_energy = 1.1
 	lamp.omni_range = 1.65
-	lamp.position = Vector3(-.22,2.85,3.4)
+	lamp.position = Vector3(.28,2.79,3.19)
 	marge.body.add_child(lamp)
 	_wren.visible = true
 	world.sound.cue("bunk")
-	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(curtain,"scale:z",.12,.78).finished
+	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(curtain,"scale:z",.12,1.08).finished
 	hud.say("WREN", "I'll get out. Just... past the woods. Please.")
 	hud.say("DOT", "How long have you been back there?")
 	hud.say("WREN", "Since the Car Deck. I tried to ask for a ride. You were already pulling away.")

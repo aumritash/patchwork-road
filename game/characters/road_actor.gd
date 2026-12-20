@@ -95,6 +95,10 @@ func _init(who: String, stance: String) -> void:
 		var h := hip+Vector3(.122*side,0,0)
 		var k := h+Vector3(side*.022,.01,-.4) if seated else h+Vector3(.04*side,-.41,-.05)
 		var foot := k+Vector3(.01*side,-.35,-.14 if seated else .05*side)
+		if pose=="sit" and kid:
+			# Keep the boots inside the curtain. Draw the knees up and lean them together.
+			k = h+Vector3(-.095+side*.006,.334,-.232)
+			foot = k+Vector3(.173,-.306,-.098)
 		fabric(st,h,k,[[0,.122,0,.1],[.25,.127,.02,0],[.68,.103,.03,0],[.79,.109,.035,.03],[.85,.096,.04,.22],[1,.096,0,.06]],pants,side)
 		var thigh := segment("Hip%d"%side,-1,h,st,h)
 		st = Kit.begin()
@@ -174,7 +178,10 @@ func _init(who: String, stance: String) -> void:
 		var wrist := Vector3(.046*side,-.535,-.117)
 		if seated:
 			elbow = Vector3(.071*side,-.25,-.115)
-			wrist = Vector3(-.051*side,-.24 if pose=="sit" else .009,-.35)
+			wrist = Vector3(-.051*side,.009,-.35)
+			if pose=="sit" and kid:
+				elbow = Vector3(.075*side-.035,-.21,-.222)
+				wrist = Vector3(-.106*side-.062,-.135,-.405)
 		oval_arm(arm,elbow,wrist,coat,trim,skin)
 	if who == "DOT":
 		cup = Node3D.new()
@@ -374,5 +381,5 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 		spine.rotation.z = .028+.019*sin(clock*1.37)
 		head.rotation.x += .006*ease
 	if pose=="sit":
-		arms[0].rotation.x = (.38 if nervous else .04)+speech_weight*.14*sin(clock*4)
-		arms[1].rotation.x = .06+speech_weight*.17
+		arms[0].rotation.x = (.04 if nervous else .01)+speech_weight*.038*sin(clock*4)
+		arms[1].rotation.x = .025+speech_weight*.045
