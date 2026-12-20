@@ -9,7 +9,7 @@ const lines=new Map(Array.from(fs.readFileSync(root+'cast.gd','utf8').matchAll(/
 // Approximate phone timing by distributing vowels over the voiced parts of a take.
 // Breath and silence still close the jaw using the recording itself.
 async function articulate(id,frames){
- const text=lines.get(id)
+ const text=lines.get(id)?.replace(/^WREN[|]/,'')
  if(!text) throw Error('missing script '+id)
  const ipa=(await phonemize(text)).join('')
  const phones=[...ipa].filter(c=>/\p{L}/u.test(c)&&c!=='ː')

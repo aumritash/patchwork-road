@@ -77,9 +77,11 @@ func locate(game, who: String) -> void:
 
 # Local audition files stay out of the export and require an explicit preview launch.
 func audition(take: String) -> AudioStream:
-	if reference_only or not take.begins_with("dot_") or not OS.get_cmdline_user_args().has("--dot-audition"):
+	var args := OS.get_cmdline_user_args()
+	var pitch := args.has("--pitch-voices")
+	if reference_only or (not pitch and not (take.begins_with("dot_") and args.has("--dot-audition"))):
 		return null
-	var folder := OS.get_executable_path().get_base_dir().path_join("Dot audition")
+	var folder := OS.get_executable_path().get_base_dir().path_join("Pitch voices" if pitch else "Dot audition")
 	for ext in ["mp3","wav"]:
 		var file := folder.path_join(take+"."+ext)
 		if not FileAccess.file_exists(file): continue

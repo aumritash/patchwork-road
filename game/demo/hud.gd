@@ -439,7 +439,7 @@ func _next_line() -> void:
 	speaking.emit(who)
 	_line_text.text = l["text"]
 	_line_left = l["time"]
-	var take: String = Cast.TAKES.get(_line_text.text,"")
+	var take: String = Cast.TAKES.get(who+"|"+_line_text.text,Cast.TAKES.get(_line_text.text,""))
 	_identify(who,_line_text.text,take)
 	pause_after = _gap(who,_line_text.text,take)
 	speech.locate(get_parent(),who)

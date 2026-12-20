@@ -9,10 +9,17 @@ const cast={ROOK:'am_onyx',WEATHER:'bf_emma',CALLER:'af_heart',BULL:'am_fenrir',
 const only = new Set(process.argv.slice(4))
 const lines = new Map()
 const add = (who,text)=>lines.set(text,who)
-for(const file of ['director','demo','last_stop']){
+for(const file of ['director','demo','last_stop','crew_life','galley']){
  const src=fs.readFileSync('game/demo/'+file+'.gd','utf8')
  for(const [,text] of src.matchAll(/hud[.]live[(]"([^"]+)"/g))add('JUNE',text)
  for(const [,who,text] of src.matchAll(/hud[.](?:say|reaction)[(]"([A-Z]+)", "([^"]+)"/g))add(who,text)
+ for(const [,who,text] of src.matchAll(/hud[.]caption[(]"(DOT|WREN)",\s*"([^"]+)"/g))add(who,text)
+ if(file==='crew_life'){
+  for(const [,text] of src.split('const CHAT := [')[1].split('func _target')[0].matchAll(/"([^"]+)"/g))add('DOT',text)
+  const meal=src.match(/else "DOT","([^"]+)"/)[1]
+  add('DOT',meal)
+  add('WREN','WREN|'+meal)
+ }
  for(const [,text] of src.matchAll(/hud[.]warn[(]"([^"]+)"/g))add('DOT',text)
  for(const [,block] of src.matchAll(/const SB[123] := \[([^\]]+)\]/g))
   for(const [,text] of block.matchAll(/"([^"]+)"/g))add('JUNE',text)
@@ -47,13 +54,13 @@ for(const [text,who] of lines){
  const urgent=/Pickers|ramming|Lights!|Get them|Both sides|Hold on|Floor it|More of|Nice shot|Got one|Scrap!/.test(text)
  const soft=/Rosa|I'm gone|Neither am I|knew I'd|year[.]|cold out|Fortieth|wife|Stay|Thanks|What's|turn around/.test(text)
  const speed=urgent?1.14:soft?.88:({JUNE:.95,DOT:1.035,WREN:1.07,WALLY:.94,TRANSMISSION:.92})[who]
- const spoken=text.replace("Who's Wren?","Who is Ren?").replace("Don't turn around.","Don't ... turn around.").replace("I'm gone, and","I'm gone. And").replace('Rosa.', '... Rosa.').replace('Sporefall','Spore Fall').replace('Pruitt','Prewitt').replace('...Okay,','Okay...').replace('...She','She').replace('kettle. You', 'kettle... You')
+ const spoken=text.replace(/^WREN[|]/,'').replace("Who's Wren?","Who is Ren?").replace("Don't turn around.","Don't ... turn around.").replace("I'm gone, and","I'm gone. And").replace('Rosa.', '... Rosa.').replace('Sporefall','Spore Fall').replace('Pruitt','Prewitt').replace('...Okay,','Okay...').replace('...She','She').replace('kettle. You', 'kettle... You')
 
  // Give hesitations real room and let the last consonant decay.
  const reflective=/my name|three years ago|met June|radio room|a drawing/.test(text)||id==="dot_92"||/Forty years|My wife|kept the van|I'm gone|Neither am I|You mean it|past the woods|wasn't turning|don't open|First town|on this road/.test(text)
  const alarm=/coming after|Brace yourself|Pickers!|Floor it|ramming|Hold on/.test(text)
- const pace=({ROOK:.91,WEATHER:.94,CALLER:.85,BULL:.96,SNARE:1.06,KITE:1.14})[who]??({dot_95:.92,dot_92:.79,dot_12:.97,dot_45:1.10,dot_64:1.08,dot_76:.87,dot_77:1.13,dot_78:.91,dot_79:.88,dot_80:1.12,wren_81:.9,dot_82:1.09,dot_83:.92})[id]??(reflective?.84:alarm?1.12:who==='WREN'?.96:speed)
- const phrases=['dot_12','rook_101','dot_115','june_112'].includes(id)?spoken.split(/(?<=[.]) +/):spoken.split(/\s*\.{3}\s*/).filter(Boolean)
+ const pace=({ROOK:.91,WEATHER:.94,CALLER:.85,BULL:.96,SNARE:1.06,KITE:1.14})[who]??({dot_127:.91,dot_131:.98,dot_95:.92,dot_92:.79,dot_12:.97,dot_45:1.10,dot_64:1.08,dot_76:.87,dot_77:1.13,dot_78:.91,dot_79:.88,dot_80:1.12,wren_81:.9,dot_82:1.09,dot_83:.92})[id]??(reflective?.84:alarm?1.12:who==='WREN'?.96:speed)
+ const phrases=['dot_12','rook_101','dot_115','june_112','dot_127'].includes(id)?spoken.split(/(?<=[.]) +/):spoken.split(/\s*\.{3}\s*/).filter(Boolean)
  const clips=[]
  for(const part of phrases)clips.push(await model.generate(part,{voice,speed:pace}))
  const clip=clips[0]

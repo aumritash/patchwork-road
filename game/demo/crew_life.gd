@@ -21,7 +21,7 @@ var scan_wait := 0.
 const Kit := preload("res://game/world/mesh_kit.gd")
 const CHAT := [
 	["I used to sleep through the engine. Then June fixed the rattle. Didn't sleep for a week.", "You hear that little tick? I put it back."],
-	["Biscuit saved my life once. Bit through a live wire.", "Mind you, he was the one who started the fire."],
+	["That dog saved my life once. Bit through a live wire.", "Mind you, he was the one who started the fire."],
 	["If we ever find a lake, I'm taking a whole day off.", "You can wash the truck. I'll be in the water."],
 ]
 
@@ -169,7 +169,7 @@ func _interact(id: String) -> void:
 				return
 			meal.hide()
 			facts["meal"] = "shared"
-			hud.caption("WREN" if hud.wren_known else "DOT","Here. Half for you. And save the crust for Biscuit.")
+			hud.caption("WREN" if hud.wren_known else "DOT","Here. You get half. And save the crust for Biscuit.")
 		"chat":
 			if last_ping > 0.: return
 			last_ping = 6.

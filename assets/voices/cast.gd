@@ -120,5 +120,19 @@ const TAKES := {
 	"Wren... she drew you a radio room.": "dot_116",
 	"I'm Wren.": "wren_117",
 	"I've never met June.": "wren_118",
-	"How did she know my name?": "wren_119"
+	"How did she know my name?": "wren_119",
+	"Yellow coat. Headset. You're the girl the patrol is looking for.": "dot_120",
+	"I heard them calling out names. Then I heard mine. I hid when I saw their lights.": "wren_121",
+	"The patrol was checking every cab. I thought if I stayed quiet they'd miss me.": "wren_122",
+	"That patrol notice said bring her in alive. They didn't say what happens after.": "dot_123",
+	"Save the questions. I need you on that gun.": "dot_124",
+	"I used to sleep through the engine. Then June fixed the rattle. Didn't sleep for a week.": "dot_125",
+	"You hear that little tick? I put it back.": "dot_126",
+	"That dog saved my life once. Bit through a live wire.": "dot_127",
+	"Mind you, he was the one who started the fire.": "dot_128",
+	"If we ever find a lake, I'm taking a whole day off.": "dot_129",
+	"You can wash the truck. I'll be in the water.": "dot_130",
+	"Here. You get half. And save the crust for Biscuit.": "dot_131",
+	"WREN|Here. You get half. And save the crust for Biscuit.": "wren_132",
+	"That smells like June's coffee. Leave mine on the stove.": "dot_133"
 }
