@@ -811,10 +811,25 @@ func _drawing() -> void:
 		hud.say("WREN", "I'm Wren.")
 		await hud.lines_done
 		hud.wren_known = true
+	# Only now have both routes established her name and shown the dated plan.
 	await get_tree().create_timer(.55,false).timeout
+	hud.ask(["Wren... June drew this three years ago.\n     How did she know you?", "Did you ask June for a radio room?"])
+	var question: int = await hud.chosen
+	facts["june_question"] = "garage" if question == 0 else "room"
+	guest.guarded = true
 	hud.say("WREN", "I've never met June.")
 	await hud.lines_done
-	await get_tree().create_timer(.7,false).timeout
+	await get_tree().create_timer(.85,false).timeout
+	# She retreats into a familiar lie, then decides to trust the Kid.
+	guest.guarded = false
+	if question == 0:
+		hud.say("WREN", "Sorry. I lied. She used to leave the garage door open for me.")
+	else:
+		hud.say("WREN", "Okay, I met her. All I asked for was a turn on the radio.")
+	await hud.lines_done
+	hud.say("WREN", "But I only met her four months ago. You said three years?")
+	await hud.lines_done
+	await get_tree().create_timer(.6,false).timeout
 	hud.say("WREN", "How did she know my name?")
 	await hud.lines_done
 	await get_tree().create_timer(1.1,false).timeout
@@ -857,6 +872,7 @@ func _ending() -> void:
 	if facts.has("dispatch") and facts["wren"]=="stay": road.append("You gave Wren shelter despite the patrol order.")
 	if facts.has("beacon"): road.append("Rescue Six picked up the survey beacon.")
 	road.append("Salvaged %d scrap. Fitted %d upgrades." % [world.run.recovered,world.run.upgrades.size()])
+	road.append("June heard your horn." if facts.answered else "You stayed quiet when June called.")
 	var journal := preload("res://game/demo/road_journal.gd").new()
 	hud.add_child(journal)
 	journal.setup(world,road)

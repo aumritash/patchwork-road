@@ -20,7 +20,7 @@ The FreePD underscore follows the desert, pursuit and woods. Music recedes at th
 
 From the repository root, run `node tools/pitch.mjs` with Node 26. Open `out/Cast/Listen.html` for the searchable cast and 56-second reel. The same command builds the [recording sheet](Recording.tsv), role directions and reel WAV in the ignored output directory. The checked-in sheet is a snapshot. Refresh it from `out/Cast/Recording.tsv` when the script changes. Its durations describe the bundled takes. The scanner matches literal lines and IDs, so review dynamically composed dialogue by hand.
 
-The script has 5,498 characters across 124 takes including alternate choices. The Echo shares June’s identity. Dot has 62 takes. The shared meal uses a speaker prefix in the lookup key only. Keep that prefix out of the spoken text.
+The script has 5,673 characters across 127 takes including alternate choices. The Echo shares June’s identity. Dot has 62 takes. The shared meal uses a speaker prefix in the lookup key only. Keep that prefix out of the spoken text.
 
 ### Private auditions
 

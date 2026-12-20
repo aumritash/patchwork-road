@@ -424,7 +424,16 @@ func _done(s: Array) -> bool:
 				Input.parse_input_event(response.duplicate())
 				response.pressed = false
 				Input.parse_input_event(response.duplicate())
+			var ask_about_room := plan in ["bypass","ending"]
+			if demo.director.plan_revealed and hud.asking():
+				if not hud.wren_known:
+					printerr("bot: FAIL question before Wren introduced herself")
+					_failures += 1
+				hud.call("_pick", 1 if ask_about_room else 0)
 			if not demo.director._flags.has("ended"): return false
+			if demo.director.facts.get("june_question","") != ("room" if ask_about_room else "garage"):
+				printerr("bot: FAIL missing June question or wrong answer")
+				_failures += 1
 			if demo.director._wren.visible==demo.director._wren_radio.visible or not hud.wren_known:
 				printerr("bot: FAIL expected one visible Wren at the end")
 				_failures += 1

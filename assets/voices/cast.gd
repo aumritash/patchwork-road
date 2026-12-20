@@ -134,5 +134,8 @@ const TAKES := {
 	"You can wash the truck. I'll be in the water.": "dot_130",
 	"Here. You get half. And save the crust for Biscuit.": "dot_131",
 	"WREN|Here. You get half. And save the crust for Biscuit.": "wren_132",
-	"That smells like June's coffee. Leave mine on the stove.": "dot_133"
+	"That smells like June's coffee. Leave mine on the stove.": "dot_133",
+	"Sorry. I lied. She used to leave the garage door open for me.": "wren_134",
+	"Okay, I met her. All I asked for was a turn on the radio.": "wren_135",
+	"But I only met her four months ago. You said three years?": "wren_136"
 }
