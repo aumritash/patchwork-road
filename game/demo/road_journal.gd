@@ -67,4 +67,5 @@ func _draw() -> void:
 	label_at(1000,732,"“FOR WREN”",42,Paper,Title)
 	label_at(1004,786,"June heard us. She knew Wren’s name." if game.director.facts.get("answered",false) else "We stayed quiet. June knew Wren’s name.",24,Color("a6dccc"))
 	label_at(984,899,"[A]  Drive again         [B]  Quit" if game.hud.pad else "[R]  Drive again         [Q]  Quit",29,Rust)
-	label_at(984,945,"PATCHWORK ROAD     /     END OF DEMO",19,Ink)
+	var credit: String = game.hud.speech.credit()
+	label_at(984,945,"PATCHWORK ROAD     /     END OF DEMO" if credit.is_empty() else "PATCHWORK ROAD  /  END OF DEMO  /  "+credit,19,Ink)

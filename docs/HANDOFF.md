@@ -42,9 +42,11 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 **Dialogue coverage.** There are 124 active takes across 14 roles. The 133 WAVs include nine older takes. The 14 latest performances cover optional cab conversations, coffee, food and patrol dialogue. Dot and Wren have separate readings of the shared meal line. The original Kokoro mix remains the default. [Audio workflow](AUDIO.md#current-cast-review) covers the script, comparison mode and private ElevenLabs experiment.
 
-**Verification.** Godot 4.8 passed 148 local checks. The Windows export passed the wally, crew, ending_stay, station and ignition bots. A local override test checked replacement, missing-file fallback and original-only mode. These tests do not evaluate acting or real-time lip sync. No authenticated ElevenLabs generation has been verified.
+**Verification.** Godot 4.8 passed 148 local checks. The Windows export passed the wally, crew, ending_stay, station and ignition bots. A local override test checked replacement, missing-file fallback and original-only mode. These tests do not evaluate acting or real-time lip sync. ElevenLabs takes are covered under “ElevenLabs voices” below.
 
-**Biscuit and radio on road-art.** Biscuit follows the player at Wally's van and returns on boarding. Cabin petting still targets the Snout pivot. The dialogue bus uses separate bands for live June and the tapes. Use --dot-audition with files named dot_01, dot_07 and dot_77 (MP3 or WAV) in a Dot audition folder beside the executable to compare with the originals before ignition. These local files are outside the shipped game assets. No ElevenLabs voice has been included.
+**ElevenLabs voices.** All 124 takes are recorded on the free plan (8,659 of 10,000 credits). The owner chose Sadie for Dot. The clips are in `out/Kettle Run - elevenlabs.io/Pitch voices/`; the playable build is in `out/KettleRun-ElevenLabs/`. Both stay out of git. On 20 Dec 2026 the owner chose to publish the voiced build as the GitHub release `kettle-run-demo`. It is noncommercial only: the free plan has no commercial licence, so these recordings cannot be used in the Steam game or its marketing, and anything that shares them needs elevenlabs.io in its title. With `--pitch-voices` the title card, pause menu and end page show “Voices: elevenlabs.io”, which the free plan requires; without it nothing changes and the Kokoro mix plays. Working files are in `out/Eleven/`: `plan.json` (text for each take), `cast.json`, `ledger.tsv` (credits), `choices.json` and `directions.json` (hand-picked takes and changed directions), `collect.mjs` (files downloads), `decode.gd`, `measure.mjs` and `peaks.mjs` (measurements), `build.mjs` (picks, levels and names takes, writes `manifest.csv`), `playlog.gd` (logs each line as the game plays it), `mixcheck.mjs` (checks voices against the recorded game mix) and `showcase.mjs`. Nobody has reviewed the acting by ear. In the chase the raiders, Rook above all, are hard to make out under the engines and music; the Kokoro voices had the same problem.
+
+**Biscuit and radio on road-art.** Biscuit follows the player at Wally's van and returns on boarding. Cabin petting still targets the Snout pivot. The dialogue bus uses separate bands for live June and the tapes. Use --dot-audition with files named dot_01, dot_07 and dot_77 (MP3 or WAV) in a Dot audition folder beside the executable to compare with the originals before ignition. These local files are outside the shipped game assets. No ElevenLabs voice is part of the repository or the exported game files.
 
 **June’s drawing on road-art, 20 Dec.** The horn or silence now leads to a three-storey plan and a close-up of Wren where she actually is. If the curtain stayed closed she introduces herself. The old duplicate truck is off the story path. The Wally and Wren face sheets and the plan are original generated art. Their landmarks and forms are in painted_face.gd and headwear.gd. Takes 112–119 are Kokoro drafts. To check the scene, start at -1260 and turn on the lights. Try leaving the curtain shut as well as each bunk choice.
 
@@ -186,7 +188,7 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
-1. Compare Dot’s three auditions in the cab. Check whether the quiet line, dry joke and urgent warning sound like the same person. Review the remaining voices only after settling Dot.
+1. Listen to the voiced build and note the ID of any take to redo (1,341 free ElevenLabs credits left). Fix the three bot plans in the first log entry so CI passes again.
 2. Watch a first-time player approach the pump and pass the freight cars. Recheck the request to halve each stretch before changing route distances. Confirm they notice the pie and understand why Wren seeing her name matters.
 3. Check June’s live answer and the imitation over engine noise, then test each ending with the bunks open and closed.
 
@@ -201,6 +203,10 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Claude. Recorded Dot with Sadie and retook five of her lines. `--start=540 --bot=story` played from Wally to the end page in real time with all 66 lines on ElevenLabs clips and no failures. Station, wally, chase, night, ending_stay and crew also pass. Three plans exactly as `ci.yml` runs them fail here with either voice set: `--bot=story` and `--bot=early_wren` run out of their 210 s wait since Route Nine was extended, and `--start=-330 --bot=night` now starts in the chase. `--start=540` (story) and `--start=-1050` (night) work; early_wren has no working start yet.
+
+20 Dec 2026, Claude. Recorded the cast except Dot with ElevenLabs Eleven v4 on the free plan, about 5,330 of 10,000 credits. Added `voice.gd credit()` and the elevenlabs.io credit in `director.gd`, `logbook.gd` and `road_journal.gd`. Played wally, station, chase, night, crew, ignition and ending_stay in real time with the new clips: every recorded line played its own clip, subtitles held for the whole clip and mouths moved. play_checks passed 148 of 148 in three runs; one earlier run missed “Lighting warning clears when lights are switched on”, which looks like a two-frame timing miss in the check. 
 
 20 Dec 2026, Codex. Integrated the road-art history with the story synopsis and marketing research on main. Added the pie interaction, optional dialogue, cast review and local replacement workflow. The ElevenLabs batch test used simulated responses. No account credentials, generated ElevenLabs takes or Windows packages are part of the source snapshot.
 

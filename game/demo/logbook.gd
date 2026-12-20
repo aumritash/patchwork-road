@@ -107,7 +107,7 @@ func _refresh(key: String,b: Button) -> void:
 				get_viewport().scaling_3d_scale = [.67,.84,1.][quality]
 		"music": b.text = "Music   %d%%" % music
 		"voices":
-			b.text = "Temp voices   " + ("On" if voices else "Off")
+			b.text = ("Temp voices   " if hud.speech.credit().is_empty() else "Voices: elevenlabs.io   ") + ("On" if voices else "Off")
 			if not voices: hud.silence_voice()
 		"volume":
 			b.text = "Sound   %d%%" % volume

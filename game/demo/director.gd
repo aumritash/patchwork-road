@@ -146,7 +146,7 @@ func _intro() -> void:
 		await _audition()
 	hud.black()
 	hud.fade(0.0, 2.5)
-	hud.card("PATCHWORK ROAD", "Route Nine, Sunbleach. The fortieth summer.")
+	hud.card("PATCHWORK ROAD", ("Route Nine, Sunbleach. The fortieth summer.\n"+hud.speech.credit()).strip_edges())
 	await get_tree().create_timer(3.5, false).timeout
 	hud.card("", "")
 	if cold_start:
@@ -830,7 +830,7 @@ func _ending() -> void:
 	await _drawing()
 	hud.fade(1.0,.12)
 	await get_tree().create_timer(.38,false).timeout
-	hud.card("PATCHWORK ROAD","")
+	hud.card("PATCHWORK ROAD",hud.speech.credit())
 	await get_tree().create_timer(2.1,false).timeout
 	hud.card("","")
 	world.sound.stop_all()

@@ -75,6 +75,11 @@ func locate(game, who: String) -> void:
 		AudioServer.set_bus_effect_enabled(voice_bus,1,raider or radio)
 
 
+# ElevenLabs' free plan requires this credit wherever its recordings play.
+static func credit() -> String:
+	return "Voices: elevenlabs.io" if OS.get_cmdline_user_args().has("--pitch-voices") else ""
+
+
 # Local audition files stay out of the export and require an explicit preview launch.
 func audition(take: String) -> AudioStream:
 	var args := OS.get_cmdline_user_args()
