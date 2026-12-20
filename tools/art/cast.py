@@ -2,7 +2,7 @@
 The existing actor controls the neck, eyes, jaw and arm poses in Godot.
 Bake the new pieces and the original base meshes into one skinned GLB per role.
 """
-import bpy, math, random
+import bpy, math, random, sys
 from mathutils import Vector, Matrix
 from pathlib import Path
 root = Path.cwd() / 'assets/models'
@@ -53,6 +53,7 @@ def base(suffix):
         if o.type=='MESH': part(o,None)
 
 for who in ('dot','wren','wally'):
+    if '--' in sys.argv and who not in sys.argv[sys.argv.index('--')+1:]: continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts,mats=[],{}
     rng=random.Random(17)
@@ -61,7 +62,7 @@ for who in ('dot','wren','wally'):
     dark='683322' if dot else '9c4b38'
     neck=xyz(0,.554,-.037)
     joint,origin='Neck',neck
-    base('head')
+    if not dot: base('head')
     if w:
         oval((0,-.002,-.085),(.083,.041,.061),'9c836c')
         for i in range(32):
@@ -80,6 +81,7 @@ for who in ('dot','wren','wally'):
             oval((x,.102,.093+.018*math.cos(5*a)),(.038,.156,.046),'361f20',.22*a)
 
     for s in (-1,1):
+        if dot: continue  # Dot's continuous facial mesh and accessories live in dot_face.gd.
         # Lower lids, upper lashes, cheek creases, nostrils. Godot drives the mouth with blend shapes.
         thread([(s*.032,.118,-.143),(s*.048,.132,-.142),(s*.067,.132,-.137),(s*.083,.124,-.125)],.0023,ink)
         thread([(s*.034,.114,-.143),(s*.055,.108,-.14),(s*.079,.115,-.125)],.0019,dark)
@@ -87,14 +89,6 @@ for who in ('dot','wren','wally'):
         if not kid:
             for i in range(3):
                 rod((s*.082,.114+i*.006,-.121),(s*.106,.103+i*.01,-.093),.0017,dark,.0005)
-        if dot:
-            for i in range(12):
-                a=i*.19
-                oval((s*(.127+.014*math.sin(i)),.196+.073*math.sin(a),.074+.073*math.cos(a)),(.026,.031,.032),rng.choice([ink,'281b20','42272a']))
-            for i in range(4):
-                rod((s*.134,.182,-.036+i*.009),(s*.139,.108+i*.009,-.062+i*.007),.006,ink,.001)
-            for i in range(3):
-                rod((s*.072-.036+i*.012,.248-i*.004,-.149),(s*.072-.027+i*.012,.241-i*.004,-.149),.0016,cream)
         if w:
             for j in range(13):
                 x=(.07+.003*j)*s
@@ -106,12 +100,6 @@ for who in ('dot','wren','wally'):
                 rod((x,.21,-.075+i*.016),(x*.95,.023-rng.random()*.087,-.096+i*.02),.014,rng.choice(['532824','331e21','793e2b']),.001)
             for i in range(4):
                 rod((.199*s,.09,.014-i*.01),(.199*s,.128,.014-i*.01),.002,brass)
-    if dot:
-        for i in range(23):
-            a=i*math.tau/23
-            oval((.087*math.cos(a),.238+.079*math.sin(a),.163+.033*math.cos(3*a)),(.036,.046,.038),rng.choice([ink,'3b2424','251d21']))
-        for i in range(2):
-            rod((-.11,.065+i*.009,-.098),(-.074,.059+i*.009,-.131),.003,'502d24',.001)
     if kid:
         for i in range(9):
             x=(i-4)*.022
@@ -120,7 +108,7 @@ for who in ('dot','wren','wally'):
     base('workwear')
     # Folded scarves, seams, zip teeth, stitched patches, tools and fasteners.
     for s in (-1,1):
-        for j in range(3):
+        for j in range(0 if dot else 3):
             pts=[(s*.155,.506-j*.013,-.076),(s*.109,.465-j*.014,-.151),(.034*s,.453-j*.019,-.18),(0,.439-j*.021,-.182)]
             thread(pts,.014,(['78423a','b66d53','783b37'] if w else ['125555','277472','195e63'])[j])
         for i in range(9):
