@@ -105,6 +105,11 @@ var direction := 1
 var rest := 18.
 var stride := 0.
 var dog_parts := {}
+const Ground := preload("res://game/demo/ground.gd")
+var outside := false
+var trail: Array[Vector3] = []
+var counter_side := 0.
+var cabin_pose: Transform3D
 var listening := 0.
 var startled_side := 1.
 
@@ -113,6 +118,22 @@ func _dog(dt: float) -> void:
 	if dog_parts.is_empty():
 		for piece in dog.find_children("*","MeshInstance3D",true,false):
 			dog_parts[String(piece.name)] = piece
+		# The eye and ear pivots were exported in dog space.
+		for id in ["EyeL","EyeR","EarL","EarR"]:
+			dog_parts[id].reparent(dog_parts.Snout,true)
+	var d = game.director
+	var visiting: bool = game.player.mode==game.player.Mode.WORLD and d.beat in ["wally_near","wally_done"] and d._flags.has("wally_stop")
+	if visiting:
+		_follow(dt,dog)
+		return
+	if outside:
+		dog.reparent(game.marge.body,false)
+		dog.transform = cabin_pose
+		dog_parts.Coat.position.y = .33
+		dog.reset_physics_interpolation()
+		trail.clear()
+		counter_side = 0.
+		outside = false
 	listening = maxf(0.,listening-dt)
 	var tense: bool = listening>0. or game.director.beat in ["chase","crossing"] or (game.night.night>.4 and not game.marge.lights_on)
 	var pet: bool = game.crew.pet_time>0.
@@ -153,6 +174,7 @@ func _dog(dt: float) -> void:
 	var snout := dog_parts["Snout"] as Node3D
 	snout.rotation.x = lerpf(snout.rotation.x,-.8 if nap else -.52*stretch if stretch>.02 else .24+.074*sin(game.crew.pet_time*8.) if pet else .24 if tense else .055*sin(clock*2.3),1.-exp(-dt*4.))
 	snout.rotation.z = .14*sin(game.crew.pet_time*6.) if pet else .14*sin(clock*2.) if close else 0.
+	_expression(nap,pet,tense)
 	var tail := dog_parts["Tail"] as Node3D
 	tail.rotation.y = sin(clock*(13. if pet else 7.))*(.78 if pet else .015 if tense else .42 if walking or close else .06)
 	tail.rotation.x = -.55 if tense else .63 if nap else 0.
@@ -161,6 +183,82 @@ func _dog(dt: float) -> void:
 		if it.id=="pet":
 			it.pos = dog.position+Vector3.UP*.43
 			break
+
+
+func _expression(asleep: bool,pet: bool,alert: bool) -> void:
+	var blink := clampf(absf(fmod(clock,3.83)-2.2)*14.,.06,1.)
+	for s: float in [-1.,1.]:
+		var eye: Node3D = dog_parts.EyeL if s>0 else dog_parts.EyeR
+		eye.scale.y = .055 if asleep else blink*(.24 if pet else 1.)
+		var ear: Node3D = dog_parts.EarL if s>0 else dog_parts.EarR
+		ear.rotation.z = s*(.24 if alert else -.24 if asleep else .06*sin(clock*4.+s))
+		ear.rotation.x = .24*sin(clock*11.+s) if pet else .11*sin(clock*2.+s)
+
+
+func _on_ground(p: Vector3) -> Vector3:
+	p.y = Ground.height(p.x,p.z)+.012
+	return p
+
+
+func _follow(dt: float,dog: Node3D) -> void:
+	var feet := _on_ground(game.player.global_position)
+	if not outside:
+		outside = true
+		cabin_pose = dog.transform
+		dog.reparent(game,true)
+		dog.global_position = _on_ground(game.marge.model.to_global(Vector3(-.36,0,7.65)))
+		dog.reset_physics_interpolation()
+		trail.append(feet)
+	# Follow the player's footsteps through the gap between the two vehicles.
+	if feet.distance_to(trail.back())>.19:
+		trail.append(feet)
+	var seller: Node3D = game.director._van.get_node("Wally")
+	var near := feet.distance_to(seller.global_position)<3.6
+	var van: Node3D = game.director._van
+	var local := van.to_local(feet)
+	var at_counter := near and local.x>1.48 and (counter_side!=0. or dog.global_position.distance_to(feet)<2.2) and van.to_local(dog.global_position).x>1.48
+	if at_counter and counter_side==0.:
+		counter_side = 1. if local.z<seller.position.z else -1.
+	if not near: counter_side = 0.
+	var goal: Vector3 = trail.front()
+	var offset := goal-dog.global_position
+	offset.y = 0.
+	var walking := trail.size()>1 and (trail.size()>6 or dog.global_position.distance_to(feet)>1.55)
+	if at_counter:
+		var spot := _on_ground(van.to_global(seller.position+Vector3(.8,0,.73*counter_side)))
+		offset = spot-dog.global_position
+		walking = offset.length()>.05
+		if walking:
+			var distance := minf(offset.length(),dt*2.7)
+			dog.global_position = _on_ground(dog.global_position.move_toward(spot,distance))
+			stride += distance*6.
+		else:
+			offset = seller.global_position-dog.global_position
+		trail.assign([feet])
+	elif walking:
+		var budget := dt*(6.2 if trail.size()>12 else 3.2)
+		while budget>0. and trail.size()>1:
+			offset = trail.front()-dog.global_position
+			offset.y = 0.
+			var distance := minf(offset.length(),budget)
+			stride += distance*6.
+			dog.global_position = _on_ground(dog.global_position+offset.normalized()*distance)
+			budget -= distance
+			if offset.length()<=distance+.001: trail.pop_front()
+			else: break
+	else:
+		offset = (seller.global_position if near else feet)-dog.global_position
+	if offset.length_squared()>.0001:
+		dog.rotation.y = lerp_angle(dog.rotation.y,atan2(-offset.x,-offset.z),1.-exp(-dt*12.))
+	var step := sin(stride) if walking else 0.
+	dog_parts.Front.rotation.x = step*.57
+	dog_parts.LeftHind.rotation.x = -.42*step
+	dog_parts.RightHind.rotation.x = .42*step
+	dog_parts.Coat.position.y = .33+absf(step)*.033
+	dog_parts.Snout.rotation.x = .1+.09*step if walking else .38+.055*sin(clock*3.)
+	dog_parts.Snout.rotation.z = .16*sin(clock*2.8) if near else .055*step
+	dog_parts.Tail.rotation = Vector3(-.12,sin(clock*(14. if near else 10.))*.85,0.)
+	_expression(false,false,near)
 
 
 # Painted enamel plates, mounted on the actual fittings.

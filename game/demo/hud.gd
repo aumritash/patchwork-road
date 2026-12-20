@@ -448,10 +448,11 @@ func _next_line() -> void:
 	elif take != "":
 		var file := "res://assets/voices/" + take + ".wav"
 		if ResourceLoader.exists(file):
-			var track: AudioStream = load(file)
+			var audition: AudioStream = speech.audition(take)
+			var track: AudioStream = audition if audition else load(file)
 			_line_left = track.get_length()+pause_after
 			if DisplayServer.get_name() != "headless" and menu.voices:
-				speech.select_take(take)
+				speech.select_take("" if audition else take)
 				speech.stream = track
 				waiting_for_voice = not scripted
 				speech.play()

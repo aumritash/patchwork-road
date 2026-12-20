@@ -38,6 +38,8 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
+**Biscuit and radio on road-art.** Biscuit follows the player at Wally's van and returns on boarding. Cabin petting still targets the Snout pivot. The dialogue bus uses separate bands for live June and the tapes. Use --dot-audition with files named dot_01, dot_07 and dot_77 (MP3 or WAV) in a Dot audition folder beside the executable to compare with the originals before ignition. These local files are outside the shipped game assets. No ElevenLabs voice has been included.
+
 **June’s drawing on road-art, 20 Dec.** The horn or silence now leads to a three-storey plan and a close-up of Wren where she actually is. If the curtain stayed closed she introduces herself. The old duplicate truck is off the story path. The Wally and Wren face sheets and the plan are original generated art. Their landmarks and forms are in painted_face.gd and headwear.gd. Takes 112–119 are Kokoro drafts. To check the scene, start at -1260 and turn on the lights. Try leaving the curtain shut as well as each bunk choice.
 
 **The Last Stop on road-art, 20 Dec.** The run starts at z=6200. The extra 5.5 km adds about five minutes in the longstory bot compared with story at 700. Fuel burns more slowly on the approach. The optional station at z=3200 has a fuel can, tomorrow's weather and a phone. Answering changes Captain Rook's dialogue and the journal. Four hits drive him off and free his place in the five-picker wave. New voices are Kokoro drafts. Run the station bot at 3200 for the on-foot round trip or longstory at 6200 for the uninterrupted drive. See game/demo/approach.gd, last_stop.gd, station_model.gd and pickers.gd.

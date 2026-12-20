@@ -11,12 +11,15 @@ var gear := 0
 var shift := 0.0
 var breath := 0.0
 var last_voice := ""
+var carrier := AudioStreamPlayer.new()
+var tuned := false
 var last_light := false
 var cool := 0.0
 
 
 func setup(scene: Node) -> void:
 	game = scene
+	add_child(carrier)
 	if not silent and (AudioServer.get_bus_effect_count(0) == 0 or not (AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter)):
 		var limiter := AudioEffectHardLimiter.new()
 		limiter.ceiling_db = -1.0
@@ -66,6 +69,26 @@ func setup(scene: Node) -> void:
 	game.gun.fired.connect(_launch)
 	game.gun.latched.connect(func(): _layer("ratchet",-13,randf_range(.93,1.05)))
 	game.hud.speaking.connect(_speaker)
+	# A quiet, irregular narrow-band receiver hiss follows the actual audio.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 441
+	var data := PackedByteArray()
+	data.resize(96000)
+	var slow := 0.
+	var fast := 0.
+	for i in 48000:
+		fast += .72*(rng.randf_range(-1.,1.)-fast)
+		slow += .21*(fast-slow)
+		var pop := rng.randf_range(-.6,.6) if rng.randf()<.001 else 0.
+		data.encode_s16(2*i,int((fast-slow+pop)*11500.))
+	var air := AudioStreamWAV.new()
+	air.mix_rate = 16000
+	air.format = AudioStreamWAV.FORMAT_16_BITS
+	air.data = data
+	air.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	air.loop_end = 48000
+	carrier.stream = air
+	carrier.volume_db = -70.
 	game.gun.hit.connect(func(): _layer("pierce",-9,randf_range(.88,1.08)))
 	game.pickers.destroyed_at.connect(_destroy)
 	game.pickers.rammed.connect(func(_n): cue("crash"))
@@ -101,6 +124,18 @@ func _process(delta: float) -> void:
 	var muffled := 5 if cab else 0
 	cool -= delta
 	hush = maxf(0,hush-delta)
+	var on_air: bool = game.hud.current_who=="JUNE" and game.hud.speech.playing
+	if on_air and not tuned:
+		carrier.play()
+		carrier.volume_db = -15.
+		tuned = true
+	if tuned:
+		var live: bool = game.hud.active_line.get("live",false)
+		var db := (-21. if live else -25.) if on_air else -70.
+		carrier.volume_db = move_toward(carrier.volume_db,db,delta*118.)
+		if not on_air and carrier.volume_db<=-69.:
+			carrier.stop()
+			tuned = false
 	var dialogue: bool = game.hud.speech.playing or (game.hud.talking() and game.hud.waiting_for_voice)
 	breath = move_toward(breath,1.0 if dialogue else 0.0,delta*(17.0 if dialogue else 1.5))
 	var duck := minf(1,hush)*18 + breath*11.0

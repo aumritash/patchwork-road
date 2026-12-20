@@ -456,5 +456,35 @@ func run() -> void:
 	d._chase(.02)
 	check(hud.current_who=="ROOK" and hud._line_text.text.contains("phone"),"Rook remembers the call")
 	check(hud.voice_misses==0,"Station and captain voice takes resolve")
+	# Walk out at Wally's, then board again. No duplicate dog and no stale outside coordinates.
+	truck.place_on_road(470.)
+	d.beat = "wally_near"
+	d._flags.wally_stop = true
+	p.step_outside()
+	var cabin_pose: Transform3D = game.biscuit.transform
+	var walk_from: Vector3 = p.global_position
+	for dest in [truck.model.to_global(Vector3(3.7,0,8.5)),d._van.to_global(Vector3(3.34,0,-.7))]:
+		for j in 80:
+			p.global_position = walk_from.lerp(dest,(j+1)/80.)
+			game.keepsakes._dog(.04)
+		walk_from = dest
+	for i in 48: game.keepsakes._dog(.04)
+	check(game.keepsakes.outside and game.biscuit.get_parent()==game,"Biscuit leaves Marge at Wally's stop")
+	check(game.biscuit.global_position.distance_to(d._van.get_node("Wally").global_position)<1.35,"Biscuit trots to the counter")
+	p.step_inside()
+	game.keepsakes._dog(.0)
+	check(game.biscuit.get_parent()==truck.body and game.biscuit.position.is_equal_approx(cabin_pose.origin),"Biscuit returns to the same place on Marge")
+	d.beat = "route"
+	p.step_outside()
+	game.keepsakes._dog(.02)
+	check(not game.keepsakes.outside,"Biscuit stays inside at other stops")
+	hud.active_line={"live":false}
+	hud.speech.locate(game,"JUNE")
+	check(hud.speech.low.cutoff_hz==3550. and hud.speech.high.cutoff_hz==330.,"June's cassette is band-limited")
+	hud.active_line={"live":true}
+	hud.speech.locate(game,"JUNE")
+	check(hud.speech.low.cutoff_hz==2980. and hud.speech.high.cutoff_hz==420.,"The live signal uses the narrower band")
+	hud.speech.locate(game,"DOT")
+	check(hud.speech.low.cutoff_hz==18000. and not AudioServer.is_bus_effect_enabled(hud.speech.voice_bus,1),"Cab voice restores full range and bypasses overdrive")
 	print("Play checks finished with ", failures, " failures")
 	quit(int(failures>0))

@@ -1,6 +1,7 @@
 extends AudioStreamPlayer3D
 ## Keep story dialogue intelligible on the roof and outside the cab.
 ## Use the real speaker for stereo direction, with capped distance loss.
+var reference_only := false
 var voice_bus := -1
 var low: AudioEffectLowPassFilter
 var high: AudioEffectHighPassFilter
@@ -49,8 +50,9 @@ func locate(game, who: String) -> void:
 			if not by_radio: ceiling = lerpf(15000.,3250.,smoothstep(.15,.95,director.curtain.scale.z))
 		"JUNE":
 			at = game.marge.body.to_global(Vector3(0,2.24,-4.10))
-			ceiling = 7100.
-			floor_hz = 115.
+			var live: bool = game.hud.active_line.get("live",false)
+			ceiling = 2980. if live else 3550.
+			floor_hz = 420. if live else 330.
 		"WEATHER","CALLER":
 			at = game.stop.to_global(game.stop.PHONE if who=="CALLER" else game.stop.RADIO)
 			ceiling = 3400. if who=="CALLER" else 4700.
@@ -63,11 +65,27 @@ func locate(game, who: String) -> void:
 			floor_hz = 300.
 	global_position = at
 	volume_db = -2.5*smoothstep(2.,14.,at.distance_to(game.camera.global_position))
-	if who == "JUNE": volume_db += 1.
+	if who == "JUNE": volume_db += 1.8
+	var radio := who=="JUNE"
+	grit.drive = .105 if radio else .18
+	grit.post_gain = .5 if radio else 2.
 	if low.cutoff_hz != ceiling: low.cutoff_hz = ceiling
 	if high.cutoff_hz != floor_hz: high.cutoff_hz = floor_hz
-	if AudioServer.is_bus_effect_enabled(voice_bus,1) != raider:
-		AudioServer.set_bus_effect_enabled(voice_bus,1,raider)
+	if AudioServer.is_bus_effect_enabled(voice_bus,1) != (raider or radio):
+		AudioServer.set_bus_effect_enabled(voice_bus,1,raider or radio)
+
+
+# Local audition files stay out of the export and require an explicit preview launch.
+func audition(take: String) -> AudioStream:
+	if reference_only or not take.begins_with("dot_") or not OS.get_cmdline_user_args().has("--dot-audition"):
+		return null
+	var folder := OS.get_executable_path().get_base_dir().path_join("Dot audition")
+	for ext in ["mp3","wav"]:
+		var file := folder.path_join(take+"."+ext)
+		if not FileAccess.file_exists(file): continue
+		var clip: AudioStream = AudioStreamMP3.load_from_file(file) if ext=="mp3" else AudioStreamWAV.load_from_file(file)
+		if clip and clip.get_length()>.1: return clip
+	return null
 
 
 const Movement := preload("res://assets/voices/mouth.gd")

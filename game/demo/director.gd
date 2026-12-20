@@ -142,6 +142,8 @@ func _intro() -> void:
 		player.blend = 1.
 		var eye := Vector3(.16,3.22,-3.31)
 		player.closeup = Transform3D(Basis.looking_at(Vector3(-.74,2.41,-3.56)-eye),eye)
+	if OS.get_cmdline_user_args().has("--dot-audition"):
+		await _audition()
 	hud.black()
 	hud.fade(0.0, 2.5)
 	hud.card("PATCHWORK ROAD", "Route Nine, Sunbleach. The fortieth summer.")
@@ -153,6 +155,29 @@ func _intro() -> void:
 		await player.frame_speaker(marge.body,Vector3(.04,2.60,-3.92),Vector3(.105,2.31,-4.27))
 	else:
 		_begin_road()
+
+
+func _audition() -> void:
+	# The private audio test takes place before ignition, away from story queues.
+	var cast := preload("res://assets/voices/cast.gd")
+	await get_tree().process_frame
+	hud.fade(0.,.4)
+	var eye := Vector3(-.34,2.83,-3.68)
+	player.closeup = Transform3D(Basis.looking_at(Vector3(.55,2.63,-3.32)-eye),eye)
+	for id in ["dot_01","dot_07","dot_77"]:
+		var line: String = cast.TAKES.find_key(id)
+		hud.speech.reference_only = true
+		hud.objective("Dot    /    Original    /    "+id)
+		hud.say("DOT",line)
+		await hud.lines_done
+		hud.speech.reference_only = false
+		if hud.speech.audition(id):
+			hud.objective("Dot    /    Audition    /    "+id)
+			hud.say("DOT",line)
+			await hud.lines_done
+	hud.objective("")
+	hud.fade(1.,.35)
+	await get_tree().create_timer(.45,false).timeout
 
 
 func turn_key() -> void:
@@ -568,9 +593,18 @@ func _wally_talk() -> void:
 	hud.interrupt()
 	var foot: Vector3 = _van.get_node("Wally").position
 	var side := clampf(_van.to_local(world.camera.global_position).z-foot.z,-1.0,1.0)
-	await player.frame_speaker(_van,foot+Vector3(1.24,1.61,side),foot+Vector3.UP*1.34)
+	var close_eye := foot+Vector3(1.24,1.61,side)
+	var together: bool = world.keepsakes.outside
+	if together:
+		var direction := -1. if side<0. else 1.
+		await player.frame_speaker(_van,foot+Vector3(2.95,1.33,1.58*direction),foot+Vector3(.33,1.,0))
+	else:
+		await player.frame_speaker(_van,close_eye,foot+Vector3.UP*1.34)
 	hud.say("WALLY", "Easy there. You with those boys in the buggies?")
 	await hud.lines_done
+	if together:
+		var shot := Transform3D(Basis.looking_at(foot+Vector3.UP*1.34-close_eye),close_eye)
+		await create_tween().set_trans(Tween.TRANS_SINE).tween_property(player,"closeup",shot,.05 if player.reduce_shake else .65).finished
 	hud.ask(["Just saw the van. Need a hand?", "No. Which way did they go?"])
 	var greeting: int = await hud.chosen
 	if greeting == 0:
