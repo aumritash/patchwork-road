@@ -30,7 +30,7 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 | Repo | **Public**, and stays public. Pushes go straight to `main`, no pull requests |
 | What comes next | **A playable base-game demo first; Steamworks and the Steam page later** (19 Dec). The demo's scope and status are in [docs/HANDOFF.md](docs/HANDOFF.md) |
 
-**Still open** (the list is in plan §15): the lore bible's remaining big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
+**Still open** (the list is in plan §15): the lore bible's remaining big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher; whether to run a Kickstarter after the announce trailer (new in plan v0.17, after the Outbound comparison).
 
 **What exists:** drive, explore the moving cabin, help Wally, fight or evade Pickers, cross the Seam, repair the lights and meet Wren. Esc opens settings and the tape log. Run the separate hook scene with tools/render.sh. The store images remain temporary.
 

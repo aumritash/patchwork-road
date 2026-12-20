@@ -148,6 +148,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 
 ## 6. Log
 
+20 Dec 2026, Claude. Plan v0.17: Outbound, the cozy camper-van game with about 1 million wishlists, added as a comparable game (§2.3) and a risk (§14), with what we take from its marketing (§10.8) and a new open question on a Kickstarter (§15, item 13). No code changed.
+
 19 Dec 2026, Claude. `docs/lore/synopsis.md`: the whole story in about three pages with full spoilers, for people who just want to know it, at the owners' request. It summarises the lore bible and adds nothing new. A copy is a Google Doc in the owner's Drive.
 
 19 Dec 2026, Claude. The owners asked how to send the demo to a playtester. Every CI build now includes `README.txt` (how to start it, the one-line task, don't share it, the voices are placeholders), `AFTER_YOU_PLAY.txt` (the six questions from `PLAYTEST.md`) and a `licences` folder (Godot, fonts, Kenney, FreePD, credits). The source files are in `dist/`. `PLAYING_THE_DEMO.md` has a new section on sending it.

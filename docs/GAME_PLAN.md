@@ -1,7 +1,9 @@
 # Patchwork Road — Game Plan
 
-*Working title · Steam (Windows + Steam Deck) · Draft v0.16 · 19 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
+*Working title · Steam (Windows + Steam Deck) · Draft v0.17 · 20 Dec 2026 · Team: 2 people, part-time, neither an artist + Claude as main developer · Art budget: none*
 
+> **What changed in v0.17** — You asked how Outbound got so popular, and to add its lessons. Outbound, the cozy camper-van game with about 1 million Steam wishlists, joins the comparable games as the closest match for the fantasy of living in your vehicle (§2.3). The copycat risk now names it (§14), §10.8 sets out what we take from its marketing, and whether to run a Kickstarter is a new open question (§15, item 13).
+>
 > **What changed in v0.16** — The owners approved temporary synthetic dialogue for local playtests. Human performances are planned for release. This supersedes the voice prohibition for scratch audio only. See [audio notes](AUDIO.md).
 >
 > **What changed in v0.15** — The owners want an announcement and playable demo in three to four months. [The Kettle Run schedule](KETTLE_RUN.md) supersedes older dates for the first public build and announcement. Marge gains customization and crew jobs through story milestones. The 2028 demo is a longer Act I expansion.
@@ -103,7 +105,8 @@ The full lore, from the laws of the world to every Echo, is in [docs/lore/](lore
 
 | Game | What we share | How we differ |
 |---|---|---|
-| Pacific Drive (2024) | First-person survival built around upgrading one car; **our closest comparable** | One persistent open continent instead of run-based zones; a big truck you walk around inside while it drives; a crew living aboard; a bright comic tone |
+| Pacific Drive (2024) | First-person survival built around upgrading one car; **the closest comparable in feel** | One persistent open continent instead of run-based zones; a big truck you walk around inside while it drives; a crew living aboard; a bright comic tone |
+| Outbound (Square Glade Games; about 1 million Steam wishlists by October 2025) | Living in a vehicle you build onto, exploring, co-op; **the closest comparable in fantasy**, and proof that it sells (§10.8) | Dangerous where it's cozy: raiders, creatures, storms. First person throughout, walking inside the moving truck, where Outbound is third person on foot with an optional cockpit view. Story-led, with a crew and a plot. A big expedition truck instead of a camper van |
 | Borderlands series | Cel-shaded comic look, colourful characters | Survival road trip, not a looter-shooter; a different ink style per region |
 | Sable, Caravan SandWitch | Stylised exploration by vehicle | Survival stakes, threats, deep vehicle progression |
 | Road 96 | A road trip told through strangers whose stories cross yours; **our model for how the story feels** (your call, v0.12) | One persistent world, crew and truck instead of short trips; survival and threats; our own world, cast and plot |
@@ -112,6 +115,8 @@ The full lore, from the laws of the world to every Echo, is in [docs/lore/](lore
 | The Long Drive, Jalopy, My Summer Car, Mon Bazou | The first-person car-maintenance road-trip audience | More story, spectacle and direction; a crew; threats |
 
 **Positioning:** *"For players who loved bonding with their car in Pacific Drive but wanted a big open world, a truck they live inside with a crew, and a comic-book world bursting with colour."*
+
+**Short pitch for press and creators:** *"Outbound's van life, but the road wants you dead."*
 
 Use comparisons in pitch decks, press and creator outreach, not on the Steam page or in key art, where we describe the style in our own words ("hand-inked, cel-shaded comic look").
 
@@ -583,6 +588,29 @@ Early Access funds development sooner, builds a community around the rig and cre
 
 Early Access at $14.99–19.99, with a modest launch discount (10–15%). The price rises to $19.99–24.99 at 1.0; announce that in advance. Every Early Access update, co-op included, is free. Use Steam's regional pricing recommendations.
 
+### 10.8 What we learn from Outbound (v0.17)
+
+Outbound is a cozy co-op camper-van game by Square Glade Games, a small Dutch studio. It reached about 1 million Steam wishlists by October 2025 and was among Steam's 25 most-wishlisted games. What got it there:
+
+- **It tested the idea before building it.** The team posted one image, a diorama of a van beside a lake, to see how people reacted, and built the idea people were most excited about.
+- **The team had done it before.** Their previous game, Above Snakes, also ran a Kickstarter, so they started with a following and experience.
+- **Trailers brought in most wishlists:** the announcement trailer and the Kickstarter trailer, about 100,000 wishlists in the first month after the announcement. The developer pitched the trailer to IGN directly, and says outlets only take a good one.
+- **A Kickstarter as a marketing event:** more than 5,000 backers and over €265,000, almost nine times the goal. Each stretch goal (fishing, a dog companion) became news.
+- **Showcases and press:** a Wholesome Games shoutout, the PC Gaming Show 2025 and digital festivals.
+- **Steam's recommendations then took over:** 500 to 800 wishlists a day without outside marketing.
+- **Twitter did little,** in the developer's words. Trailers and festivals did the work.
+
+**What we do with it:**
+
+1. **The announce trailer (§10.1) is our biggest lever.** Give it the time it needs, and pitch it straight to the big outlets, not only on social media.
+2. **Test the hook with single images before building more.** Post one striking still (a Seam crossing, Marge at night with the Stilts in the lights) and keep building what people respond to. This is the hook test in §10.5, with Outbound's method.
+3. **Apply to showcases early.** Survival, driving and open-world shows suit us better than the cozy ones that suited Outbound. Applications close months ahead.
+4. **Spend part-time hours where they pay:** trailers, festivals and short video before Twitter and Bluesky (§10.3).
+5. **Position against Outbound,** not alongside it: the same fantasy of living in your vehicle, but dangerous, first person and story-led (§2.3, §14).
+6. **Consider a Kickstarter** once the announce trailer has shown there's interest (§15, item 13). For Outbound it was as much a marketing beat as funding, and it could pay for the art (§12).
+
+Sources: [GamesRadar on 1 million wishlists](https://www.gamesradar.com/games/survival/a-co-op-open-world-crafting-game-with-a-road-trip-twist-is-rising-up-the-steam-charts-and-with-1-million-wishlists-already-this-might-be-a-monster-at-launch), [the press release](https://www.gamespress.com/Outbound-Hits-Over-1-Million-Wishlists-as-Cozyvival-Adventure-Rolls-In), [Epic Games Store interview with Square Glade](https://store.epicgames.com/news/inside-outbound-with-vanlife-true-believers-researchers-and-cozy-game-dev-square-glade), [GamesRadar on the Kickstarter](https://gamesradar.com/games/simulation/cozy-co-op-crafting-game-with-stardew-valley-and-the-sims-vibes-obliterates-kickstarter-with-8x-its-funding-goals-now-theres-fishing-a-dog-and-a-character-editor), and a 2024 r/gamedev post by one of its developers (the trailer, Steam and Twitter figures). The figures differ a little between sources, so treat them as approximate.
+
 ---
 
 ## 11. Production roadmap
@@ -670,7 +698,7 @@ Steam takes 30% of revenue (25% above $10M, 20% above $50M).
 | Licence problems with free assets | Low | High | CC0 first; no non-commercial or share-alike licences; a licence manifest for every file |
 | The co-op update becomes a rewrite | Medium | High | Server-authoritative from day one; 2-client tests in CI; vehicle netcode prototyped early |
 | The story breaks in some order of play | Medium | Medium | Fact-based quests; permutation tests |
-| Seen as "Pacific Drive in Borderlands style" | High (both first-person) | High | Lead marketing with the art-shift hook, the crew living aboard, the walkable rig and the open continent |
+| Seen as "Pacific Drive in Borderlands style", or as a darker copy of Outbound | High (both are close: first person; living in your vehicle) | High | Lead marketing with the art-shift hook, the danger, the crew living aboard, the walkable rig and the open continent. Against Outbound: dangerous where it's cozy, first person, story-led (§2.3, §10.8) |
 | Motion sickness in a moving first-person interior | Medium | High | Comfort options from day one (§3.2.1); outside playtests that check for it in Phase 0; smooth the cabin's motion relative to the road |
 | Too few wishlists | Medium | High | Hook tests before production; gates that delay rather than launch weak |
 | Backlash over AI use | High (the public repo shows Claude's role) | High | Say it first and plainly (§8.7); disclose the AI-drafted writing on Steam; one of you edits every line; no AI images, voices or music; check each community's AI rules before posting |
@@ -700,6 +728,7 @@ Temporary synthetic voices are approved for internal testing. Keep marketing and
 10. ~~**AI stance**~~ **Answered:** Claude drafts the words players read; you edit and approve every line; the Steam page discloses it; no AI images, voices or music (§8.7).
 11. **Studio name (urgent):** the developer and publisher name shown on Steam.
 12. **Lore:** approve or change the big calls in [docs/lore/README.md](lore/README.md): June's fate, the protagonist, the tone, and the names. (The core truth is answered: it stays as the backdrop, with Road 96 vibes in front. The six travellers are approved.)
+13. **Kickstarter (new in v0.17):** run one after the announce trailer, as Outbound did (§10.8), or not? It's a marketing beat as much as funding, and could pay for art, but a campaign takes weeks of both your time and has to promise rewards we can deliver. *Recommended:* decide after the March 2027 announcement, once we know how the trailer did.
 
 ---
 
