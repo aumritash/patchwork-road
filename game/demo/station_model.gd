@@ -8,6 +8,8 @@ const BRASS := Color("df9240")
 const WHITE := Color("ffe5a4")
 const CHROME := Color("827973")
 const FONT := preload("res://assets/fonts/bowlby_one_sc/BowlbyOneSC-Regular.ttf")
+const PIE := Vector3(-1.715,1.37,4.13)
+var lamp := OmniLight3D.new()
 var finish := ShaderMaterial.new()
 var st := K.begin()
 var lit := K.begin()
@@ -177,16 +179,9 @@ func _counter() -> void:
 		K.limb(st,p,p+Vector3.UP*.67,.064,.07,10,CHROME)
 		K.cylinder(st,Transform3D(Basis(),p+Vector3.UP*.65),.28,.29,.13,16,TEAL)
 		obstacle(p+Vector3.UP*.37,Vector3(.41,.71,.4))
-	# Half a pie, an abandoned cup and an old valve radio.
-	var pie := Vector3(.56,1.105,-.92)
-	K.cylinder(st,Transform3D(Basis(),pie),.32,.355,.04,19,CHROME)
-	for i in 7:
-		var a := Vector3.FORWARD.rotated(Vector3.UP,i*.393)
-		var b := a.rotated(Vector3.UP,.39)
-		var o := pie+Vector3.UP*.13
-		K.tri(st,o,o+b*.29,o+a*.29,BRASS,Vector3.UP)
-		K.limb(st,o+a*.28,o+b*.28,.045,.045,6,Color("a55128"))
-	var mug := pie+Vector3(.53,0,.17)
+	# An abandoned cup and an old valve radio.
+	_window_display()
+	var mug := Vector3(1.09,1.105,-.75)
 	K.cylinder(st,Transform3D(Basis(),mug),.096,.11,.22,14,TEAL,BLACK)
 	box(Vector3(-2.9,1.47,-1.),Vector3(1.4,.72,.76),Color("704134"))
 	for j in 10:
@@ -263,8 +258,70 @@ func _counter() -> void:
 	label("LOCAL CALLS   10¢",phone+Vector3(0,-.32,.44),.115)
 
 
+func _window_display() -> void:
+	var base := PIE-Vector3.UP*.27
+	box(base-Vector3.UP*.05,Vector3(.91,.1,.83),TEAL)
+	box(base+Vector3(0,-.135,.4),Vector3(.87,.19,.04),RED)
+	label("CHERRY   20¢",base+Vector3(0,-.135,.425),.109)
+	K.cylinder(st,Transform3D(Basis(),base),.36,.375,.044,32,BRASS)
+	K.cylinder(st,Transform3D(Basis(),base+Vector3.UP*.044),.32,.347,.046,32,MILK)
+	var a := base+Vector3(-.29,.09,.04)
+	var b := base+Vector3(.19,.09,-.204)
+	var c := base+Vector3(.226,.09,.18)
+	for layer in [[.0,.037,"bc6425"],[.037,.133,"930e24"],[.133,.158,"ffac46"]]:
+		var low := Vector3.UP*float(layer[0])
+		var high := Vector3.UP*float(layer[1])
+		var col := Color(str(layer[2]))
+		K.tri(st,a+high,b+high,c+high,col,Vector3.UP)
+		for edge in [[a,b,Vector3.FORWARD],[b,c,Vector3.RIGHT],[c,a,Vector3.BACK]]:
+			K.quad(st,edge[0]+low,edge[1]+low,edge[1]+high,edge[0]+high,col,edge[2])
+	for i in 9:
+		var crust := b.lerp(c,i/8.)+Vector3.UP*.15
+		K.limb(st,crust-Vector3.UP*.046,crust+Vector3.UP*.046,.043,.034,7,Color("cc6423"))
+		var cherry := a.lerp(c,(i+1)/10.)+Vector3.UP*.062
+		K.limb(st,cherry,cherry+Vector3.UP*(.055 if i%2 else .068),.032,.026,9,Color("e02432"))
+	for i in 5:
+		var t := .18+i*.157
+		K.limb(st,a.lerp(b,t)+Vector3.UP*.16,a.lerp(c,t+.11)+Vector3.UP*.16,.014,.014,7,MILK)
+	# A clear bell jar with a rolled lip and brass handle.
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(.63,.91,1.,.23)
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.roughness = .12
+	var dome := K.begin()
+	for i in 32:
+		var u := Vector3.BACK.rotated(Vector3.UP,TAU*i/32.)
+		var v := u.rotated(Vector3.UP,TAU/32.)
+		var profiles := [Vector2(.36,.06),Vector2(.36,.31),Vector2(.34,.39),Vector2(.28,.46),Vector2(.19,.5),Vector2(0,.52)]
+		for j in 5:
+			var lo: Vector2 = profiles[j]
+			var hi: Vector2 = profiles[j+1]
+			var p := base+Vector3.UP*lo.y
+			var q := base+Vector3.UP*hi.y
+			K.quad(dome,p+u*lo.x,p+v*lo.x,q+v*hi.x,q+u*hi.x,MILK,u+Vector3.UP*j)
+			if j==0:
+				K.limb(st,p+u*.36,p+v*.36,.008,.008,5,CHROME)
+			if (i==28 and j in [1,2,3]) or (i==3 and j==1):
+				K.limb(lit,p+u*(lo.x+.003),q+u*(hi.x+.003),.009,.006,6,WHITE)
+	var cover := MeshInstance3D.new()
+	cover.mesh = K.finish(dome,glass)
+	cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cover)
+	K.cylinder(st,Transform3D(Basis(),base+Vector3.UP*.51),.047,.078,.081,14,BRASS)
+	K.cylinder(st,Transform3D(Basis(),base+Vector3.UP*1.08),.2,.07,.15,16,RED)
+	box(base+Vector3.UP*1.28,Vector3(.04,.16,.04),BLACK)
+	box(base+Vector3.UP*1.055,Vector3(.145,.065,.145),WHITE,false,true)
+	lamp.position = base+Vector3(.0,.88,.23)
+	lamp.light_color = Color("ffbd68")
+	lamp.omni_range = 1.48
+	add_child(lamp)
+
+
 func _process(_dt: float) -> void:
 	if not visible: return
+	var ms := Time.get_ticks_msec()%7100
+	lamp.light_energy = .2 if ms<65 or (ms>160 and ms<205) else 1.15
 	var tip := handset.transform * Vector3(.355,-.04,.018)
 	if tip.distance_squared_to(last_tip) > .000001:
 		last_tip = tip

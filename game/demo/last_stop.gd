@@ -26,6 +26,7 @@ func setup(scene) -> void:
 	model.build(game)
 	_register("payphone",PHONE,"Answer the phone")
 	_register("fuel_can",CAN,"Take the fuel can")
+	_register("pie",model.PIE,"Check the pie")
 	_register("forecast",RADIO,"Listen to tomorrow's forecast")
 	game.player.interacted.connect(_use)
 	for speaker in [ringer,chime]:
@@ -77,6 +78,8 @@ func _use(id: String) -> void:
 		game.hud.hint("Fuel topped up   /   %d%%" % roundi(game.marge.fuel))
 		game.sound.cue("bolt")
 		game.player.interactables = game.player.interactables.filter(func(it):return it.id!="fuel_can")
+	if id=="pie":
+		game.hud.hint("The pie is still warm.",3.)
 	if id=="forecast":
 		if not game.hud.talking(): say("weather_96")
 		else: game.hud.hint("The station radio is playing.",1.5)
@@ -163,7 +166,13 @@ func _physics_process(dt: float) -> void:
 		if not d.facts.has("phone"): d.facts.phone = "passed"
 		game.hud.objective("Drive Route Nine to the Ribs")
 	if game.hud.talking() or game.hud.asking() or game.player.frozen: return
-	for cue in [[4960.,"dot_93"],[3670.,"dot_111"],[2660.,"dot_107"],[820.,"dot_108"]]:
+	if not entered and not seen.has("pie") and game.player.mode==game.player.Mode.WORLD:
+		var pos := to_local(game.player.global_position)
+		if pos.z>4. and pos.distance_to(model.PIE)<8. and game.camera.is_position_in_frustum(to_global(model.PIE)):
+			seen.pie = true
+			say("dot_111")
+			return
+	for cue in [[4960.,"dot_93"],[2660.,"dot_107"],[820.,"dot_108"]]:
 		if z<cue[0] and z>cue[0]-80. and not seen.has(cue[1]):
 			seen[cue[1]] = true
 			say(cue[1])
