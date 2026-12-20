@@ -21,22 +21,22 @@ const SHEETS := {
 	"WALLY": preload("res://assets/models/wally_ink.png")
 }
 # Eye centres, half-width, level of the corners and brow height.
-const EYES := {"DOT":Vector4(205,97,551,423),"WREN":Vector4(209,102,562,461),"WALLY":Vector4(190,91,504,395)}
-const LIDS := {"DOT":Vector3(40,16,-11),"WREN":Vector3(49,25,-12),"WALLY":Vector3(39,14,2)}
+const EYES := {"DOT":Vector4(205,97,551,423),"WREN":Vector4(209,102,558,454),"WALLY":Vector4(190,94,495,395)}
+const LIDS := {"DOT":Vector3(40,16,-11),"WREN":Vector3(49,25,-12),"WALLY":Vector3(40,11,2)}
 
 static func paint_pixel(role: String,x: float,y: float,lip: float) -> Vector2:
 	var mouth := bell((y-946.)/100.)
 	if role=="WREN":
-		return Vector2(632.+x*(1.015-.1*smoothstep(715.,951.,y)),y+16.*bell((y-680.)/400.)+mouth*(7.+18.*lip*lip))
+		return Vector2(632.+x*(1.015-.1*smoothstep(715.,951.,y)),y+16.*bell((y-680.)/400.)+mouth*(-3.-11.*lip*lip-11.*lip))
 	if role=="WALLY":
 		var beard := smoothstep(840.,1200.,y)
-		return Vector2(632.+x*(1.077+.53*beard),y-lerpf(44.,67.,smoothstep(550.,920.,y))+76.*beard+mouth*10.*lip*lip)
+		return Vector2(632.+x*(1.035+.46*beard),y-lerpf(54.,67.,smoothstep(550.,920.,y))+55.*beard+mouth*10.*lip*lip)
 	var edge := 942.-13.*lip-14.*lip*lip-9.*pow(maxf(0.,lip),8.)
 	return Vector2(627.+x,y+(edge-946.)*bell((y-946.)/95.)*bell(x/305.))
 
 static func width(role: String,y: float) -> float:
-	if role=="WALLY": return 1.1+.34*smoothstep(900.,1200.,y)
-	if role=="WREN": return .98-.03*smoothstep(785.,1070.,y)
+	if role=="WALLY": return 1.04-.09*bell((y-805.)/135.)+.22*smoothstep(925.,1200.,y)
+	if role=="WREN": return 1.02+.04*bell((y-820.)/138.)
 	return 1.
 
 static func bell(x: float) -> float:
@@ -80,7 +80,8 @@ static func surface(role: String,gap: float,rounding: float) -> Array:
 				if role=="WREN":
 					d -= 11.*bell(x/101.)*bell((y-728.)/78.)
 				elif role=="WALLY":
-					d += 10.*bell(x/116.)*bell((y-715.)/102.)+9.*bell(x/185.)*bell((y-860.)/47.)
+					d += 5.*bell(x/73.)*bell((y-707.)/102.)+8.*bell(x/177.)*bell((y-860.)/47.)
+					d -= 9.*bell((absf(x)-259.)/85.)*bell((y-778.)/101.)
 				var p := Vector3(-x*width(role,y)*.000245,.123-(y-535.)*.000245,-d*.001)
 				var mouth := bell((y-940.)/128.)
 				p.x *= 1.-.36*rounding*mouth*weight

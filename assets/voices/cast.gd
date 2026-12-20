@@ -112,5 +112,13 @@ const TAKES := {
 	"See that old water tower? Relay Six is just past it.": "dot_108",
 	"Leave it! I'll take the long road.": "rook_109",
 	"There's a can of fuel by the pump. Help yourself.": "dot_110",
-	"We used to stop here for pie. Same slice has been in the window for years.": "dot_111"
+	"We used to stop here for pie. Same slice has been in the window for years.": "dot_111",
+	"Fortieth summer. Kid? Are you there?": "june_112",
+	"Under your seat, Kid. I left you a drawing.": "june_113",
+	"I watched June draw this three years ago.": "dot_114",
+	"A radio room. Who's Wren?": "dot_115",
+	"Wren... she drew you a radio room.": "dot_116",
+	"I'm Wren.": "wren_117",
+	"I've never met June.": "wren_118",
+	"How did she know my name?": "wren_119"
 }

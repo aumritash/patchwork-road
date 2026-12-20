@@ -240,6 +240,11 @@ func _ready() -> void:
 		mix = AudioEffectCapture.new()
 		AudioServer.add_bus_effect(0,mix)
 	_steps = PLANS.get(plan, []).duplicate(true)
+	if plan in ["ending_asked","ending_stay"]:
+		_steps = PLANS.ending.duplicate(true)
+		for step in _steps:
+			if step[1]=="choose": step[2] = 1 if plan=="ending_asked" else 2
+			if step[1]=="expect": step[3] = "asked" if plan=="ending_asked" else "stay"
 	if plan=="longstory":
 		_steps = PLANS.story.duplicate(true)
 		_steps.insert(3,[6.05,"waitz",3450.])
@@ -366,13 +371,12 @@ func _run(s: Array) -> void:
 		"verify_story":
 			print("bot: voiced captions ",demo.hud.spoken_count," missing ", demo.hud.voice_misses)
 			if demo.hud.voice_misses != 0: _failures += 1
-			var other = demo.get_node_or_null("OtherMarge")
-			if not other or not other.beams.visible or demo.snow.visible or demo.director.whiteout>.01:
-				printerr("bot: FAIL second truck reveal")
+			if not demo.director.plan_revealed or not demo.hud.wren_known:
+				printerr("bot: FAIL June's drawing or passenger reveal")
 				_failures += 1
 			# Nine tapes and one earlier broadcast. June's live signal is never a cassette.
 			print("bot: tapes ", demo.hud.tapes.size(), " archive ", demo.hud.archive.size())
-			if demo.hud.tapes.size() != 9 or demo.hud.tapes.has("Forty-first summer.") or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 10:
+			if demo.hud.tapes.size() != 9 or demo.hud.tapes.has("Under your seat, Kid. I left you a drawing.") or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 10:
 				printerr("bot: FAIL radio log or passenger keepsake")
 				_failures += 1
 		"expect":
@@ -420,7 +424,11 @@ func _done(s: Array) -> bool:
 				Input.parse_input_event(response.duplicate())
 				response.pressed = false
 				Input.parse_input_event(response.duplicate())
-			return demo.director._flags.has("ended") and hud._fade.color.a>=.99 and demo.director.facts.get("answered")== (plan!="bypass")
+			if not demo.director._flags.has("ended"): return false
+			if demo.director._wren.visible==demo.director._wren_radio.visible or not hud.wren_known:
+				printerr("bot: FAIL expected one visible Wren at the end")
+				_failures += 1
+			return demo.director.plan_revealed and hud._fade.color.a>=.99 and demo.director.facts.get("answered")== (plan!="bypass")
 		"waitask":
 			return bool(demo.hud.call("asking"))
 		"walkaisle":

@@ -7,7 +7,7 @@ const RED := Color("962a27")
 static func build(actor,st: SurfaceTool,skin: Color) -> void:
 	var kid: bool = actor.role=="WREN"
 	for s: float in [-1.,1.]:
-		var ear := Vector3((.103 if kid else .113)*s,.102,.0)
+		var ear := Vector3((.105 if kid else .106)*s,.102,.0)
 		actor.oval(st,ear,Vector3(.021,.039,.026),skin)
 		actor.oval(st,ear+Vector3(.009*s,.003,-.012),Vector3(.012,.024,.014),skin.darkened(.52))
 		for j in 9:
@@ -42,25 +42,29 @@ static func lock(st: SurfaceTool,p: Vector3,c: Vector3,end: Vector3,r: float,col
 		last = ring
 
 static func _wren(actor,st: SurfaceTool) -> void:
-	var auburn := Color("5b251e")
+	var auburn := Color("803720")
 	actor.oval(st,Vector3(0,.18,.033),Vector3(.124,.136,.133),Color("361c1d"))
 	actor.oval(st,Vector3(0,.242,-.043),Vector3(.12,.073,.108),auburn)
 	for i in 22:
 		var a := float(i)*TAU/22.
 		var p := Vector3(.081*sin(a),.263,.046+.074*cos(a))
 		var q := Vector3(.139*sin(a),.155,.048+.132*cos(a))
-		var tail := Vector3(.109*sin(a),.026+.02*sin(7.*a),.063+.088*cos(a))
+		var tail := Vector3(.109*sin(a),-.009+.035*sin(7.*a),.063+.088*cos(a))
 		lock(st,p,q,tail,.031,Color("391d1d").lerp(auburn,.55+.45*sin(2.*i)))
 	for s: float in [-1.,1.]:
 		for i in 8:
 			var p := Vector3(-.028,.286-.005*i,-.079-.008*i)
 			var q := Vector3(s*(.073+.006*i),.308-.012*i+.009*sin(i*4.),-.12+.004*i)
-			var tail := Vector3(s*(.115+.012*sin(i)),.224-i*.014,-.026-i*.008)
+			var tail := Vector3(s*(.115+.012*sin(i)),.218-i*.014,-.026-i*.008)
 			lock(st,p,q,tail,.023-.0009*i,auburn.lightened(.025*((i+1)%3)))
 		for j in 3:
 			lock(st,Vector3(.098*s,.207,-.047+j*.014),Vector3(.118*s,.154,-.072+j*.013),Vector3(.094*s,.072+j*.015,-.059+j*.008),.013,auburn)
 	for j in 3:
 		lock(st,Vector3(-.056+j*.017,.266,-.122),Vector3(.009+j*.022,.236,-.171),Vector3(.025+j*.024,.159+j*.016,-.146+j*.012),.012-j*.001,Color("723124"))
+	for s: float in [-1.,1.]:
+		for i in 4:
+			var x := s*(.096+.004*i)
+			lock(st,Vector3(x,.166,.05),Vector3(x*1.17,.08,.071),Vector3(x*1.06,.008+i*.011,.015),.014,auburn.darkened(.08*i))
 	# Two scavenged brass hair clips.
 	for j in 2:
 		var p := Vector3(-.084,.204+.012*j,-.112)
@@ -76,13 +80,13 @@ static func _wally(actor,st: SurfaceTool) -> void:
 		for j in 5:
 			lock(st,Vector3(.107*s,.106,.008*j-.026),Vector3(.114*s,.078,.008*j-.019),Vector3(.103*s,.045+j*.003,-.047+.009*j),.009,grey)
 		# Thin frames sit clear of the brow and the bridge of the nose.
-		var centre := Vector3(s*.053,.121,-.154)
+		var centre := Vector3(s*.053,.119,-.154)
 		for i in 28:
 			var a := TAU*i/28.
 			var b := TAU*(i+1)/28.
 			var p := Vector3(.0415*cos(a),.036*sin(a),s*.009*cos(a))
 			var q := Vector3(.0415*cos(b),.036*sin(b),s*.009*cos(b))
-			K.limb(st,centre+p,centre+q,.0028,.0028,7,INK)
+			K.limb(st,centre+p,centre+q,.0021,.0021,7,Color("48312a"))
 			if i in [3,4,5]: K.limb(st,centre+p+Vector3.FORWARD*.002,centre+q+Vector3.FORWARD*.002,.0011,.0011,5,IVORY)
 		K.limb(st,centre+Vector3(s*.041,0,.009),Vector3(s*.119,.139,.0),.003,.002,6,INK)
 		K.limb(st,centre+Vector3(s*.04,0,.009),centre+Vector3(s*.044,.001,.01),.005,.005,6,Color("c68a40"))

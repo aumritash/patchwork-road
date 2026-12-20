@@ -341,6 +341,12 @@ func caption(who: String, text: String) -> void:
 	if not talking(): _next_line()
 
 
+func show_drawing(plan: Control) -> void:
+	var root := _line_box.get_parent()
+	root.add_child(plan)
+	root.move_child(plan,_line_box.get_index())
+
+
 func live(text: String) -> void:
 	# A live reply cannot be replayed at the cassette deck.
 	_lines.append({"speaker":"JUNE","live":true,"text":text,"time":1.6+text.length()*.055})

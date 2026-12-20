@@ -247,7 +247,6 @@ func _process(dt: float) -> void:
 	storm = clampf((sand+snow)*(.74+.23*sin(elapsed*1.74)+.08*sin(elapsed*3.6)),0.,1.)
 	var post: ShaderMaterial = game.post.mesh.material
 	post.set_shader_parameter("squall_power",storm)
-	post.set_shader_parameter("pale",game.director.whiteout)
 	var signal_level: float = 1. if game.hud.current_who in ["JUNE","TRANSMISSION","BULL","SNARE","KITE","ROOK"] else .08
 	dial.get_node("Needle").rotation.z = -.92+signal_level*(1.08+.43*sin(elapsed*19.)+.22*sin(elapsed*8.))
 	game.hud.stores.text = "FUEL %d   BAT %d   •   %d SCRAP" % [ceil(m.fuel),ceil(m.charge),scrap]

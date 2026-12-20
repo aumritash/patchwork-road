@@ -202,7 +202,7 @@ func _process(delta: float) -> void:
 		seller.perform(delta,speaker=="WALLY",eye,mouth)
 	for guest in [_wren,_wren_radio]:
 		if guest.visible:
-			guest.look_out = facts.wren=="stay"
+			guest.look_out = facts.wren=="stay" and beat!="end"
 			guest.receiving = hud.talking() and hud.current_who in ["JUNE","TRANSMISSION"]
 			guest.perform(delta,speaker=="WREN",eye,mouth)
 
@@ -700,14 +700,13 @@ func _wren_talk() -> void:
 
 var awaiting_horn := false
 var answer := 0
-var whiteout := 0.
+var plan_revealed := false
 
 
 func _last_signal() -> void:
 	world.sound.cue("static")
-	await get_tree().create_timer(1.1,false).timeout
-	hud.live("Forty-first summer.")
-	hud.say("DOT", "Wait. She said forty-first.")
+	await get_tree().create_timer(1.0,false).timeout
+	hud.live("Fortieth summer. Kid? Are you there?")
 	if facts.wren=="stay":
 		hud.say("WREN", "That's coming in live. Look at the needle.")
 	else:
@@ -726,33 +725,58 @@ func _last_signal() -> void:
 	else:
 		hud.live("Kid? Are you still there?")
 	await hud.lines_done
-	world.sound.cue("seam")
-	var tear := create_tween()
-	tear.tween_property(self,"whiteout",1.,2.3).set_trans(Tween.TRANS_SINE)
-	await get_tree().create_timer(1.1,false).timeout
-	hud.live("Don't let them cut the road.")
+	await get_tree().create_timer(.55,false).timeout
+	hud.live("Under your seat, Kid. I left you a drawing.")
 	await hud.lines_done
 	world.sound.cue("static")
 
 
-func _double() -> void:
-	var other := preload("res://game/demo/double.gd").new()
-	world.add_child(other)
-	marge.set_lights(false)
-	other.setup(world)
-	world.snow.hide()
-	var eye := Vector3(-.39,2.8,-3.56)
-	player.closeup = Transform3D(Basis.looking_at(marge.body.to_local(other.position+Vector3.UP*2.4)-eye),eye)
-	var clear := create_tween()
-	clear.tween_property(self,"whiteout",0.,1.65).set_trans(Tween.TRANS_SINE)
-	await clear.finished
-	await get_tree().create_timer(1.15,false).timeout
-	other.ignite()
-	world.sound.cue("relay")
-	await get_tree().create_timer(.95,false).timeout
-	hud.say("DOT", "That's us.")
+func _drawing() -> void:
+	var plan := preload("res://game/demo/june_plan.gd").new()
+	hud.show_drawing(plan)
+	world.sound.cue("bunk")
+	await plan.unfold(player.reduce_shake)
+	await get_tree().create_timer(1.35,false).timeout
+	hud.say("DOT", "I watched June draw this three years ago.")
 	await hud.lines_done
-	await get_tree().create_timer(.35,false).timeout
+	await plan.focus_radio(player.reduce_shake)
+	plan_revealed = true
+	await get_tree().create_timer(1.,false).timeout
+	if facts.wren=="":
+		hud.say("DOT", "A radio room. Who's Wren?")
+	else:
+		hud.say("DOT", "Wren... she drew you a radio room.")
+	await hud.lines_done
+	var guest := _wren_radio if _wren_radio.visible else _wren
+	guest.visible = true
+	guest.look_out = false
+	guest.guarded = false
+	curtain.scale.z = .12
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color("ffca97")
+	lamp.light_energy = .48
+	lamp.omni_range = 1.55
+	guest.add_child(lamp)
+	lamp.position = Vector3(.28,.89,-.53)
+	# Cut to the actual passenger and keep the drawing clear of subtitles.
+	var eye := Vector3(.235,.83,-.625) if guest==_wren_radio else Vector3(.175,.825,-.89)
+	player.conversation_frame = guest
+	player.closeup = Transform3D(Basis.looking_at(Vector3(0,.67,-.06)-eye),eye)
+	await plan.lower(player.reduce_shake)
+	plan.queue_free()
+	if facts.wren=="":
+		world.sound.cue("bunk")
+		hud.say("WREN", "I'm Wren.")
+		await hud.lines_done
+		hud.wren_known = true
+	await get_tree().create_timer(.55,false).timeout
+	hud.say("WREN", "I've never met June.")
+	await hud.lines_done
+	await get_tree().create_timer(.7,false).timeout
+	hud.say("WREN", "How did she know my name?")
+	await hud.lines_done
+	await get_tree().create_timer(1.1,false).timeout
+	lamp.queue_free()
 
 
 func _ending() -> void:
@@ -769,7 +793,7 @@ func _ending() -> void:
 	marge.driver = "none"
 	await player.frame_speaker(marge.body,Vector3(-.39,2.8,-3.56),Vector3(-.12,2.94,-9.))
 	await _last_signal()
-	await _double()
+	await _drawing()
 	hud.fade(1.0,.12)
 	await get_tree().create_timer(.38,false).timeout
 	hud.card("PATCHWORK ROAD","")
@@ -784,7 +808,7 @@ func _ending() -> void:
 	var wrecked := int(facts["wrecked"])
 	road.append("You didn't wreck a single Picker buggy." if wrecked == 0 else ("You wrecked one Picker buggy." if wrecked == 1 else "You wrecked %d Picker buggies." % wrecked))
 	road.append("Old Marge made it with her hull at %d%%." % int(marge.hull))
-	road.append({"asked": "Wren told you her name, and not much else.", "stay": "You let Wren stay.", "town": "Wren is staying until the first town. She says."}.get(facts["wren"], "You left the bunk curtain closed."))
+	road.append({"asked": "Wren told you her name, and not much else.", "stay": "You let Wren stay.", "town": "Wren is staying until the first town. She says."}.get(facts["wren"], "Wren spoke up when she saw her name."))
 	if facts["repair"] == "player":
 		road.append("You kept the lights burning with June's spare fuse.")
 	if facts.has("relay_kit"): road.append("You salvaged the spare plates at Relay Six.")

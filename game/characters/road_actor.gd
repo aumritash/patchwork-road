@@ -109,6 +109,9 @@ func _init(who: String, stance: String) -> void:
 		segment("Boot%d"%side,shin,foot-k,st,foot)
 	add_child(spine)
 	spine.position = hip
+	if w:
+		spine.scale = Vector3(.84,.98,.86)
+		head.scale = Vector3(1.13,1.02,1.12)
 	st = Kit.begin()
 	loft(st,[[-.1,.18,.147,0],[.04,.243,.178,0],[.2,.275 if w else .21,.219 if w else .151,-.015],[.43,.252,.162,0],[.494,.213,.133,0],[.522,.09,.09,0]],coat)
 	var neck_base := Transform3D(Basis(),Vector3.UP*.48)
@@ -166,7 +169,7 @@ func _init(who: String, stance: String) -> void:
 		var arm := Node3D.new()
 		arms.append(arm)
 		spine.add_child(arm)
-		arm.position = Vector3(side*.22,.415,0)
+		arm.position = Vector3(side*.22,.385 if w else .415,0)
 		var elbow := Vector3(.072*side,-.278,-.042)
 		var wrist := Vector3(.046*side,-.535,-.117)
 		if seated:
@@ -316,7 +319,7 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 		wrists[i].rotation.x = (.12*gesture if pose=="stand" else .08*sin(clock*5.) if pose=="radio" else 0.)
 	head.rotation.y = lerp_angle(head.rotation.y,turn*.82+sin(clock*1.7)*.042,ease)
 	head.rotation.x = lerpf(head.rotation.x,clampf(atan2(gaze.y,gaze.length()),-.29,.26)-(.15 if nervous else .04)+speech_weight*.061*sin(clock*5),ease)
-	spine.rotation.x = lerpf(spine.rotation.x,-.08-(.19 if nervous else 0.0)+.018*sin(clock*2.4),ease)
+	spine.rotation.x = lerpf(spine.rotation.x,-.08-(.19 if nervous else .14 if role=="WALLY" else 0.)+.018*sin(clock*2.4),ease)
 	if role=="DOT" and passenger:
 		spine.rotation.y = lerp_angle(spine.rotation.y,turn*.23*speech_weight,ease)
 	else:
@@ -368,7 +371,8 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 		arms[1].rotation.x = .09+speech_weight*(.58+.25*sin(clock*3))
 		arms[0].rotation.x = .08+.045*sin(clock*2)
 		elbows[1].rotation.x = .21+speech_weight*.34
-		spine.rotation.z = .025*sin(clock*1.37)
+		spine.rotation.z = .028+.019*sin(clock*1.37)
+		head.rotation.x += .006*ease
 	if pose=="sit":
 		arms[0].rotation.x = (.38 if nervous else .04)+speech_weight*.14*sin(clock*4)
 		arms[1].rotation.x = .06+speech_weight*.17

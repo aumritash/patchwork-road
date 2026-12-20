@@ -38,6 +38,8 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 
 ## 2. Status
 
+**June’s drawing on road-art, 20 Dec.** The horn or silence now leads to a three-storey plan and a close-up of Wren where she actually is. If the curtain stayed closed she introduces herself. The old duplicate truck is off the story path. The Wally and Wren face sheets and the plan are original generated art. Their landmarks and forms are in painted_face.gd and headwear.gd. Takes 112–119 are Kokoro drafts. To check the scene, start at -1260 and turn on the lights. Try leaving the curtain shut as well as each bunk choice.
+
 **The Last Stop on road-art, 20 Dec.** The run starts at z=6200. The extra 5.5 km adds about five minutes in the longstory bot compared with story at 700. Fuel burns more slowly on the approach. The optional station at z=3200 has a fuel can, tomorrow's weather and a phone. Answering changes Captain Rook's dialogue and the journal. Four hits drive him off and free his place in the five-picker wave. New voices are Kokoro drafts. Run the station bot at 3200 for the on-foot round trip or longstory at 6200 for the uninterrupted drive. See game/demo/approach.gd, last_stop.gd, station_model.gd and pickers.gd.
 
 **Headlights on road-art, 20 Dec.** The cab is the default. C or D-pad left toggles an exterior view while seated, with mouse/stick orbit and automatic recentring. Conversation framing and leaving the wheel return the player to first person. The manual mirror still works. Terrain and nearby obstacle samples raise the camera. Narrow gaps, cables and opaque scenery can still obstruct it. Verify these on a physical controller in a future pass.
