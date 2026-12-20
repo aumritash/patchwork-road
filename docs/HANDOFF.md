@@ -167,7 +167,7 @@ godot --headless --path . res://game/demo/demo.tscn --quit-after 200 2>&1 | grep
 Let the bot play a plan and save screenshots to `out/demo/` (cloud containers need `xvfb-run`):
 
 ```bash
-xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://game/demo/demo.tscn --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 30 --disable-vsync -- --bot=tour
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://game/demo/demo.tscn --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 30 --disable-vsync -- --start=700 --bot=tour
 ```
 
 The bot prints `bot:` lines with where everything is, and exits with code 1 if a step failed (for example "wanted focus on ladder, have nothing"). Rendering in software OpenGL takes about 0.8 s per frame at 1280×720, so the 37-second `tour` plan takes about 15 minutes: run it in the background, or at `960x540`.
@@ -175,7 +175,7 @@ The bot prints `bot:` lines with where everything is, and exits with code 1 if a
 Run a bot plan headless, with no rendering: runtime depends on the machine. Screenshots are skipped, the logic is all there:
 
 ```bash
-godot --headless --path . res://game/demo/demo.tscn --fixed-fps 30 -- --bot=story
+godot --headless --path . res://game/demo/demo.tscn --fixed-fps 30 -- --start=700 --bot=story
 ```
 
 Start further down the road to test a later beat:
@@ -188,7 +188,7 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
-1. Listen to the voiced build and note the ID of any take to redo (1,341 free ElevenLabs credits left). Fix the three bot plans in the first log entry so CI passes again.
+1. Listen to the voiced build and note the ID of any take to redo (1,341 free ElevenLabs credits left). Use the launch coordinates in .github/workflows/ci.yml for automated checks.
 2. Watch a first-time player approach the pump and pass the freight cars. Recheck the request to halve each stretch before changing route distances. Confirm they notice the pie and understand why Wren seeing her name matters.
 3. Check June’s live answer and the imitation over engine noise, then test each ending with the bunks open and closed.
 
@@ -203,6 +203,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Codex. The tour stopped at z=5987 after the route extension. The parking prompt only appears at Wally’s van. Starting at z=700 restores the timed stop at z=487 with the original speed and HUD checks. The short story, early Wren, bypass and relay plans also use the original approach. Night and ending now begin in Frostwood. CI covers the new approach with ignition and station plans. Use `--bot=longstory` from the default start for the uninterrupted drive. The release tag remains at 9fac8c9.
 
 20 Dec 2026, Claude. Recorded Dot with Sadie and retook five of her lines. `--start=540 --bot=story` played from Wally to the end page in real time with all 66 lines on ElevenLabs clips and no failures. Station, wally, chase, night, ending_stay and crew also pass. Three plans exactly as `ci.yml` runs them fail here with either voice set: `--bot=story` and `--bot=early_wren` run out of their 210 s wait since Route Nine was extended, and `--start=-330 --bot=night` now starts in the chase. `--start=540` (story) and `--start=-1050` (night) work; early_wren has no working start yet.
 

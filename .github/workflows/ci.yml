@@ -61,20 +61,24 @@ jobs:
               exit 1
             fi
           }
-          run_plan --bot=tour
+          # The timed tour must brake beside Wally. The full route now begins
+          # 5.5 km earlier, so exercise its ignition and station separately.
+          run_plan --start=700 --bot=tour
+          run_plan --bot=ignition
+          run_plan --start=3200 --bot=station
           run_plan --start=-70 --bot=repair
-          run_plan --bot=bypass
-          run_plan --bot=walk
-          run_plan --bot=crew
-          run_plan --bot=relay
+          run_plan --start=700 --bot=bypass
+          run_plan --start=700 --bot=walk
+          run_plan --start=700 --bot=crew
+          run_plan --start=700 --bot=relay
           run_plan --start=300 --bot=chase
-          run_plan --start=300 --bot=rammed
-          run_plan --start=-330 --bot=night
-          run_plan --bot=story
-          run_plan --bot=early_wren
+          run_plan --start=60 --bot=rammed
+          run_plan --start=-1050 --bot=night
+          run_plan --start=700 --bot=story
+          run_plan --start=700 --bot=early_wren
           run_plan --start=540 --bot=wally
           run_plan --start=367 --bot=inspection
-          run_plan --start=-540 --bot=ending
+          run_plan --start=-1260 --bot=ending
           run_plan --bot=menu
 
   builds:
