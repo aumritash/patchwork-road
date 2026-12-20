@@ -1,0 +1,125 @@
+Role	File	Cue	Seconds	Dialogue
+Dot	dot_01	Dot	4.37	June left that tape under your seat. She made me promise to leave it there.
+Dot	dot_02	Dot	4.06	Pink van on the shoulder. We can stop and see if he needs a hand.
+Dot	dot_03	Dot	1.66	All right. Keep going.
+Dot	dot_05	Dot	2.11	Pickers! Coming up fast behind us!
+Dot	dot_06	Dot	1.39	Pickers! Floor it!
+Dot	dot_07	Dot	1.96	I'm not driving. I'm steering.
+Dot	dot_08	Dot	1.66	Hold on. We're on the pink!
+Dot	dot_09	Dot	1.97	Look at them. Braking at the line.
+Dot	dot_10	Dot	2.27	...She knew I'd be on this road.
+Dot	dot_12	Dot	6.53	Those tall creatures are Stilts. Our headlights freeze them. In the dark, they move again.
+Echo	transmission_13	Imitation	3.65	Kid? It's cold out here. Can you stop a minute?
+Dot	dot_14	Dot	2.81	Keep moving. June always gave the year.
+Dot	dot_15	Dot	2.04	That came from the bunks. Hello?
+Wren	wren_16	Wren	3.83	Please... don't open it yet.
+Dot	dot_17	Dot	4.03	See those two lines? Same summer. She caught you standing on a spanner.
+Dot	dot_18	Dot	1.38	She kept both.
+Wally	wally_19	Wally	3.12	Easy there. You with those boys in the buggies?
+Wally	wally_20	Wally	3.96	Oh. Sorry. Last lot helped themselves to my fuel.
+Wally	wally_21	Wally	3.88	Over the ridge. Took my last can of fuel with them.
+Wally	wally_22	Wally	4.69	I'm Wally. Listen, have you passed a woman with a red suitcase?
+Wally	wally_23	Wally	6.27	My wife, Rosa. We said we'd meet here if we got split up.
+Wally	wally_24	Wally	5.57	Forty years... I still park where she can see the sign.
+Wally	wally_25	Wally	2.72	Blend! Burns anywhere. You're a saint.
+Wally	wally_26	Wally	6.44	That's all anybody can do. Dark hair, a laugh like a kettle. You'd know her.
+Wally	wally_27	Wally	2.47	Thanks. Mind that ridge, will you?
+Wally	wally_28	Wally	4.08	Here. Take a peach ice. It's going to melt on me anyway.
+Wally	wally_29	Wally	5.23	And if you see her... tell her I kept the van pink.
+Wren	wren_30	Wren	4.99	I'll get out. Just... past the woods. Please.
+Dot	dot_31	Dot	1.91	How long have you been back there?
+Wren	wren_32	Wren	5.05	Since the Car Deck. I tried to ask for a ride. You were already pulling away.
+Dot	dot_33	Dot	1.69	And you climbed in anyway?
+Wren	wren_35	Wren	3.05	Wren. Just Wren. I'm good with radios.
+Wren	wren_36	Wren	1.92	I used to fix them on the Deck.
+Wren	wren_37	Wren	4.2	You mean it? ... Thank you. I'm Wren.
+Wren	wren_38	Wren	2.49	I'm good with radios. I'll earn it.
+Wren	wren_39	Wren	3.23	First town. Okay. I'm Wren.
+Wren	wren_40	Wren	1.4	I'll stay back here.
+Dot	dot_41	Dot	2.19	All right, Wren. Next time you knock.
+Wren	wren_42	Wren	2.61	Listen. There's someone on the other end.
+Dot	dot_44	Dot	2.21	She's done! She can't take any more!
+Dot	dot_45	Dot	2.43	It's coming for us! Turn the headlights on!
+June	june_46	Tape	7.47	Fortieth summer. Hey, Kid. If Marge is running, I'm gone, and you've got about a hundred questions.
+June	june_47	Tape	2.96	Good. Hold onto them. Go see the Ribs.
+June	june_48	Tape	4.66	Biscuit gets the passenger seat. Don't argue with him; I never won.
+June	june_49	Tape	4.41	Ninth summer. Lou says the water came with the ship. She's right.
+June	june_50	Tape	3.87	The ship and the whale came on the same water, all of it at once.
+June	june_51	Tape	4.62	Somebody chose how much water to send. Doesn't anybody ever wonder who?
+June	june_52	Tape	5.58	Fortieth summer. If you're on the Kettle, stay on the pink and don't look at the Horn Tree, Dot.
+June	june_53	Tape	4.11	Kid, look after her. She'll say she doesn't need it.
+June	june_54	Tape	5.96	And the girl who hangs round the garage? She's not from where she says. Neither am I.
+Dot	dot_55	Dot	2.13	More of them! Off the dunes on the right!
+Dot	dot_56	Dot	1.29	They're ramming us!
+Dot	dot_57	Dot	1.35	Brace yourself!
+Dot	dot_58	Dot	1.98	That's coming out of your share, Boss!
+Dot	dot_59	Dot	1.26	Get them off her!
+Dot	dot_60	Dot	1.09	Got one!
+Dot	dot_61	Dot	1.21	Ha! Scrap!
+Dot	dot_62	Dot	1.35	That's one less!
+Dot	dot_63	Dot	1.37	Nice shot, Boss!
+Dot	dot_65	Dot	1.38	Got her. Go on.
+Dot	dot_66	Dot	1.65	Pulling over. Hang on.
+Relay	fm_relay	Relay	6.2	Relay Six to all posts. No beds left. Leave the porch light on for stragglers.
+North	fm_north	North	4.32	Anyone north of the pink, keep your lamps on. They move when it goes dark.
+Patrol	fm_patrol	Patrol	7.21	Patrol Nine. Find the girl in the yellow coat. Collect her radio. No witnesses.
+Bull	bull_70	Bull	1.49	That bumper's mine!
+Bull	bull_71	Bull	1.76	Still got one good wheel!
+Snare	snare_72	Snare	2.34	Hold her steady. I'll hook the axle.
+Snare	snare_73	Snare	1.81	Got another line for you.
+Kite	kite_74	Kite	2.07	Get me alongside. I'm going over!
+Kite	kite_75	Kite	1.5	You missed me, old girl!
+Dot	dot_76	Dot	1.66	Wait. Look at the road.
+Dot	dot_77	Dot	1.78	Lights! Turn the headlights on!
+Dot	dot_78	Dot	1.21	See that?
+Dot	dot_79	Dot	1.8	They can't move in the light.
+Dot	dot_80	Dot	2.32	Pickers! Give me the wheel. Take the ladder!
+Wren	wren_81	Wren	2.9	The tape deck didn't click. That wasn't her.
+Dot	dot_82	Dot	1.09	It hit us!
+Dot	dot_83	Dot	1.55	There. That's a Stilt.
+Wren	wren_86	Wren	2.62	That's coming in live. Look at the needle.
+June	june_87	Live	3.52	Hey, Kid. If you can hear me, sound the horn.
+June	june_88	Live	3.05	Oh, thank God. I hear you.
+June	june_89	Live	2.63	Kid? Are you still there?
+Dot	dot_91	Dot	1.77	That tape deck's empty.
+Dot	dot_93	Dot	5.26	Those empty towers used to catch the fog. June could get a whole kettle out of one.
+Dot	dot_94	Dot	3.63	There's a light on at the Last Stop. Pumps are on the right.
+Dot	dot_95	Dot	2.78	Even Biscuit won't go inside that place.
+Weather	weather_96	Weather	6.31	Route Nine forecast for tomorrow. Snow at the Last Stop. Two identical vehicles reported.
+Caller	caller_97	Caller	3.87	Kid? Put your hand on the glass. Can you feel the snow yet?
+Caller	caller_98	Caller	3.89	Don't give Rook the tape. He thinks it'll bring his brother back.
+Dot	dot_99	Dot	2.52	That phone hasn't had a wire since the flood.
+Dot	dot_100	Dot	1.84	You left it ringing. Good.
+Rook	rook_101	Rook	4.29	I know that engine. That's June's truck.
+Dot	dot_102	Dot	2.57	Captain Rook. He used to ride with June.
+Rook	rook_103	Rook	3.53	June promised me my brother. All I got was a tape.
+Rook	rook_104	Rook	3.45	Snare, take the axle. I want that tape intact.
+Rook	rook_105	Rook	4.24	That's enough! Everybody back! I'm not losing anyone else to that line.
+Rook	rook_106	Rook	3.16	You picked up that phone. Did you hear him?
+Dot	dot_107	Dot	5.25	June used to count the freight cars. She'd always get a different number on the way back.
+Dot	dot_108	Dot	3.51	See that old water tower? Relay Six is just past it.
+Rook	rook_109	Rook	2.91	Leave it! I'll take the long road.
+Dot	dot_110	Dot	2.89	There's a can of fuel by the pump. Help yourself.
+Dot	dot_111	Dot	4.86	We used to stop here for pie. Same slice has been in the window for years.
+June	june_112	Live	3.79	Fortieth summer. Kid? Are you there?
+June	june_113	Live	3.47	Under your seat, Kid. I left you a drawing.
+Dot	dot_114	Dot	3.09	I watched June draw this three years ago.
+Dot	dot_115	Dot	3.78	A radio room. Who's Wren?
+Dot	dot_116	Dot	3.82	Wren... she drew you a radio room.
+Wren	wren_117	Wren	1.09	I'm Wren.
+Wren	wren_118	Wren	2.04	I've never met June.
+Wren	wren_119	Wren	2.02	How did she know my name?
+Dot	dot_120	Optional	3.73	Yellow coat. Headset. You're the girl the patrol is looking for.
+Wren	wren_121	Optional	5.45	I heard them calling out names. Then I heard mine. I hid when I saw their lights.
+Wren	wren_122	Optional	4.91	The patrol was checking every cab. I thought if I stayed quiet they'd miss me.
+Dot	dot_123	Optional	4.93	That patrol notice said bring her in alive. They didn't say what happens after.
+Dot	dot_124	Optional	2.62	Save the questions. I need you on that gun.
+Dot	dot_125	Optional	4.99	I used to sleep through the engine. Then June fixed the rattle. Didn't sleep for a week.
+Dot	dot_126	Optional	2.43	You hear that little tick? I put it back.
+Dot	dot_127	Optional	4.54	That dog saved my life once. Bit through a live wire.
+Dot	dot_128	Optional	2.72	Mind you, he was the one who started the fire.
+Dot	dot_129	Optional	3.33	If we ever find a lake, I'm taking a whole day off.
+Dot	dot_130	Optional	2.57	You can wash the truck. I'll be in the water.
+Dot	dot_131	Optional	2.85	Here. You get half. And save the crust for Biscuit.
+Wren	wren_132	Optional	3.39	Here. You get half. And save the crust for Biscuit.
+Dot	dot_133	Optional	3.56	That smells like June's coffee. Leave mine on the stove.

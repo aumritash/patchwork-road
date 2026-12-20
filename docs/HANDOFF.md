@@ -4,7 +4,7 @@
 
 **Rule for whoever is working:** update this file after every meaningful step (something built, tested, fixed or decided), and push it with that work. Keep "Status" and "Next steps" true. The README holds the project's settled decisions and conventions; this file holds the work in flight.
 
-*Last updated: 20 Dec 2026, by Codex (local road-art branch). Check `git status -sb` and `git log -1` for branch state.*
+*Last updated: 20 Dec 2026, by Codex (road-art integration). Check `git status -sb` and `git log -1` for branch state.*
 
 ---
 
@@ -37,6 +37,12 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 ---
 
 ## 2. Status
+
+**Current snapshot, 20 Dec 2026.** The integrated game takes precedence over the older milestones below. Start at the menu for the full route. The Last Stop window contains the pie. Approaching on foot with the pie in view triggers Dot’s memory and inspecting it reveals that it is warm. Continue to Wally’s pink van, the chase and Frostwood. The live horn exchange leads to June’s drawing of a future three-storey Marge and Wren’s reaction. The extra floors and moving city remain outside this demo. Future crew growth should happen gradually.
+
+**Dialogue coverage.** There are 124 active takes across 14 roles. The 133 WAVs include nine older takes. The 14 latest performances cover optional cab conversations, coffee, food and patrol dialogue. Dot and Wren have separate readings of the shared meal line. The original Kokoro mix remains the default. [Audio workflow](AUDIO.md#current-cast-review) covers the script, comparison mode and private ElevenLabs experiment.
+
+**Verification.** Godot 4.8 passed 148 local checks. The Windows export passed the wally, crew, ending_stay, station and ignition bots. A local override test checked replacement, missing-file fallback and original-only mode. These tests do not evaluate acting or real-time lip sync. No authenticated ElevenLabs generation has been verified.
 
 **Biscuit and radio on road-art.** Biscuit follows the player at Wally's van and returns on boarding. Cabin petting still targets the Snout pivot. The dialogue bus uses separate bands for live June and the tapes. Use --dot-audition with files named dot_01, dot_07 and dot_77 (MP3 or WAV) in a Dot audition folder beside the executable to compare with the originals before ignition. These local files are outside the shipped game assets. No ElevenLabs voice has been included.
 
@@ -180,6 +186,10 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
+1. Compare Dot’s three auditions in the cab. Check whether the quiet line, dry joke and urgent warning sound like the same person. Review the remaining voices only after settling Dot.
+2. Watch a first-time player approach the pump and pass the freight cars. Recheck the request to halve each stretch before changing route distances. Confirm they notice the pie and understand why Wren seeing her name matters.
+3. Check June’s live answer and the imitation over engine noise, then test each ending with the bunks open and closed.
+
 Verify the full route on physical controls, including gamepad, and listen for dialogue and engine balance. Local rendered tests used dummy audio.
 
 Review the new cab, character close-ups and night contrast on a real drive. Profile the denser geometry on Steam Deck before setting a performance target.
@@ -191,6 +201,9 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+20 Dec 2026, Codex. Integrated the road-art history with the story synopsis and marketing research on main. Added the pie interaction, optional dialogue, cast review and local replacement workflow. The ElevenLabs batch test used simulated responses. No account credentials, generated ElevenLabs takes or Windows packages are part of the source snapshot.
+
 
 20 Dec 2026, Codex. Clear Signal separates live callers from June?s tape, names the crew as they introduce themselves and labels speakers in the radio log. Dot explains the headlight rule before tape three. The Frostwood guide counts the Stilts actually frozen by the night simulation and shows relay outages. Press F or gamepad Y to toggle headlights. The red box on the map table takes a replacement fuse.
 
@@ -209,6 +222,11 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 19 Dec 2026, Codex. Revised driving, gauges, doors, dialogue input, turret aim, checkpoint recovery and night prompts. Added articulated Stilt legs, snow tracks and interaction regression checks. Run Godot with `--headless --fixed-fps 30 --quit-after 720 --script tools/play_checks.gd`.
 
 19 Dec 2026, Codex. Added original model assets, weathered surfaces, lower sun, distance haze, broken ridgelines and a longer approach behind the spawn. Inspected staged Godot renders and ran all 11 bot routes on the exported Windows executable with zero reported failures. No new Linux or handheld verification.
+
+20 Dec 2026, Claude. Plan v0.17: Outbound, the cozy camper-van game with about 1 million wishlists, added as a comparable game (§2.3) and a risk (§14), with what we take from its marketing (§10.8) and a new open question on a Kickstarter (§15, item 13). No code changed.
+
+19 Dec 2026, Claude. `docs/lore/synopsis.md`: the whole story in about three pages with full spoilers, for people who just want to know it, at the owners' request. It summarises the lore bible and adds nothing new. A copy is a Google Doc in the owner's Drive.
+
 
 19 Dec 2026, Claude. The owners asked how to send the demo to a playtester. Every CI build now includes `README.txt` (how to start it, the one-line task, don't share it, the voices are placeholders), `AFTER_YOU_PLAY.txt` (the six questions from `PLAYTEST.md`) and a `licences` folder (Godot, fonts, Kenney, FreePD, credits). The source files are in `dist/`. `PLAYING_THE_DEMO.md` has a new section on sending it.
 

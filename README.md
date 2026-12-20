@@ -4,6 +4,8 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 
 **Status:** The Kettle Run v0.5 is a Windows playtest candidate. Godot 4.8 opens the playable demo. Target announcement in March 2027 and a short public demo by 19 April. See [the plan](docs/KETTLE_RUN.md) and [playtest guide](docs/PLAYTEST.md).
 
+**Current playable build** — The Last Stop, five-Picker pursuit, Frostwood, Wren and the drawing finale are in the game. See the [current handoff](docs/HANDOFF.md#2-status) and [voice review workflow](docs/AUDIO.md#current-cast-review). The bundled performances use Kokoro.
+
 **Picking up the work?** Read [docs/HANDOFF.md](docs/HANDOFF.md): what's being built right now, how far it got, and the next steps. Keep it updated as you go.
 
 - [Handoff](docs/HANDOFF.md): the work in progress, its status and next steps.
@@ -30,7 +32,7 @@ A first-person road-trip survival game for Steam (PC and Steam Deck): live aboar
 | Repo | **Public**, and stays public. Pushes go straight to `main`, no pull requests |
 | What comes next | **A playable base-game demo first; Steamworks and the Steam page later** (19 Dec). The demo's scope and status are in [docs/HANDOFF.md](docs/HANDOFF.md) |
 
-**Still open** (the list is in plan §15): the lore bible's remaining big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher.
+**Still open** (the list is in plan §15): the lore bible's remaining big calls (in [docs/lore/README.md](docs/lore/README.md)); hours per week; who leads design and who leads art direction and marketing; combat level (medium, fought from the rig, is recommended); title and studio name; self-publishing or a publisher; whether to run a Kickstarter after the announce trailer (new in plan v0.17, after the Outbound comparison).
 
 **What exists:** drive, explore the moving cabin, help Wally, fight or evade Pickers, cross the Seam, repair the lights and meet Wren. Esc opens settings and the tape log. Run the separate hook scene with tools/render.sh. The store images remain temporary.
 
