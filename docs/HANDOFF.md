@@ -204,7 +204,7 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 
 ## 6. Log
 
-20 Dec 2026, Codex. The tour stopped at z=5987 after the route extension. The parking prompt only appears at Wally’s van. Starting at z=700 restores the timed stop at z=487 with the original speed and HUD checks. The short story, early Wren, bypass and relay plans also use the original approach. Night and ending now begin in Frostwood. CI covers the new approach with ignition and station plans. Use `--bot=longstory` from the default start for the uninterrupted drive. The release tag remains at 9fac8c9.
+20 Dec 2026, Codex. The tour stopped at z=5987 after the route extension. The parking prompt only appears at Wally’s van. Starting at z=700 restores the timed stop at z=487 with the original speed and HUD checks. The short story, early Wren, bypass and relay plans also use the original approach. Night and ending now begin in Frostwood. CI covers the new approach with ignition and station plans. The Linux export runs `--bot=longstory` from the default start. Its intermediate waypoint at z=3450 keeps each leg within the 210-second wait limit. The release tag remains at 9fac8c9.
 
 20 Dec 2026, Claude. Recorded Dot with Sadie and retook five of her lines. `--start=540 --bot=story` played from Wally to the end page in real time with all 66 lines on ElevenLabs clips and no failures. Station, wally, chase, night, ending_stay and crew also pass. Three plans exactly as `ci.yml` runs them fail here with either voice set: `--bot=story` and `--bot=early_wren` run out of their 210 s wait since Route Nine was extended, and `--start=-330 --bot=night` now starts in the chase. `--start=540` (story) and `--start=-1050` (night) work; early_wren has no working start yet.
 
