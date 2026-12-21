@@ -289,6 +289,8 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
+**First, 21 Dec:** fix items 1 to 4 in [the hands-on playtest](HANDS_ON_21_DEC.md), then run [the outside playtests](PLAYTEST.md). The owner wants these much earlier than the 10 January target. The five AI-generated images (`assets/cast_atlas.png`, `assets/models/*_ink.png`, `june_plan.png`) stay for now; the owner will deal with them later. They conflict with the no-AI-images rule and the Steam disclosure draft, so settle that before the Steam page or any marketing.
+
 Listen on stereo headphones and speakers while turning in the cab and on the roof. Check the level of Rook relative to close engines, and Stilt steps when headlights freeze the creature.
 
 Check whether a new player understands the four-month and three-year gap without prompting. Test both question choices and the missed-bunk route.
@@ -308,6 +310,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+21 Dec 2026, Claude. Played four sections by hand and wrote up 14 problems in [HANDS_ON_21_DEC.md](HANDS_ON_21_DEC.md). No game code changed. All local play checks and the longstory bot passed.
 
 21 Dec 2026. Attached engine, tyre and cabin sounds to Marge, placed moving engines on each Picker and added contact audio for harpoons, collisions, cables, debris and Stilt footsteps. The stereo channel test, gameplay checks, chase, rammed and night plans passed locally.
 
