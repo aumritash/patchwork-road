@@ -38,9 +38,10 @@ func locate(game, who: String) -> void:
 	var ceiling := 18000.
 	var floor_hz := 70.
 	var raider := who in ["ROOK","BULL","SNARE","KITE"]
+	panning_strength = .92 if who in ["DOT","WREN","WALLY","CALLER","WEATHER"] else .55
 	match who:
 		"DOT":
-			at = game.dot_node.global_position + Vector3.UP*1.22
+			at = game.crew.cook.head.global_position if game.crew.cook.visible else game.dot_node.global_position + Vector3.UP*1.22
 		"WALLY":
 			at = director._van.get_node("Wally").global_position + Vector3.UP*1.45
 		"WREN":
@@ -58,7 +59,7 @@ func locate(game, who: String) -> void:
 			ceiling = 3400. if who=="CALLER" else 4700.
 			floor_hz = 310.
 		"TRANSMISSION":
-			ceiling = 5500.
+			ceiling = 2450. if game.hud.active_line.get("text","")==director.facts.get("wally_reply","-") else 5500.
 			floor_hz = 210.
 		"ROOK","BULL","SNARE","KITE":
 			ceiling = 4200.

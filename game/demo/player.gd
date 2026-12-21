@@ -41,6 +41,7 @@ var interactables: Array[Dictionary] = []
 var focus: Dictionary = {}
 ## No walking or interacting (conversations, cutscenes). You can still look.
 var frozen := false
+var resting := false
 ## Look angles in radians. In SEAT and RIG yaw is relative to the truck.
 var yaw := 0.0
 var pitch := 0.0
@@ -84,7 +85,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var m := event as InputEventMouseMotion
 		_look(-m.relative.x * mouse_sensitivity, -m.relative.y * mouse_sensitivity * (-1.0 if invert_y else 1.0))
 	elif event.is_action_pressed("interact") and not frozen:
-		if not focus.is_empty():
+		if resting:
+			interacted.emit("camp_seat")
+		elif not focus.is_empty():
 			interacted.emit(String(focus["id"]))
 		elif mode == Mode.SEAT:
 			interacted.emit("leave_seat")
@@ -159,7 +162,7 @@ func _look(dyaw: float, dpitch: float) -> void:
 			yaw = clampf(yaw, deg_to_rad(-115.0), deg_to_rad(115.0))
 			pitch = clampf(pitch, deg_to_rad(-55.0), deg_to_rad(50.0))
 		Mode.TURRET:
-			pitch = clampf(pitch, deg_to_rad(-34.0), deg_to_rad(30.0))
+			pitch = clampf(pitch, deg_to_rad(-60.0), deg_to_rad(30.0))
 		_:
 			pitch = clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
 
@@ -190,7 +193,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _drive_input() -> void:
-	if frozen:
+	if frozen or marge.camping:
 		marge.throttle = 0.0
 		marge.steer_in = 0.0
 		marge.handbrake = true
@@ -209,6 +212,7 @@ func _drive_input() -> void:
 
 
 func _walk(delta: float) -> void:
+	if resting: return
 	var input := Vector2.ZERO
 	if not frozen:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -246,21 +250,27 @@ func view_transform() -> Transform3D:
 		Mode.TURRET:
 			var t: Node3D = marge.turret
 			var txf := body_xf * Transform3D(Basis(Vector3.UP,yaw),t.position)
-			return Transform3D(txf.basis.orthonormalized() * Basis(Vector3.RIGHT, pitch), txf * TURRET_EYE)
+			return Transform3D(txf.basis.orthonormalized() * Basis(Vector3.RIGHT, pitch), txf * (TURRET_EYE + Vector3(0,_lift(),-1.18*smoothstep(.24,.94,-pitch))))
 		Mode.RIG:
 			var local := get_global_transform_interpolated().origin - Proxy.ORIGIN + Vector3(0.0, EYE / RIG_SCALE, 0.0)
 			return Transform3D(body_xf.basis.orthonormalized() * look, body_xf * local)
 		_:
-			return Transform3D(look, get_global_transform_interpolated().origin + Vector3(0.0, EYE, 0.0))
+			return Transform3D(look, get_global_transform_interpolated().origin + Vector3(0.0, 1.18 if resting else EYE, 0.0))
+
+
+# The telescoping support rises as the gunner leans over the side rail.
+func _lift() -> float:
+	return 1.86*smoothstep(.12,1.05,-pitch)
 
 
 func sync_launcher() -> void:
 	if mode == Mode.TURRET:
 		marge.turret.rotation.y = yaw
 		var cradle := marge.turret.get_node("TurretMesh") as Node3D
-		cradle.rotation.x = clampf(pitch,-.8,.65)
+		cradle.rotation.x = clampf(pitch,-1.05,.65)
 		var hinge := Vector3(0,.82,0)
-		cradle.position = hinge - cradle.basis * hinge
+		cradle.position = hinge - cradle.basis * hinge + Vector3.UP*_lift()
+		marge.turret.get_node("Pedestal").scale.y = 1.+_lift()/.8
 
 
 func _process(delta: float) -> void:
@@ -285,6 +295,16 @@ func _process(delta: float) -> void:
 	if conversation_frame:
 		var shot := conversation_frame.get_global_transform_interpolated()*closeup
 		xf = xf.interpolate_with(shot.orthonormalized(),blend)
+	if rung>0.:
+		rung = maxf(0.,rung-delta)
+		if mode==Mode.RIG and not frozen:
+			var t := 1.-rung/.68
+			xf = (marge.body.global_transform*ladder_start).interpolate_with(xf,smoothstep(0.,1.,t))
+			xf.origin += xf.basis.x*.052*sin(t*TAU*2.)*sin(t*PI)
+	if raid_weight>0.:
+		xf.origin = xf.origin.lerp(raid_eye,raid_weight)
+		if not reduce_shake: xf.origin.y += sin(raid_weight*PI)*.77
+		xf.basis = xf.basis.slerp(Basis(Vector3.UP,marge.yaw)*Basis(Vector3.RIGHT,-.83),raid_weight)
 	camera.global_transform = xf
 	camera.fov = lerpf(62. if exterior else base_fov,49.0,blend)
 
@@ -318,7 +338,18 @@ func stand_from_seat() -> void:
 	pitch = -.12
 
 
+var raid_weight := 0.
+var raid_eye := Vector3.ZERO
+var rung := 0.
+var ladder_start := Transform3D.IDENTITY
+
+func _grip() -> void:
+	if reduce_shake: return
+	ladder_start = marge.body.global_transform.affine_inverse()*camera.global_transform
+	rung = .68
+
 func climb_to_roof() -> void:
+	_grip()
 	mode = Mode.RIG
 	_place(Proxy.at(-0.7, Proxy.ROOF + 0.02, 0.15))
 	yaw = PI
@@ -326,6 +357,7 @@ func climb_to_roof() -> void:
 
 
 func climb_down() -> void:
+	_grip()
 	mode = Mode.RIG
 	_place(Proxy.at(-0.05, 1.42, -0.5))
 	yaw = PI
@@ -339,6 +371,8 @@ func man_turret() -> void:
 
 
 func leave_turret() -> void:
+	pitch = 0.
+	sync_launcher()
 	mode = Mode.RIG
 	_place(Proxy.at(0.2, Proxy.ROOF + 0.02, 0.0))
 	# Look at the hatch instead of keeping the last gun elevation.

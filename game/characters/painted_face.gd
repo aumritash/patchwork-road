@@ -12,9 +12,13 @@ const ROWS := [
 	[1190,125,138,86],[1210,88,131,97],[1220,49,123,104],[1226,1,114,113]
 ]
 const Accessories := preload("res://game/characters/headwear.gd")
-const N := 64
+
 const K := preload("res://game/world/mesh_kit.gd")
-static var meshes := {}
+const PORTRAITS := {
+	"DOT": preload("res://assets/models/dot_portrait.res"),
+	"WREN": preload("res://assets/models/wren_portrait.res"),
+	"WALLY": preload("res://assets/models/wally_portrait.res")
+}
 const SHEETS := {
 	"DOT": preload("res://assets/models/dot_ink.png"),
 	"WREN": preload("res://assets/models/wren_ink.png"),
@@ -24,114 +28,16 @@ const SHEETS := {
 const EYES := {"DOT":Vector4(205,97,551,423),"WREN":Vector4(209,102,558,454),"WALLY":Vector4(190,94,495,395)}
 const LIDS := {"DOT":Vector3(40,16,-11),"WREN":Vector3(49,25,-12),"WALLY":Vector3(40,11,2)}
 
-static func paint_pixel(role: String,x: float,y: float,lip: float) -> Vector2:
-	var mouth := bell((y-946.)/100.)
-	if role=="WREN":
-		return Vector2(632.+x*(1.015-.1*smoothstep(715.,951.,y)),y+16.*bell((y-680.)/400.)+mouth*(-3.-11.*lip*lip-11.*lip))
-	if role=="WALLY":
-		var beard := smoothstep(840.,1200.,y)
-		return Vector2(632.+x*(1.035+.46*beard),y-lerpf(54.,67.,smoothstep(550.,920.,y))+55.*beard+mouth*10.*lip*lip)
-	var edge := 942.-13.*lip-14.*lip*lip-9.*pow(maxf(0.,lip),8.)
-	return Vector2(627.+x,y+(edge-946.)*bell((y-946.)/95.)*bell(x/305.))
-
 static func width(role: String,y: float) -> float:
-	if role=="WALLY": return 1.04-.09*bell((y-805.)/135.)+.22*smoothstep(925.,1200.,y)
-	if role=="WREN": return 1.02+.04*bell((y-820.)/138.)
+	if role=="WALLY": return 1.04-.02*bell((y-805.)/135.)+.16*smoothstep(925.,1200.,y)
+	if role=="WREN": return 1.01+.022*bell((y-710.)/140.)-.049*smoothstep(855.,1170.,y)
 	return 1.
 
 static func bell(x: float) -> float:
 	return exp(-x*x)
 
-static func depth(x: float,y: float,r: Array) -> float:
-	var u := absf(x)/float(r[1])
-	var a := absf(x)
-	var z := lerpf(r[3],r[2],pow(maxf(0.,1.-u*u),.46))
-	# Orbital rim, cheek, muzzle and a rounded nasal bridge with flared wings.
-	z += (10.*bell((y-434.)/51.)-9.*bell((y-527.)/56.))*bell((a-207.)/127.)
-	z += 10.*bell((a-212.)/78.)*bell((y-536.)/36.)
-	z += 12.*bell((a-251.)/122.)*bell((y-642.)/94.)
-	z += 6.*bell((a-127.)/90.)*bell((y-882.)/115.)
-	z += (19.*bell((y-627.)/158.)+29.*bell((y-729.)/66.))*bell(x/75.)
-	z += 18.*bell((a-92.)/34.)*bell((y-759.)/40.)
-	z += 5.*bell((y-904.)/32.)*bell(x/155.)+7.*bell((y-981.)/37.)*bell(x/141.)
-	return z
-
-static func surface(role: String,gap: float,rounding: float) -> Array:
-	var v := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var index := PackedInt32Array()
-	var info := PackedVector2Array()
-	var rings := 0
-	var lip_start := 0
-	for r in ROWS:
-		var seam: bool = r[0]==946
-		if seam: lip_start = v.size()
-		for step in (6 if seam else 1):
-			for j in N+1:
-				var x := float(r[1])*sin(PI*(float(j)/N-.5))
-				var span := 147. if role=="WREN" else 192. if role=="WALLY" else 186.
-				var lip := clampf((x-(12. if role=="DOT" else 0.))/span,-1.,1.)
-				var weight := maxf(0.,1.-lip*lip)
-				var y := float(r[0])
-				var pixel := paint_pixel(role,x,y,lip)
-				if role=="DOT": y = pixel.y
-				var f := float([0.,.08,.26,.78,.94,1.][step]) if seam else float(y>946.)
-				var d := depth(x,y,r)
-				if role=="WREN":
-					d -= 11.*bell(x/101.)*bell((y-728.)/78.)
-				elif role=="WALLY":
-					d += 5.*bell(x/73.)*bell((y-707.)/102.)+8.*bell(x/177.)*bell((y-860.)/47.)
-					d -= 9.*bell((absf(x)-259.)/85.)*bell((y-778.)/101.)
-				var p := Vector3(-x*width(role,y)*.000245,.123-(y-535.)*.000245,-d*.001)
-				var mouth := bell((y-940.)/128.)
-				p.x *= 1.-.36*rounding*mouth*weight
-				p.z -= .009*rounding*mouth*weight
-				p.y += gap*(.0035-.023*f)*weight*mouth
-				p.y -= .009*gap*smoothstep(952.,1110.,y)
-				p.z += .006*gap*smoothstep(992.,1200.,y)
-				if seam and step in [1,2,3,4]:
-					p.z += .004*gap*weight
-				v.append(p)
-				uv.append(pixel/1254.)
-				info.append(Vector2(f,weight))
-				if rings>0 and j>0:
-					var i := v.size()-1
-					index.append_array(PackedInt32Array([i-N-2,i-N-1,i,i-N-2,i,i-1]))
-			rings += 1
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_INDEX] = index
-	arr[Mesh.ARRAY_TEX_UV] = uv
-	arr[Mesh.ARRAY_TEX_UV2] = info
-	var normals := PackedVector3Array()
-	for i in v.size():
-		var left := i if i%(N+1)==0 else i-1
-		var right := i if i%(N+1)==N else i+1
-		var up := maxi(0,i-(N+1)) if i>N else i
-		var down := i+N+1 if i+N+1<v.size() else i
-		# Use adjacent skin normals across the split, even when the lips meet.
-		if i>=lip_start and i<lip_start+6*(N+1):
-			up = lip_start-(N+1)+i%(N+1)
-			down = lip_start+6*(N+1)+i%(N+1)
-		normals.append((v[down]-v[up]).cross(v[right]-v[left]).normalized())
-	arr[Mesh.ARRAY_NORMAL] = normals
-	return arr
-
 static func build(actor) -> ShaderMaterial:
 	var role: String = actor.role
-	if not meshes.has(role):
-		var sculpt := ArrayMesh.new()
-		sculpt.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
-		var shapes: Array[Array] = []
-		for pose in [["Speak",1.,0.],["Purse",.74,1.]]:
-			sculpt.add_blend_shape(pose[0])
-			var arr := surface(role,pose[1],pose[2])
-			for attr in [Mesh.ARRAY_INDEX,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2]:
-				arr[attr] = null
-			shapes.append(arr)
-		sculpt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface(role,0.,0.),shapes)
-		meshes[role] = sculpt
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://game/shaders/face_ink.gdshader")
 	paint.set_shader_parameter("sheet",SHEETS[role])
@@ -139,7 +45,7 @@ static func build(actor) -> ShaderMaterial:
 	paint.set_shader_parameter("lid_shape",LIDS[role])
 	paint.set_shader_parameter("center",627. if role=="DOT" else 632.)
 	actor.head.position.y += .034
-	actor.jaw.mesh = meshes[role]
+	actor.jaw.mesh = PORTRAITS[role]
 	actor.jaw.material_override = paint
 
 	_details(actor)
@@ -162,6 +68,7 @@ static func _details(actor) -> void:
 				strip.append(Vector3(cos(a)*float(r[1])*width(actor.role,r[0])*.000245,y,-float(r[3])*.001+radius*sin(a)))
 		for j in 24:
 			K.quad(st,strip[j],strip[j+1],strip[j+26],strip[j+25],skin.darkened(.18),Vector3(cos(PI*j/24.),0,sin(PI*j/24.)))
+	Accessories.ears(st,skin)
 	if actor.role!="DOT":
 		Accessories.build(actor,st,skin)
 		actor.mount(actor.head,st)
@@ -186,19 +93,15 @@ static func _details(actor) -> void:
 		var p := Vector3(sin(i*2.4),1.-i/22.,cos(i*2.4)).normalized()
 		actor.oval(st,Vector3(0,.26,.153)+p*.086,Vector3(.029,.032,.032),ink.lightened(rng.randf_range(.0,.08)))
 	for side: float in [-1.,1.]:
+		for j in 5:
+			var root := Vector3(side*.106,.174+j*.008,-.034+j*.01)
+			Accessories.lock(st,root,root+Vector3(side*.012,-.05,-.029),Vector3(side*.096,.117-j*.007,-.056+j*.006),.0055,ink.lightened(.025*j))
 		var ear := Vector3(side*.101,.101,.0)
-		actor.oval(st,ear,Vector3(.018,.037,.023),skin)
-		actor.oval(st,ear+Vector3(side*.009,.004,-.009),Vector3(.009,.021,.013),Color("4b241d"))
 		for j in 18:
 			var a := TAU*j/18.
 			var b := TAU*(j+1)/18.
 			var stud := ear+Vector3(side*.007,-.043,-.008)
 			K.limb(st,stud+Vector3(.01*cos(a),.015*sin(a),.008*cos(a)),stud+Vector3(.01*cos(b),.015*sin(b),.008*cos(b)),.0024,.0024,6,gold)
-		var helix := ear+Vector3(.018*side,.006,-.005)
-		for j in 7:
-			var a := j*.67-.9
-			var b := a+.67
-			K.limb(st,helix+Vector3(0,.022*sin(a),.014*cos(a)),helix+Vector3(0,.022*sin(b),.014*cos(b)),.003,.003,6,Color("a85c33"))
 		# Smoked safety lenses recessed into two worn brass rims.
 		var lens := Vector3(.055*side,.239,-.127)
 		var axis := Vector3(side*.34,.22,-1).normalized()

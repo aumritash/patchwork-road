@@ -1,5 +1,6 @@
 extends Node3D
 ## Joint-local meshes for the three people seen at conversation distance.
+const Tailor := preload("res://game/characters/tailor.gd")
 const Kit := preload("res://game/world/mesh_kit.gd")
 const INK := Color("281f29")
 const GOLD := Color("e6a840")
@@ -25,12 +26,19 @@ var role: String
 var pose: String
 var clock := 0.0
 var speech_weight := 0.0
+var attention := 0.
+var affection := 0.
+var warmth := 0.
+var worry := 0.
+var listening_to := Vector3.ZERO
 var guarded := true
+var unease := 1.0
+var pace := 0.0
 var blink_offset := 0.0
 var passenger := false
 
 # Elliptic cross sections, each defined by height, breadth, depth and fore/aft offset.
-func loft(st: SurfaceTool, rings: Array, colour: Color, n := 12) -> void:
+func loft(st: SurfaceTool, rings: Array, colour: Color, n := 32) -> void:
 	for k in range(1,rings.size()):
 		for j in n:
 			var q := PackedVector3Array()
@@ -42,15 +50,21 @@ func loft(st: SurfaceTool, rings: Array, colour: Color, n := 12) -> void:
 			Kit.quad(st,q[0],q[1],q[2],q[3],colour,Vector3(sin(mid),0,-cos(mid)))
 
 func oval(st: SurfaceTool, p: Vector3, size: Vector3, c: Color) -> void:
-	for i in 5:
-		var a := PI*i/5
-		var b := PI*(i+1)/5
+	var res := 9 if size.length()>.07 else 5
+	for i in res:
+		var a := PI*i/res
+		var b := PI*(i+1)/res
 		var xf := Transform3D(Basis.from_scale(Vector3(size.x,1,size.z)),p-Vector3.UP*size.y*cos(a))
-		Kit.cylinder(st,xf,sin(a),maxf(0,sin(b)),size.y*(cos(a)-cos(b)),9,c)
+		Kit.cylinder(st,xf,sin(a),maxf(0,sin(b)),size.y*(cos(a)-cos(b)),res*2,c)
+
+static var actor_material:ShaderMaterial
 
 func mount(parent: Node3D, st: SurfaceTool) -> void:
 	var m := MeshInstance3D.new()
-	m.mesh = Kit.finish(st)
+	if actor_material==null:
+		actor_material = ShaderMaterial.new()
+		actor_material.shader = preload("res://game/shaders/portrait_fabric.gdshader")
+	m.mesh = Kit.finish(st,actor_material)
 	parent.add_child(m)
 
 var wrists: Array[Node3D] = []
@@ -81,6 +95,7 @@ func _init(who: String, stance: String) -> void:
 	blink_offset = 1.27 if who == "WALLY" else .53 if who == "WREN" else 0.0
 	pose = stance
 	var w := who == "WALLY"
+	if w and pose=="stand": scale = Vector3.ONE*.965
 	var kid := who == "WREN"
 	var skin := Color("ce8860") if w else Color("c98259") if kid else Color("915335")
 	var coat := LINEN if w else GOLD if kid else Color("bd4726")
@@ -92,9 +107,9 @@ func _init(who: String, stance: String) -> void:
 	var st := Kit.begin()
 	for side in [-1,1]:
 		st = Kit.begin()
-		var h := hip+Vector3(.122*side,0,0)
-		var k := h+Vector3(side*.022,.01,-.4) if seated else h+Vector3(.04*side,-.41,-.05)
-		var foot := k+Vector3(.01*side,-.35,-.14 if seated else .05*side)
+		var h := hip+Vector3((.092 if kid else .108 if w else .115)*side,0,0)
+		var k := h+Vector3(side*.022,.01,-.4) if seated else h+Vector3((.008 if kid else .019 if w else .03)*side,-.41,-.041)
+		var foot := k+Vector3(.016*side,-.34,-.14 if seated else .03)
 		if pose=="sit" and kid:
 			# Keep the boots inside the curtain. Draw the knees up and lean them together.
 			k = h+Vector3(-.095+side*.006,.334,-.232)
@@ -103,21 +118,28 @@ func _init(who: String, stance: String) -> void:
 		var thigh := segment("Hip%d"%side,-1,h,st,h)
 		st = Kit.begin()
 		fabric(st,k,foot,[[0,.096,0,0],[.14,.1,.03,.08],[.2,.09,.03,.2],[.39,.093,.02,0],[.58,.077,.02,.1],[.67,.089,.02,0],[.78,.067,0,.18],[1,.058,0,.1]],pants,side)
-		oval(st,k,Vector3(.096,.102,.097),pants)
-		oval(st,k+Vector3(0,.003,-.072),Vector3(.075,.087,.037),pants.lightened(.12))
+		oval(st,k,Vector3(.086,.094,.089) if kid else Vector3(.096,.102,.097),pants)
+		if who=="DOT":
+			Tailor.pocket(st,k+Vector3(side*.02,-.006,-.085),.13,.148,side*.15,Color("474348"))
+		elif kid:
+			for j in 5:
+				var pt := k+Vector3(.015*j-.03,.01*j,-.098)
+				Kit.limb(st,pt,pt+Vector3(.011,-.013,0),.002,.002,5,LINEN)
 		var shin := segment("Knee%d"%side,thigh,k-h,st,k)
 		st = Kit.begin()
-		Kit.limb(st,foot,foot+Vector3.UP*.16,.083,.089,9,INK)
-		oval(st,foot+Vector3(0,-.035,-.05),Vector3(.093,.079,.166),INK)
-		Kit.limb(st,foot+Vector3.UP*.13,foot+Vector3.UP*.155,.091,.091,9,trim)
+		Tailor.boot(st,foot,side,who)
 		segment("Boot%d"%side,shin,foot-k,st,foot)
 	add_child(spine)
 	spine.position = hip
+	if kid:
+		spine.scale = Vector3(.858,.946,.919)
+		head.scale = Vector3(1.132,1.012,1.068)
+		if not seated: scale = Vector3.ONE*.915
 	if w:
-		spine.scale = Vector3(.84,.98,.86)
-		head.scale = Vector3(1.13,1.02,1.12)
+		spine.scale = Vector3(.938,.994,.96)
+		head.scale = Vector3(1.07,.988,1.055)
 	st = Kit.begin()
-	loft(st,[[-.1,.18,.147,0],[.04,.243,.178,0],[.2,.275 if w else .21,.219 if w else .151,-.015],[.43,.252,.162,0],[.494,.213,.133,0],[.522,.09,.09,0]],coat)
+	Tailor.torso(st,self,coat,trim)
 	var neck_base := Transform3D(Basis(),Vector3.UP*.48)
 	if who=="DOT":
 		Kit.cylinder(st,neck_base,.074,.069,.169,10,Color("6f3827"))
@@ -125,27 +147,38 @@ func _init(who: String, stance: String) -> void:
 		Kit.cylinder(st,neck_base,.078,.069,.17,10,skin.darkened(.25))
 	if w:
 		# Faded striped apron with a little enamel name badge.
-		loft(st,[[-.172,.244,.204,0],[.045,.251,.187,0],[.2,.282,.222,-.018],[.32,.273,.194,-.01]],Color("924539"))
-		loft(st,[[.282,.273,.198,-.022],[.302,.281,.212,-.014],[.316,.277,.203,-.015]],trim.darkened(.22))
+		Tailor.apron(st,pose=="stand")
+		Tailor.pocket(st,Vector3(-.073,-.028,-.228),.21,.159,-.24,Color("71332b"))
 		for s in [-1,1]:
+			Kit.beam(st,Vector3(s*.145,.29,-.212),Vector3(s*.107,.461,-.127),.029,Color("743830"))
+			Kit.beam(st,Vector3(s*.145,.29,.193),Vector3(-s*.113,.47,.142),.022,Color("753828"))
 			Kit.limb(st,Vector3(.018*s,.325,-.205),Vector3(.156*s,.365,-.15),.005,.013,6,coat.darkened(.18))
-		oval(st,Vector3(.104,.394,-.163),Vector3(.062,.03,.014),trim)
-		oval(st,Vector3(.104,.394,-.17),Vector3(.05,.019,.01),LINEN)
+		oval(st,Vector3(.104,.394,-.168),Vector3(.062,.03,.014),trim)
+		oval(st,Vector3(.104,.394,-.177),Vector3(.05,.019,.01),LINEN)
 	else:
-		Kit.beam(st,Vector3(0,.06,-.181),Vector3(0,.451,-.161),.015,INK)
-		Kit.beam(st,Vector3(.18,.475,-.127),Vector3(-.16,.02,-.165),.046,Color("63383a"))
-		oval(st,Vector3(-.126,.095,-.171),Vector3(.092,.079,.04),INK)
-		for s in [-1,1]:
-			for i in 3:
-				var hem := Vector3(.035*s,.22+i*.047,-.167)
-				Kit.limb(st,hem,hem+Vector3(.145*s,.038,.044),.004,.014,6,coat.darkened(.16))
 		if kid:
 			oval(st,Vector3(0,.465,.127),Vector3(.227,.122,.138),coat)
+	# Each traveller mends their clothes with different materials.
+	if who=="DOT":
+		for i in 5:
+			var pt := Vector3(.05+i*.019,.41+i*.008,-.168+i*.004)
+			Kit.beam(st,pt,pt+Vector3(.01,-.02,-.004),.003,LINEN)
+		for i in 2:
+			oval(st,Vector3(-.137+i*.049,.356,-.154),Vector3(.021,.021,.01),GOLD if i else Color("297d77"))
+	elif kid:
+		for side in [-1.,1.]:
+			var start := Vector3(side*.098,.478,-.107)
+			Kit.limb(st,start,start+Vector3(side*.036,-.152,-.057),.007,.006,6,LINEN)
+			oval(st,start+Vector3(side*.036,-.152,-.057),Vector3(.011,.016,.012),GOLD)
+	else:
+		for j in 6:
+			Kit.beam(st,Vector3(-.131+j*.02,.248,-.221),Vector3(-.122+j*.02,.252,-.223),.004,LINEN)
 	mount(spine,st)
 	spine.add_child(head)
 	head.position = Vector3(0,.554,-.037)
 	var rig: Node3D = RIGS[who].instantiate()
 	spine.add_child(rig)
+	for old in rig.find_children("*","MeshInstance3D",true,false): old.hide()
 	skeleton = rig.find_children("*","Skeleton3D",true,false)[0]
 	neck = skeleton.find_bone("Neck")
 	if pose=="radio":
@@ -173,9 +206,9 @@ func _init(who: String, stance: String) -> void:
 		var arm := Node3D.new()
 		arms.append(arm)
 		spine.add_child(arm)
-		arm.position = Vector3(side*.22,.385 if w else .415,0)
-		var elbow := Vector3(.072*side,-.278,-.042)
-		var wrist := Vector3(.046*side,-.535,-.117)
+		arm.position = Vector3(side*(.218 if w else .199 if kid else .217),.389 if w else .412,0)
+		var elbow := Vector3(.055*side,-.302,.009)
+		var wrist := Vector3(.037*side,-.581,-.092)
 		if seated:
 			elbow = Vector3(.071*side,-.25,-.115)
 			wrist = Vector3(-.051*side,.009,-.35)
@@ -203,17 +236,17 @@ func fabric(st: SurfaceTool, start: Vector3, end: Vector3, rings: Array, dye: Co
 	var u := axis.cross(Vector3.RIGHT).normalized()
 	var v := u.cross(axis)
 	var prev := PackedVector3Array()
-	for row: Array in rings:
+	for row: Array in Tailor.sample(rings,3):
 		var ring := PackedVector3Array()
-		for i in 16:
-			var a := TAU*i/16.
+		for i in 28:
+			var a := TAU*i/28.
 			var radial := u*cos(a)+v*sin(a)*.93
 			var pleat := sin(5*a+row[0]*4.)*.003 + sin(3*a)*.002
 			var along: float = row[0]+row[2]*sin(a+row[0]*5.)*side
-			ring.append(start.lerp(end,along)+radial*(row[1]+pleat))
+			ring.append(start.lerp(end,along)+radial*(row[1]+pleat)*(.897 if role=="WREN" else .947 if role=="WALLY" else 1.))
 		if not prev.is_empty():
-			for i in 16:
-				var j := (i+1)%16
+			for i in 28:
+				var j := (i+1)%28
 				var normal := (ring[i]+ring[j])*.5-start
 				normal -= axis*normal.dot(axis)
 				Kit.quad(st,prev[i],prev[j],ring[j],ring[i],dye.darkened(row[3]),normal.normalized())
@@ -259,9 +292,22 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	wrist = Vector3.ZERO
 	st = Kit.begin()
 	var palm := wrist+axis*.052
-	Kit.limb(st,wrist,palm,.032,.04,12,skin)
-	var basis := Basis(across,axis.cross(across),axis)
-	Kit.box(st,Transform3D(basis,palm),Vector3(.076,.042,.063),skin)
+	# Wrist, thenar pad and transverse arch into the four knuckles.
+	var prev := PackedVector3Array()
+	for row in [[-.008,.028,.024],[.009,.031,.023],[.032,.039,.023],[.052,.041,.020],[.069,.04,.016],[.082,.036,.012]]:
+		var ring := PackedVector3Array()
+		for j in 18:
+			var a := TAU*j/18.
+			var curve:float = row[0]*.089*cos(a)*cos(a)
+			ring.append(wrist+axis*row[0]+across*row[1]*cos(a)+inward*(row[2]*sin(a)+curve))
+		if not prev.is_empty():
+			for j in 18:
+				var k := (j+1)%18
+				var a := TAU*(j+.5)/18.
+				Kit.quad(st,prev[j],prev[k],ring[k],ring[j],skin,across*cos(a)+inward*sin(a))
+		prev = ring
+	for j in 18: Kit.tri(st,prev[j],prev[(j+1)%18],axis*.083,skin,axis)
+	oval(st,axis*.041-across*.022+inward*.012,Vector3(.019,.022,.021),skin)
 	for i in 4:
 		var root := palm+across*(i-1.5)*.019+axis*.026
 		var length: float = [.069,.078,.073,.056][i]
@@ -270,7 +316,9 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 		if role=="WALLY" and i==2 and side<0:
 			Kit.limb(st,root.lerp(knuckle,.22),root.lerp(knuckle,.44),.013,.013,12,GOLD)
 		oval(st,root,Vector3.ONE*.013,skin)
-		Kit.limb(st,root,knuckle,.011,.01,8,skin)
+		oval(st,knuckle,Vector3.ONE*.0107,skin)
+		oval(st,tip,Vector3.ONE*.0092,skin)
+		Kit.limb(st,root,knuckle,.011,.01,12,skin)
 		Kit.limb(st,knuckle,tip,.01,.009,8,skin)
 		Kit.limb(st,tip,tip+inward*.017+axis*.005,.009,.006,8,skin.darkened(.09))
 	var thumb := palm-across*.048+inward*.012
@@ -280,14 +328,29 @@ func oval_arm(arm: Node3D, elbow: Vector3, wrist: Vector3, coat: Color, trim: Co
 	hand.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+var recoil := 0.
+var recoil_side := 0.
+
+func brace(side: float) -> void:
+	recoil = 1.
+	recoil_side = side
+
+
 func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void:
 	clock += dt
+	recoil = maxf(0.,recoil-dt*1.75)
+	var jolt := sin((1.-recoil)*PI*1.6)*recoil
+	if pose!="stand": spine.rotation.z = recoil_side*jolt*.23
 	var nervous := role == "WREN" and guarded
 	# Wally takes a short sidestep to the counter and back. Each boot lifts in turn.
-	var phase := fmod(clock,9.)
+	unease = move_toward(unease,float(nervous),dt*.38)
+	var phase := 0. if role=="WALLY" or pose=="stand" and attention>.1 else fmod(pace,9.)
+	if not speaking or phase<1. or (phase>=4. and phase<5.): pace += dt
 	var across := smoothstep(0.,1.,phase)-smoothstep(4.,5.,phase)
 	var direction := 1. if phase<4. else -1.
-	if pose=="stand": spine.position.x = .27*across
+	if pose=="stand":
+		spine.position.x = .27*across
+		spine.rotation.x = -.087 if role=="WALLY" else -.046 if role=="WREN" else .012
 	for i in 2:
 		var a := i*3
 		if pose=="stand":
@@ -301,21 +364,27 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 			legs.set_bone_pose_rotation(a+1,Quaternion(Vector3.RIGHT,-.78*lift))
 			legs.set_bone_pose_rotation(a+2,Quaternion(Vector3.RIGHT,.39*lift)*Quaternion(Vector3.BACK,-lean))
 		else:
-			var tap := (.09 if nervous else .026)*sin(clock*(7. if nervous else 2.1)+i*PI)
+			var tap := lerpf(.026,.09,unease)*sin(clock*(7. if nervous else 2.1)+i*PI)
 			legs.set_bone_pose_rotation(a+1,Quaternion(Vector3.RIGHT,tap))
 			legs.set_bone_pose_rotation(a+2,Quaternion(Vector3.RIGHT,-tap*.7))
 	var ease := 1.0-exp(-dt*6)
 	speech_weight = lerpf(speech_weight,float(speaking),ease)
-	var gaze := spine.to_local(target)-head.position
+	var regard := target.lerp(listening_to,attention) if not speaking else target
+	var gaze := spine.to_local(regard)-head.position-Vector3.UP*.12
 	var turn := clampf(atan2(-gaze.x,-gaze.z),-.88,.88)
 	# Eyes lead a turn. The driver keeps her attention on the road.
 	var window := smoothstep(.55,.93,sin(clock*.68)) if look_out and not speaking and not alarm else 0.
 	if role=="DOT":
-		if not passenger: turn = clampf(turn,-.21,.21) if speaking else 0.
+		if not passenger:
+			var scan := smoothstep(.68,.97,sin(clock*(1.94 if alarm else .92)))
+			turn = clampf(turn,-.21,.21) if speaking else scan*(.67 if sin(clock*.44)>0 else -.74)
 		elif not speaking: turn = lerpf(.19,-.84,window)
 		else: turn = clampf(atan2(-gaze.x,-gaze.z),-1.16,1.16)
-	elif role=="WREN" and not nervous:
-		turn = lerpf(turn,-.72,window)
+	elif role=="WREN":
+		turn = lerpf(turn,-.72,maxf(window,unease*.75*smoothstep(.2,.84,sin(clock*2.3))))
+	elif role=="WALLY" and not speaking:
+		turn = clampf(turn,-.59,.59)
+	if not speaking and attention>.01 and (role!="DOT" or passenger): turn = lerpf(turn,clampf(atan2(-gaze.x,-gaze.z),-1.15,1.15),attention)
 	glance = lerpf(glance,turn,1.-exp(-dt*19.))
 	var gaze_x := clampf((head.rotation.y-glance)*.014,-.007,.007)
 	var gaze_y := clampf(gaze.y*.002,-.003,.003) if speaking else -.001
@@ -324,22 +393,29 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 		var relaxed := .07*sin(clock*2.+i) if pose!="drive" else 0.
 		wrists[i].rotation.z = (relaxed+gesture*.24) if pose!="drive" else 0.
 		wrists[i].rotation.x = (.12*gesture if pose=="stand" else .08*sin(clock*5.) if pose=="radio" else 0.)
-	head.rotation.y = lerp_angle(head.rotation.y,turn*.82+sin(clock*1.7)*.042,ease)
-	head.rotation.x = lerpf(head.rotation.x,clampf(atan2(gaze.y,gaze.length()),-.29,.26)-(.15 if nervous else .04)+speech_weight*.061*sin(clock*5),ease)
-	spine.rotation.x = lerpf(spine.rotation.x,-.08-(.19 if nervous else .14 if role=="WALLY" else 0.)+.018*sin(clock*2.4),ease)
+	head.rotation.y = lerp_angle(head.rotation.y,turn*.82+sin(clock*1.7)*(.009 if role=="WALLY" else .025),ease)
+	head.rotation.x = lerpf(head.rotation.x,clampf(atan2(gaze.y,gaze.length()),-.29,.26)-(.04+.11*unease if role=="WREN" else .014)+speech_weight*.032*sin(clock*5),ease)
+	spine.rotation.x = lerpf(spine.rotation.x,-.08-jolt*.21-(.19 if nervous else .14 if role=="WALLY" else 0.)+.018*sin(clock*2.4),ease)
 	if role=="DOT" and passenger:
 		spine.rotation.y = lerp_angle(spine.rotation.y,turn*.23*speech_weight,ease)
 	else:
-		spine.rotation.y = turn*.16 if pose!="drive" else 0.0
-	var tension := .29 if alarm else -.26 if nervous else -.08 if role=="WALLY" else .035
-	var lift := speech_weight*10.8*(1.+sin(clock*4.1))
-	var blink := 1.-clampf(absf(fmod(clock+blink_offset,3.71)-2.8)*15.,0.,1.)
+		spine.rotation.y = turn*(.07 if role=="WALLY" else .16) if pose!="drive" else 0.0
+	var tension := .29 if alarm else -.26*unease if role=="WREN" else -.08 if role=="WALLY" else .035
+	var lift := speech_weight*6.8*(1.+sin(clock*4.1))
+	var blink := 1.-clampf(absf(fmod(clock+blink_offset+.49*sin(clock*1.17+blink_offset),3.71)-2.8)*15.,0.,1.)
+	blink = maxf(blink,smoothstep(.69,.95,recoil))
+	warmth = lerpf(warmth,affection if not alarm else 0.,ease)
+	worry = lerpf(worry,1. if alarm else unease if role=="WREN" else 0.,ease)
+	face_paint.set_shader_parameter("mood",Vector3(warmth,worry,clampf(turn,-1.,1.)*speech_weight))
 	face_paint.set_shader_parameter("expression",Vector4(blink,-gaze_x*2050.,-gaze_y*1600.,lift))
-	face_paint.set_shader_parameter("tension",tension+sin(clock*2.8)*.082*speech_weight)
+	face_paint.set_shader_parameter("tension",tension-.092*affection+sin(clock*2.8)*.082*speech_weight)
 	jaw.pose(dt,mouth if speaking else Vector2.ZERO)
+	var poses := [warmth*.75,maxf(worry*.49,.58 if alarm else 0.),blink,lift/32.]
+	var budget := maxf(0.,1.-jaw.aperture)/maxf(1.,poses[0]+poses[1]+poses[2]+poses[3])
+	for i in 4: jaw.set_blend_shape_value(2+i,poses[i]*budget)
 	head.rotation.z = lerp_angle(head.rotation.z, .025*sin(clock*1.3)+speech_weight*.045*sin(clock*2.2),ease)
 	if pose=="drive":
-		var sip := smoothstep(.69,.97,sin(clock*.62)) if busy and passenger and not alarm and not speaking else 0.
+		var sip := smoothstep(.69,.97,sin(clock*.62)) if busy and passenger and not alarm and not speaking and recoil<=0. else 0.
 		cup.visible = busy and passenger
 		arms[0].rotation.x = lerpf(arms[0].rotation.x,lerpf(-.83,.46,sip) if passenger else 0.,ease)
 		var fore := elbows[0]
@@ -373,13 +449,57 @@ func perform(dt: float, speaking: bool, target: Vector3, mouth: Vector2) -> void
 		var grip := Quaternion(lower.normalized(),(raise.inverse()*(goal-joint)).normalized())
 		arms[1].quaternion = rest_arm.slerp(raise,listen_weight)
 		elbows[1].quaternion = rest_fore.slerp(grip,listen_weight)
+	if not speaking and attention>.05:
+		head.rotation.x -= attention*.005*sin(clock*5.7)
+		head.rotation.z += attention*.006*affection
+		spine.rotation.y = lerp_angle(spine.rotation.y,turn*.36,attention*ease)
 	skeleton.set_bone_pose_rotation(neck,head.quaternion)
 	if pose=="stand":
-		arms[1].rotation.x = .09+speech_weight*(.58+.25*sin(clock*3))
+		arms[1].rotation.x = (.02 if role=="DOT" else .09)+speech_weight*(.58+.25*sin(clock*3))
 		arms[0].rotation.x = .08+.045*sin(clock*2)
+		if role=="WREN":
+			arms[0].rotation.z = .24*unease
+			elbows[0].rotation.x = .51*unease
+			wrists[0].rotation.z += .31*unease
 		elbows[1].rotation.x = .21+speech_weight*.34
 		spine.rotation.z = .028+.019*sin(clock*1.37)
 		head.rotation.x += .006*ease
+		if role=="WALLY":
+			var wipe := (1.-speech_weight)*smoothstep(.88,1.,sin(clock*.54)) if attention<.1 else 0.
+			spine.rotation.z = .009+.004*sin(clock*1.5)
+			arms[0].rotation.x += .54*wipe
+			arms[0].rotation.z = -.24*wipe*sin(clock*4.1)
+			elbows[0].rotation.x = .15+.36*wipe
+			spine.rotation.y = lerp_angle(spine.rotation.y,.09*wipe*sin(clock*4.1),ease*wipe)
+			head.rotation.x -= .12*wipe
+			skeleton.set_bone_pose_rotation(neck,head.quaternion)
 	if pose=="sit":
 		arms[0].rotation.x = (.04 if nervous else .01)+speech_weight*.038*sin(clock*4)
 		arms[1].rotation.x = .025+speech_weight*.045
+
+func walk(phase:float,weight:float) -> void:
+	spine.position.x = sin(phase)*.034*weight
+	spine.position.y = .87+.037*weight*absf(sin(phase))
+	for i in 2:
+		var a := i*3
+		var cycle := phase+PI*i
+		var swing := sin(cycle)*weight
+		var fold := maxf(0.,cos(cycle))*weight
+		legs.set_bone_pose_position(a,legs.get_bone_rest(a).origin)
+		legs.set_bone_pose_rotation(a,Quaternion(Vector3.RIGHT,.43*swing+.31*fold))
+		legs.set_bone_pose_rotation(a+1,Quaternion(Vector3.RIGHT,-.74*fold))
+		legs.set_bone_pose_rotation(a+2,Quaternion(Vector3.RIGHT,-.43*swing+.43*fold))
+		arms[i].rotation.x = .06-.35*swing
+		elbows[i].rotation.x = .26+.11*fold
+
+func ride(dt:float,lag:Vector3,steer:float) -> void:
+	if pose=="stand": return
+	var brace_weight := clampf(absf(lag.z)*11.+absf(lag.x)*7.,0.,1.)
+	spine.rotation.z += clampf(-lag.x*1.5,-.17,.17)
+	spine.rotation.x -= dt*brace_weight*.42
+	if pose=="drive" and passenger:
+		arms[1].rotation.x = lerpf(arms[1].rotation.x,-.22,brace_weight)
+		wrists[1].rotation.z = .31*brace_weight
+	if pose=="drive" and not passenger:
+		wrists[0].rotation.z = -.28*steer
+		wrists[1].rotation.z = -.28*steer

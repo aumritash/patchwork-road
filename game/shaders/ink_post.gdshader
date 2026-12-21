@@ -9,7 +9,11 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 #include "res://game/shaders/seam.gdshaderinc"
 
 uniform float squall_power = 0.;
+uniform float camp_dusk = 0.;
+uniform float ice_rim = 0.;
 uniform float pale = 0.;
+uniform bool far_shore = false;
+uniform bool enclosed = false;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
@@ -103,7 +107,11 @@ vec3 sky(vec3 dir, vec3 cam, float t, out float line) {
 		col = mix(col, mix(cloud_col, belly_col, belly * 0.95), cloud);
 		line = (1.0 - smoothstep(0.0, 0.012, abs(n - th))) * fade * .07;
 	}
-	float s = dot(dir, normalize(sun_dir));
+	float evening = camp_dusk * (1.0-t);
+	vec3 dusk_sky = mix(vec3(.95,.296,.106), vec3(.103,.083,.215),smoothstep(.0,.48,h));
+	col = mix(col,dusk_sky+.19*col,evening*.81);
+	vec3 setting = vec3(sun_dir.x,mix(sun_dir.y,.041,evening),sun_dir.z);
+	float s = dot(dir, normalize(setting));
 	col += mix(vec3(.42,.235,.074),vec3(.036,.066,.12),t*dusk)*pow(max(s,0.0),18.0);
 	float disc = smoothstep(0.9975, 0.9978, s);
 	col = mix(col, mix(vec3(1.0, 0.97, 0.8), vec3(1.0), t), disc);
@@ -132,7 +140,13 @@ void fragment() {
 	t *= 1.0 - home;
 	float sd = seam_d(wp);
 
-	vec3 col = texture(screen_tex, SCREEN_UV).rgb;
+	// Sunbleach heat refraction stays below the horizon and clear of the cab.
+	vec2 sample_uv = SCREEN_UV;
+	if (!is_sky && t < .2 && dist>44. && abs(dir.y)<.073) {
+		float shimmer = sin(wp.x*.43+TIME*2.7+fc.y*.08)*sin(TIME*1.9+fc.y*.163);
+		sample_uv.y += px.y*shimmer*.94*smoothstep(44.,149.,dist)*(1.-smoothstep(.024,.073,abs(dir.y)));
+	}
+	vec3 col = texture(screen_tex, sample_uv).rgb;
 	float sky_line = 0.0;
 	if (is_sky) {
 		col = sky(dir, cam, t, sky_line);
@@ -176,6 +190,7 @@ void fragment() {
 	b *= mix(vec3(1.0), vec3(0.28, 0.38, 0.59), unlit);
 	b += vec3(0.20, 0.14, 0.065) * beam * dusk;
 	vec3 res = mix(a, b, t);
+	if (enclosed) res = mix(res, col, .79);
 
 	// Atmospheric fade toward the horizon colour.
 	if (!is_sky) {
@@ -219,6 +234,20 @@ void fragment() {
 		res = mix(res, tear_colour, tear * (1.0 - smoothstep(4.0, 10.0, abs(sd))) * fade * (1.0 - home));
 	}
 
+	// A thin rim crystallises at the edge of the windshield as the cold hits.
+	if (ice_rim > 0.001 && home < .5 && dist>2.) {
+		vec2 uv = abs(SCREEN_UV-.5)*2.;
+		float edge = max(uv.x,uv.y);
+		float lace = seam_noise(fc*.023)+.42*seam_noise(fc*.112);
+		float crystals = smoothstep(.98,1.15,edge+ice_rim*(.17*lace-.035));
+		res = mix(res,vec3(.74,.88,.96),crystals*ice_rim*.66);
+	}
+	// Raking pencil strokes catch the far banks. Keep the cone of light legible.
+	if (!is_sky && t>.5 && home<.5 && dist>8.) {
+		float strokes = sin(dot(fc,vec2(.64,.29))+grain*1.38);
+		float weave = smoothstep(.73,.99,strokes)*smoothstep(10.,53.,dist);
+		res = mix(res,vec3(.34,.55,.69),weave*.09*(1.-beam));
+	}
 	// Paper grain everywhere.
 	res *= 0.982 + 0.018 * grain;
 	vec2 corner = SCREEN_UV - .5;
@@ -228,6 +257,10 @@ void fragment() {
 		float fracture = seam_noise(dir.xy*vec2(12.,3.)+vec2(.0,TIME*.24));
 		float wash = smoothstep(.0,.28,pale*1.5-abs(dir.x)*.65-abs(dir.y)*1.25-.43*fracture);
 		res = mix(res,vec3(.99,.984,.93),wash*smoothstep(7.,76.,dist));
+	}
+	if (far_shore && !is_sky && dist > 12.) {
+		float amber = smoothstep(.27,.62,col.r-col.b) * smoothstep(.62,.94,col.r);
+		res = mix(res,vec3(1.,.56+.31*col.g,.23),amber);
 	}
 	ALBEDO = res;
 }

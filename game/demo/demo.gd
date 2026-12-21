@@ -58,6 +58,7 @@ var director: Director
 
 var _ground_tile: StaticBody3D
 var _tile_center := Vector3(INF, 0.0, INF)
+var impacts := preload("res://game/demo/impact_world.gd").new()
 var breakables := preload("res://game/demo/breakables.gd").new()
 var spur := preload("res://game/demo/spur.gd").new()
 var crew := preload("res://game/demo/crew_life.gd").new()
@@ -67,6 +68,20 @@ var keepsakes := preload("res://game/demo/keepsakes.gd").new()
 var run := preload("res://game/demo/journey.gd").new()
 var stop := preload("res://game/demo/last_stop.gd").new()
 var wake := preload("res://game/demo/road_wake.gd").new()
+var driver_life := preload("res://game/demo/driver_life.gd").new()
+var woods := preload("res://game/demo/long_night.gd").new()
+var outriders := preload("res://game/demo/outriders.gd").new()
+var walker := preload("res://game/demo/traveller.gd").new()
+var engine_life := preload("res://game/demo/engine_life.gd").new()
+var yard := preload("res://game/demo/yard_parts.gd").new()
+var photo := preload("res://game/demo/road_camera.gd").new()
+var memories := preload("res://game/demo/road_memories.gd").new()
+var story_props := preload("res://game/demo/home_story.gd").new()
+var home := preload("res://game/demo/car_deck.gd").new()
+var book := preload("res://game/demo/field_book.gd").new()
+var show_title := false
+var ways := preload("res://game/demo/waystations.gd").new()
+var roadside := preload("res://game/demo/roadside.gd").new()
 var manual_mirror := false
 var mirror := SubViewport.new()
 var rear := Camera3D.new()
@@ -87,6 +102,7 @@ func _ready() -> void:
 	Stage.set_globals()
 	sun = Stage.build_environment(self)
 	Solids.clear()
+	preload("res://game/demo/ground.gd").reset()
 	add_child(TerrainBuilder.build_terrain())
 	add_child(TerrainBuilder.build_road(ROAD_START + 405.0))
 	add_child(Props.build_all())
@@ -202,9 +218,12 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# After the bot, so a bot plan's first frame already sees the story set up.
 	director.cold_start = (start_z == START_Z and bot=="") or bot=="ignition"
+	show_title = OS.get_cmdline_user_args().has("--test-home") or director.cold_start and bot=="" and DisplayServer.get_name()!="headless" and not OS.get_cmdline_user_args().has("--dot-audition")
 	director.setup(self,van)
 	add_child(sound)
 	sound.setup(self)
+	add_child(impacts)
+	impacts.setup(self)
 	add_child(breakables)
 	breakables.setup(self)
 	gun.breakables = breakables
@@ -222,10 +241,46 @@ func _ready() -> void:
 	wake.setup(marge)
 	add_child(stop)
 	stop.setup(self)
+	marge.body.add_child(driver_life)
+	driver_life.setup(self)
+	add_child(roadside)
+	roadside.setup(self)
+	add_child(ways)
+	ways.setup(self)
+	engine_life.setup(self)
+	yard.setup(self)
+	add_child(woods)
+	woods.setup(self)
+	add_child(walker)
+	walker.setup(self)
+	add_child(outriders)
+	outriders.setup(self)
+	pickers.specialist.connect(outriders.outfit)
+	add_child(book)
+	book.setup(self,show_title)
+	add_child(memories)
+	memories.setup(self)
+	add_child(story_props)
+	story_props.setup(self)
+	add_child(home)
+	add_child(photo)
+	photo.setup(self)
+	if OS.get_cmdline_user_args().has("--combat-preview") and not show_title:
+		ways.mines = 3
+		ways.smoke = 3
+		book.allow_save = false
+		gun.improved = true
+		director.spare = false
+		director.facts.spring = "fast"
 	gun.fired.connect(player.kick)
 	gun.hit.connect(func(): hud.hit_left = 0.23)
-	pickers.side_hit.connect(func(right): hud.hint("Impact   ▸   RIGHT" if right else "LEFT   ◂   Impact", 1.2))
-	if not director.cold_start: _controls_hint()
+	pickers.hull_strike.connect(func(zone):
+		if hud._hint_key!="component" or hud._hint_left<=0.: hud.hint("Hull hit   /   "+zone,1.2))
+	if OS.get_cmdline_user_args().has("--camp-preview"):
+		player.sit()
+		_show_crew()
+		roadside.toggle_camp()
+	elif not director.cold_start: _controls_hint()
 
 
 func _exit_tree() -> void:
@@ -265,9 +320,14 @@ func _controls_hint() -> void:
 
 func _process(_delta: float) -> void:
 	var body_xf: Transform3D = marge.body.get_global_transform_interpolated()
+	var past := Seam.d(marge.position.x,marge.position.z)
+	var rim := smoothstep(-3.,26.,past)*(1.-smoothstep(40.,170.,past))
+	_mat(post).set_shader_parameter("ice_rim",rim if player.mode==PlayerScript.Mode.SEAT and not player.exterior else 0.)
 	for m: ShaderMaterial in [_mat(post), _mat(snow), _mat(sand)]:
 		m.set_shader_parameter("home_inv", body_xf.affine_inverse())
 		m.set_shader_parameter("home_on", 1.0)
+	_mat(post).set_shader_parameter("enclosed",memories.below)
+	snow.visible = not memories.below
 	snow.global_position = camera.global_position - camera.global_transform.basis.z * 24.0
 	sand.emitting = director.beat=="chase" and (marge.position.z < Seam.boundary()+64. or run.storm>.28)
 	sand.global_position = marge.position+marge.forward()*17.
@@ -279,6 +339,7 @@ func _process(_delta: float) -> void:
 	hud.stop_guide(seated and director.beat == "wally_near" and not player.frozen,
 		marge.position.z - Director.WALLY_Z, marge.speed,
 		marge.position.distance_to(director._van.global_position) < 32.0 and absf(marge.speed) < .6)
+	hud.track_ram(pickers.threat if not player.frozen else {},camera)
 	hud.reload_fraction = maxf(gun._cooldown,0.0) / gun.reload_time()
 	if seated and not player.frozen and Input.is_action_just_pressed("mirror"): manual_mirror = not manual_mirror
 	glass.visible = seated and not player.frozen and (manual_mirror or (not player.exterior and director.beat in ["chase","crossing"]))
@@ -287,7 +348,7 @@ func _process(_delta: float) -> void:
 	if glass.visible:
 		rear.global_transform = (body_xf * Transform3D(Basis(Vector3.UP,PI) * Basis(Vector3.RIGHT,-.15), Vector3(0,3.9,7.4))).orthonormalized()
 	var in_woods := director.beat in ["frostwood","to_end"]
-	hud.show_stilts(in_woods and not player.frozen, marge.lights_on, director.fault, marge.brownout, night.frozen_count)
+	hud.show_stilts(in_woods and night.encounter_active() and director.stilt_stage in ["asked","noticed","done"] and not player.frozen, marge.lights_on, director.fault, marge.brownout, night.frozen_count)
 	if director.ignition != "":
 		hud.show_gauges(false)
 		hud.set_aim("")
@@ -301,9 +362,13 @@ func _process(_delta: float) -> void:
 		hud.set_aim("")
 		hud.show_gauges(false)
 		return
-	hud.show_gauges(seated or player.mode == PlayerScript.Mode.TURRET)
+	hud.show_gauges((seated and player.exterior) or player.mode == PlayerScript.Mode.TURRET)
 	hud.set_gauges(marge.speed, marge.hull, marge.lights_on,director.fault,marge.brownout)
 	hud.set_aim("reticle" if player.mode == PlayerScript.Mode.TURRET else ("" if seated else "dot"))
+	if player.resting:
+		hud.set_aim("")
+		hud.prompt("[E] Stand up")
+		return
 	var f: Dictionary = player.focus
 	if f.get("id","") != "dispatch":
 		hud.dispatch.hide()
@@ -319,7 +384,7 @@ func _process(_delta: float) -> void:
 			action = "Replace light fuse" if director.fault else ("Workbench   /   %d scrap" % run.scrap if gun.improved else "Upgrade harpoon   /   Faster reload")
 		hud.prompt("[E]  " + action)
 	else:
-		hud.prompt("[E]  Stand up" if seated and not player.exterior and absf(marge.speed)<0.5 else "")
+		hud.prompt("[E] Stand up   /   "+roadside.camp_key()+(" Pack up" if marge.camping else " Camp") if seated and not player.exterior and absf(marge.speed)<0.5 else "")
 
 
 func _physics_process(_delta: float) -> void:
@@ -336,6 +401,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("lights") and director.beat!="end":
 		marge.set_lights(not marge.lights_on)
+	elif event.is_action_pressed("camp") and not hud.asking() and not player.frozen:
+		roadside.toggle_camp()
 	elif event.is_action_pressed("advance") and hud.talking():
 		hud.skip_line()
 	elif event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not _paused and not hud.asking():

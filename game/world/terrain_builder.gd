@@ -56,7 +56,9 @@ static func build_terrain() -> MeshInstance3D:
 	# Extend the playable approach in cullable strips. Share each border row.
 	if Seam.extra>0.:
 		while zs[-1]>730.: zs.resize(zs.size()-1)
-		var land := _strip(xs,zs)
+		var land := _strip(xs,zs.slice(0,33))
+		for row in range(32,zs.size()-1,32):
+			land.add_child(_strip(xs,zs.slice(row,mini(row+33,zs.size()))))
 		var edge := zs[-1]
 		while edge<6850.:
 			var rows := PackedFloat32Array()
@@ -95,6 +97,7 @@ static func _strip(xs: PackedFloat32Array,zs: PackedFloat32Array) -> MeshInstanc
 	mat.shader = TERRAIN_SHADER
 	var mi := MeshInstance3D.new()
 	mi.name = "Terrain"
+	mi.set_meta("deformable_ground",true)
 	mi.mesh = _array_mesh(verts, norms, PackedVector2Array(), mat)
 	return mi
 
@@ -129,6 +132,7 @@ static func build_road(z_start := Route.START_Z) -> MeshInstance3D:
 	mat.set_shader_parameter("road_width", 2.0 * ROAD_HALF_WIDTH)
 	var mi := MeshInstance3D.new()
 	mi.name = "Road"
+	mi.set_meta("deformable_ground",true)
 	mi.mesh = _array_mesh(verts, norms, uvs, mat)
 	return mi
 

@@ -35,3 +35,9 @@ The Windows helper tools/ElevenLabs.cmd assumes a local checkout at %USERPROFILE
 Run `node tools/eleven.mjs audition --check --noncommercial` to check the public premade voice list without sending dialogue. The proposed cast starts with Laura for Dot, Sarah for June, Jessica for Wren and Bill for Wally. These choices await listening. The API path uses a locally entered restricted key, checks Free tier and quota, prompts before generation and skips existing files. The simulated run covered 3 auditions, 121 remaining takes and zero pending on rerun. Browser control failed on the original Windows machine. Live generation and credit usage remain unverified.
 
 Keep Free recordings in a separate noncommercial build with elevenlabs.io in the title when sharing. See [ElevenLabs terms for generated work](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform). Keep credentials and external recordings out of Git.
+
+## Directional stereo playtest
+
+The active camera listens in world space. Mount moving sounds on the visible truck, actor or buggy. Avoid the hidden cabin proxy. Use soundscape.attached for a sound that moves with a parent and soundscape.world_cue for one that stays behind. Each Picker has a separate engine playhead and pitch. Distance, throttle, attack state and speech influence its level. Stilt footsteps fire on the same frame as footprints. Dialogue pans more gently over the radio. Music, ambient wind and close tactile feedback remain in the stereo mix.
+
+Run `godot --audio-driver Dummy --resolution 640x360 --script tools/spatial_check.gd -- --start=300` with a display. It isolates a buggy on a temporary bus and measures stereo energy before and after a 180-degree listener turn. It also checks distance, wreck silence, event positions and cleanup. This is panning and distance attenuation. Front/back perception and dialogue clarity require listening tests.

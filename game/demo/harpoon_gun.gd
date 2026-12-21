@@ -19,7 +19,10 @@ const TIP := Vector3(0.0, 0.86, -2.45)
 var marge: MargeScript
 var pickers: PickerScript
 signal hit
+signal pierced(at: Vector3)
 var breakables: Node
+var paired := false
+var _paired_next := false
 var improved := false
 var _cooldown := 0.0
 var _latched := true
@@ -44,7 +47,7 @@ func _ready() -> void:
 
 
 func reload_time() -> float:
-	return RELOAD * (0.65 if improved else 1.0)
+	return RELOAD * (0.65 if improved else 1.0) * (1.36 if marge and marge.broken.has("gun") else 1.)
 
 
 func ready_to_fire() -> bool:
@@ -59,8 +62,28 @@ func fire(view: Transform3D) -> bool:
 	_latched = false
 	var turret_xf: Transform3D = marge.turret.global_transform
 	var start := turret_xf * ((marge.turret.get_node("TurretMesh") as Node3D).transform * TIP)
-	var aim := view.origin - view.basis.z * 32.0
+	# Converge at the distance of the buggy under the sight. The previous
+	# fixed 32 m zero sent close shots below the point the player selected.
+	var range_m := 32.
+	if pickers:
+		for b in pickers.buggies:
+			if b.state not in ["ram","chase"]: continue
+			var rel: Vector3 = b.pos+Vector3.UP*1.25-view.origin
+			var depth := -rel.dot(view.basis.z)
+			if depth>3. and depth<range_m and rel.slide(view.basis.z).length()<2.35:
+				range_m = depth
+	var aim := view.origin - view.basis.z * range_m
 	var vel := (aim - start).normalized() * SPEED + marge.forward() * marge.speed
+	_bolt(start,vel,false)
+	if paired:
+		_paired_next = not _paired_next
+		if _paired_next:
+			var aux := start+view.basis.x*.44
+			_bolt(aux,(aim-aux).normalized()*SPEED+marge.forward()*marge.speed,true)
+	fired.emit()
+	return true
+
+func _bolt(start:Vector3,vel:Vector3,small:bool) -> void:
 	var m := MeshInstance3D.new()
 	m.mesh = _mesh
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -72,8 +95,7 @@ func fire(view: Transform3D) -> bool:
 	tracer.scale.z = .24
 	_shots.append({"node": m, "pos": start, "vel": vel, "life": 2.5, "stuck": false})
 	_place(m, start, vel)
-	fired.emit()
-	return true
+	if small: m.scale *= .66
 
 
 func _physics_process(delta: float) -> void:
@@ -103,6 +125,7 @@ func _physics_process(delta: float) -> void:
 		s["vel"] = vel
 		s["pos"] = p1
 		if pickers != null and (pickers.harpoon_hit(p0.lerp(p1, 0.5)) or pickers.harpoon_hit(p1)):
+			pierced.emit(p1)
 			hit.emit()
 			_sparks(p1,-vel.normalized())
 			var body := pickers.struck_body
@@ -123,6 +146,7 @@ func _physics_process(delta: float) -> void:
 			_shots.remove_at(i)
 			continue
 		if p1.y < Ground.height(p1.x, p1.z):
+			if breakables: breakables.game.impacts.soil.dig(p1,.86,.14)
 			tracer.queue_free()
 			s["stuck"] = true
 			s["life"] = 6.0

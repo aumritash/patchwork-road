@@ -173,14 +173,26 @@ func _salvage(_left: int) -> void:
 	if recovered==3: game.hud.hint("3 scrap recovered   /   Fit armour or lamps at the workbench",5.)
 
 
+const MODS := ["winch","coil","twin","anchor"]
+const DESCRIPTIONS := {
+	"winch":"Winch   /   Reel in a hit buggy",
+	"coil":"Electric coil   /   Stall hooked engines",
+	"twin":"Twin hooks   /   Link two successive targets",
+	"anchor":"Heavy anchor   /   Strip armour on the first hit"
+}
+
 func fit(id: String) -> bool:
-	if id not in ["armour","lamps"] or id in upgrades or scrap<3: return false
+	if id in upgrades or scrap<3: return false
+	if id in MODS:
+		if MODS.find(id)!=game.pickers.weapon_mods.size(): return false
+		game.pickers.weapon_mods.append(id)
+	elif id not in ["armour","lamps"]: return false
 	scrap -= 3
 	upgrades.append(id)
 	if id=="armour":
 		bars.show()
 		game.marge.armoured = true
-	else:
+	elif id=="lamps":
 		rack.show()
 		game.marge.floods = true
 	game.sound.cue("bolt")
@@ -188,8 +200,8 @@ func fit(id: String) -> bool:
 
 
 func workshop() -> void:
-	if scrap<3 or upgrades.size()==2:
-		game.hud.hint("Both upgrades fitted." if upgrades.size()==2 else "Need 3 scrap. Salvage Picker wrecks or visit Relay Six.")
+	if scrap<3 or upgrades.size()==6:
+		game.hud.hint("All upgrades fitted." if upgrades.size()==6 else "Need 3 scrap. Salvage Picker wrecks or visit Relay Six.")
 		return
 	if game.hud.asking() or game.director._failing: return
 	var ids: Array[String] = []
@@ -198,11 +210,19 @@ func workshop() -> void:
 		if id in upgrades: continue
 		ids.append(id)
 		options.append("3 scrap   /   Side armour, 30% less damage" if id=="armour" else "3 scrap   /   Roof lights, wider Stilt protection")
-	options.append("Save the scrap")
+	var level: int = game.pickers.weapon_mods.size()
+	if level<MODS.size(): options.append("Harpoon   /   "+MODS[level].capitalize()+" or save scrap")
+	else: options.append("Save the scrap")
 	choosing = true
 	game.player.frozen = true
 	game.hud.ask(options)
 	var pick = await game.hud.chosen
+	if pick==ids.size() and level<MODS.size() and not game.director._failing and game.director.beat!="end":
+		var mod: String = MODS[level]
+		ids = [mod]
+		var offer: Array[String] = ["3 scrap   /   "+DESCRIPTIONS[mod],"Save the scrap"]
+		game.hud.ask(offer)
+		pick = await game.hud.chosen
 	choosing = false
 	if game.director.beat=="end" or game.director._failing: return
 	game.player.frozen = false
@@ -220,8 +240,9 @@ func _physics_process(dt: float) -> void:
 	var rate_per_metre := .0086 if m.position.z>700. else .016
 	m.fuel = maxf(0.,m.fuel-metres*rate_per_metre*(.78+.22*m.power))
 	var rate := .82 if absf(m.speed)>4 else .05
+	if d.facts.has("aside3") and m.lights_on: rate += .21
 	if m.lights_on: rate -= 1.25 if not m.floods else 1.76
-	if d.facts.wren=="stay" and m.lights_on: rate += .41
+	if d.facts.wren=="stay" and (not game.roadside.wren_watch or 3 in game.yard.fitted) and m.lights_on: rate += .41
 	m.charge = clampf(m.charge+dt*rate,0.,100.)
 	if d.facts.wren=="stay" and not wren_tuned:
 		wren_tuned = true
@@ -249,4 +270,4 @@ func _process(dt: float) -> void:
 	post.set_shader_parameter("squall_power",storm)
 	var signal_level: float = 1. if game.hud.current_who in ["JUNE","TRANSMISSION","BULL","SNARE","KITE","ROOK"] else .08
 	dial.get_node("Needle").rotation.z = -.92+signal_level*(1.08+.43*sin(elapsed*19.)+.22*sin(elapsed*8.))
-	game.hud.stores.text = "FUEL %d   BAT %d   •   %d SCRAP" % [ceil(m.fuel),ceil(m.charge),scrap]
+	game.hud.stores.text = "FUEL %d  /  BAT %d  /  %d SCRAP" % [ceil(m.fuel),ceil(m.charge),scrap]

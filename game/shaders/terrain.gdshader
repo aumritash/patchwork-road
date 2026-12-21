@@ -10,8 +10,10 @@ uniform vec3 snow_a : source_color = vec3(0.93, 0.95, 1.0);
 uniform vec3 snow_b : source_color = vec3(0.74, 0.82, 0.93);
 
 varying vec3 wp;
+varying float scour;
 
 void vertex() {
+	scour = UV2.y;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -32,4 +34,5 @@ void fragment() {
 	sand = mix(sand,vec3(.88,.79,.67),.62*salt);
 	vec3 snow = mix(snow_a, snow_b, step(0.62, n));
 	ALBEDO = mix(sand, snow, t);
+	ALBEDO = mix(ALBEDO,vec3(.32,.234,.173)*(.71+.58*seam_noise(wp.xz*13.)),clamp(scour,0.,.86));
 }

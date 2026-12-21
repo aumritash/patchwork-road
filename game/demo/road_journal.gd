@@ -57,6 +57,7 @@ func _draw() -> void:
 		draw_circle(at,8.,Rust if data[0]==7 else Paper)
 		label_at(at.x+25,at.y+(-18 if data[0]==5 else 8),data[1],21)
 	label_at(177,935,"SUMMER 40    /    %d m travelled" % int(game.run.distance),25,Teal)
+	label_at(175,292,"LAST SIGNAL     /     SUMMER 41",23,Rust)
 	label_at(982,165,"MARGE    /    TRIP LOG",27,Teal)
 	var y := 232
 	for note in notes:

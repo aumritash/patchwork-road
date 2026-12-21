@@ -65,6 +65,33 @@ func run() -> void:
 	truck._animate(0.)
 	check(not truck.steering.transform.is_equal_approx(Transform3D.IDENTITY) and truck.steering.transform.is_equal_approx(truck.hands.transform), "Wheel and gloves turn together")
 	check(absf(truck.pointers[1].rotation.z)<1., "Speed needle follows the truck")
+	var saved_cab := [truck.fuel,truck.charge,truck.lights_on,truck.brownout]
+	truck.speed = 50./3.6
+	truck.fuel = 8.
+	truck.charge = 72.
+	truck.lights_on = true
+	truck.brownout = true
+	truck._animate(0.)
+	hud.set_gauges(truck.speed,truck.hull,true,true,true)
+	check(absf(truck.pointers[1].rotation.z)<.001 and hud._speed.text=="50","Half-scale needle and HUD agree at 50 km/h")
+	check(truck.beam_lamp.text=="OUT" and truck.fuel_readout.text=="8" and truck.charge_readout.text=="72","Live fuel, battery and lighting instruments")
+	truck.speed = -3.4
+	for lock in [-.6,.6]:
+		truck.steer = lock
+		truck._animate(0.)
+		for i in 2:
+			var limb = truck.hands.get_child(i)
+			var fixed_point = truck.hands.transform*limb.get_node("Upper").position
+			check(fixed_point.distance_to(Vector3(-.55+(i*2-1)*.206,2.535,-3.155))<.001,"Shoulder stays fixed at full lock")
+	hud.set_gauges(truck.speed,truck.hull,true,true,true)
+	check(truck.gear_lamp.text=="R" and hud._ratio.text=="R" and hud._speed.text=="12","Reverse gear and unsigned road speed")
+	truck.fuel = saved_cab[0]
+	truck.charge = saved_cab[1]
+	truck.lights_on = saved_cab[2]
+	truck.brownout = saved_cab[3]
+	truck.speed = 12.
+	truck.steer = .3
+	truck._animate(0.)
 	p.interacted.emit("leave_seat")
 	p.interacted.emit("door_out")
 	check(p.mode == p.Mode.RIG and truck.autopilot_speed==0., "Door requests a stop before disembarking")
@@ -257,13 +284,23 @@ func run() -> void:
 	check(not hud._stilt_panel.visible,"Stilt guide clears outside Frostwood")
 	for actor in [game.dot_node,game.director._wren,game.director._van.get_node("Wally")]:
 		check(actor.skeleton!=null and actor.skeleton.find_bone("Neck")>=0,"Neck rig on "+str(actor.name))
+	var seller = game.director._van.get_node("Wally")
+	var planted:Vector3 = seller.legs.get_bone_pose_position(0)
+	for j in 100: seller.perform(.1,false,seller.global_position+Vector3(1.,1.6,0.),Vector2.ZERO)
+	check(seller.legs.get_bone_pose_position(0).is_equal_approx(planted) and absf(seller.spine.position.x)<.001,"Wally stays planted for an entire idle cycle")
+	truck.place_on_road(game.night.stilts[0].home.z+game.night.CROSSING-50.)
+	game.night._physics_process(.016)
+	check(not game.night.encounter_active() and not game.night.stilts[0].node.visible and game.night.frozen_count==0,"No silhouettes or Stilt alert at the border")
 	truck.place_on_road(game.night.stilts[0].home.z+51.)
+	check(game.night.encounter_active(),"Stilts wait until inside Frostwood")
 	truck.set_lights(false)
 	var stilt = game.night.stilts[0]
 	game.night._step(stilt,.32)
 	var stride_pose = stilt.pos
 	for actor in [game.dot_node,game.director._wren,game.director._van.get_node("Wally")]:
-		check(actor.jaw.mesh.get_surface_count()==1 and actor.jaw.mesh.get_blend_shape_count()==2,"Articulated mouth on "+actor.role)
+		check(actor.jaw.mesh.get_surface_count()==1 and actor.jaw.mesh.get_blend_shape_count()==6 and actor.jaw.mesh.surface_get_array_len(0)>14000,"Articulated mouth on "+actor.role)
+		for id in ["Speak","Purse","Smile","Guard","Blink","Lift"]:
+			check(actor.jaw.find_blend_shape_by_name(id)>=0,"Facial control "+id+" on "+actor.role)
 		actor.jaw.pose(.25,Vector2(.8,.32))
 		check(actor.jaw.get_blend_shape_value(1)>.2 and actor.jaw.get_blend_shape_value(0)>.3,"Open and rounded vowels on "+actor.role)
 		actor.jaw.pose(.25,Vector2.ZERO)

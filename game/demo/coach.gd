@@ -9,6 +9,7 @@ var snow := 0.
 var dirt := 0.
 var rattle := 0.
 var phase := 0.
+var since_wipe := 10.
 var cup: Node3D
 var toggle := Node3D.new()
 var tape := Node3D.new()
@@ -21,7 +22,7 @@ func box(parent: Node3D, at: Vector3, size: Vector3, c: String) -> MeshInstance3
 func setup(scene: Node) -> void:
 	game = scene
 	add_child(toggle)
-	toggle.position = Vector3(.715,2.375,-4.17)
+	toggle.position = Vector3(-.99,2.31,-3.995)
 	box(self,toggle.position,Vector3(.129,.179,.069),"2a2527")
 	box(toggle,Vector3(0,0,.072),Vector3(.037,.037,.112),"b99770")
 	box(toggle,Vector3(0,0,.123),Vector3(.071,.069,.051),"d05b2c")
@@ -99,24 +100,32 @@ func _process(dt: float) -> void:
 	var m = game.marge
 	toggle.rotation.x = move_toward(toggle.rotation.x,-.51 if m.lights_on else .51,dt*10.)
 	var moving := minf(1.,absf(m.speed)/12.)
-	dirt = minf(1.,dirt+moving*dt*.013)
+	dirt = minf(1.,dirt+moving*dt*(.009+.06*game.run.storm+.06*m.loose)*(1.-m.snow_cover))
 	snow = move_toward(snow,game.night.night,dt*.13)
-	var old := phase
-	if snow>.09 or phase>0.:
-		phase = fmod(phase+dt,3.5)
-		if phase<old and snow<=.09: phase = 0.
+	since_wipe += dt
+	var manual: bool = game.player.mode==game.player.Mode.SEAT and not game.player.frozen and Input.is_action_just_pressed("wipe")
+	if phase==0. and (manual or (snow>.09 and since_wipe>2.) or (dirt>.65 and since_wipe>7.)):
+		phase = .001
+		game.sound.attached(self,Vector3(0,2.4,-4.4),"scritch",-23.,.75)
+	if phase>0.:
+		if phase<.76 and phase+dt>=.76: dirt *= .5
+		phase += dt
+		if phase>=1.52:
+			dirt *= .26
+			since_wipe = 0.
+			phase = 0.
 	var sweep := .5-.5*cos(TAU*minf(1.,phase/1.52))
 	var angle := lerpf(1.38,-1.0,sweep)
 	for blade in blades:
 		blade.basis = Basis(Vector3.RIGHT,.17)*Basis(Vector3.BACK,angle)
 	glass.set_shader_parameter("blade",-angle)
-	glass.set_shader_parameter("since_sweep",maxf(.18,phase-1.37))
+	glass.set_shader_parameter("since_sweep",maxf(.18,since_wipe))
 	glass.set_shader_parameter("dirt",dirt)
 	glass.set_shader_parameter("frost",snow)
 	rattle -= dt
 	var lag: Vector3 = m.seat_offset
 	cup.position = cup.position.lerp(Vector3(-lag.x*.66,0,lag.z*.88),1.-exp(-dt*8.))
-	game.keepsakes.pendant.rotation.x = -lag.z*5.
+	game.keepsakes.swing_speed.y -= lag.z*dt*3.
 	if rattle<0 and moving>.2 and (absf(lag.z)>.042 or absf(lag.x)>.024 or absf(m.body.position.y)>.009):
 		rattle = 1.7
 		game.sound._layer("impact_metal_light_002",-23,.89)

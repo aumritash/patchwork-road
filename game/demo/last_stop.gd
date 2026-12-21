@@ -76,7 +76,7 @@ func _use(id: String) -> void:
 		d.facts["gas"] = true
 		game.marge.fuel = minf(100.,game.marge.fuel+30.)
 		game.hud.hint("Fuel topped up   /   %d%%" % roundi(game.marge.fuel))
-		game.sound.cue("bolt")
+		game.sound.attached(self,CAN,"bolt",-14.,1.)
 		game.player.interactables = game.player.interactables.filter(func(it):return it.id!="fuel_can")
 	if id=="pie":
 		game.hud.hint("The pie is still warm.",3.)
@@ -89,7 +89,7 @@ func _use(id: String) -> void:
 		d.facts["phone"] = "answered"
 		_stop_ring()
 		game.player.interactables = game.player.interactables.filter(func(it):return it.id!="payphone")
-		game.sound.cue("relay")
+		game.sound.attached(self,PHONE,"relay",-18.,1.)
 		var lift := create_tween()
 		lift.tween_property(model.handset,"position",PHONE+Vector3(.11,.23,.45),.4)
 		say("caller_97")

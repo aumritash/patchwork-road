@@ -9,6 +9,8 @@ extends Node3D
 ## dark, the ones near the road walk in, a long stride at a time, and the one
 ## that reaches her hits her. Hence the Hauler's Code, rule 9: lights on after dark.
 
+signal footfall(at: Vector3)
+signal strike_at(at: Vector3)
 signal struck(damage: float)
 signal stilt_moving(distance: float)
 
@@ -29,6 +31,7 @@ const NIGHT_PAPER := Color("243151")
 const DUSK_FROM := 0.0
 const DUSK_TO := 145.0
 const CROSSING := Threats.FIRST_CROSSING
+const REVEAL := 110.
 const LESSON_TIME := 11.0
 var lesson_left := LESSON_TIME
 const STRIDE := 5.0
@@ -61,6 +64,7 @@ func _ready() -> void:
 		# Built at the origin facing -Z, so the node can walk it about.
 		var node := Threats.stilt_node(Vector3.ZERO, Vector3.FORWARD, size)
 		node.name = "Stilt%d" % i
+		node.hide()
 		add_child(node)
 		stilts.append({"node": node, "home": p, "pos": p, "from": p, "to": p, "t": 1.0, "wait": randf_range(0.0, 1.0), "cool": 0.0, "lit": false})
 
@@ -77,6 +81,9 @@ func setup(m: MargeScript) -> void:
 	marge.body.add_child(_roof_light)
 
 
+func encounter_active() -> bool:
+	return marge!=null and Seam.boundary()-marge.position.z>=REVEAL
+
 func _physics_process(delta: float) -> void:
 	if marge == null:
 		return
@@ -88,10 +95,16 @@ func _physics_process(delta: float) -> void:
 	_roof_light.visible = marge.lights_on and not marge.brownout and night > 0.2
 	if past < 0.:
 		lesson_left = LESSON_TIME
-	elif past >= CROSSING-105.:
+	elif encounter_active():
 		lesson_left = maxf(0.,lesson_left-delta)
 	frozen_count = 0
 	for s in stilts:
+		var present := encounter_active() and (s==stilts[0] or Seam.boundary()-marge.position.z>155.)
+		s.node.visible = present
+		if not present:
+			s.lit = false
+			s.windup = 0.
+			continue
 		_step(s, delta)
 		if s.lit:
 			frozen_count += 1
@@ -118,7 +131,8 @@ func _step(s: Dictionary, delta: float) -> void:
 	if marge.lights_on and not marge.brownout:
 		var ahead := -to_marge.normalized().dot(marge.forward())
 		var wide := marge.powered_floods()
-		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(44. if wide else 32.)) and dist < (92. if wide else LIT_CONE))
+		var dim := not wide and (marge.broken.has("lamp0") if to_marge.dot(marge.right())>0. else marge.broken.has("lamp1"))
+		lit = dist < LIT_NEAR or (ahead > cos(deg_to_rad(44. if wide else 32.)) and dist < (92. if wide else 53. if dim else LIT_CONE))
 	s["lit"] = lit
 	# Freeze cancels the wind-up. A short fuse flicker can release a foot
 	# but cannot land a blow before the driver has time to react.
@@ -162,6 +176,7 @@ func _step(s: Dictionary, delta: float) -> void:
 	if s.windup>=1.15:
 		s["cool"] = 7.0
 		marge.damage(12.0)
+		strike_at.emit(pos + Vector3.UP*2.5)
 		struck.emit(12.0)
 		# It lurches back after the blow.
 		s["from"] = pos
@@ -182,6 +197,7 @@ func _step(s: Dictionary, delta: float) -> void:
 		legs.plant(i,legs.to_local(foot))
 		if before*2.<i+1 and phase*2.>=i+1 and not lit:
 			_print_foot(foot,node.rotation.y,legs.scale.x)
+			footfall.emit(foot)
 
 
 func _prepare_tracks() -> void:

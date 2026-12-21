@@ -21,6 +21,8 @@ const BINDINGS := {
 	"lights": [[KEY_F], [JOY_BUTTON_Y], [], []],
 	"change_view": [[KEY_C], [JOY_BUTTON_DPAD_LEFT], [], []],
 	"mirror": [[KEY_M], [JOY_BUTTON_LEFT_SHOULDER], [], []],
+	"wipe": [[KEY_V], [JOY_BUTTON_A], [], []],
+	"camp": [[KEY_K], [JOY_BUTTON_DPAD_DOWN], [], []],
 	"horn": [[KEY_H], [JOY_BUTTON_RIGHT_STICK], [], []],
 	"fire": [[], [JOY_BUTTON_RIGHT_SHOULDER], [JOY_AXIS_TRIGGER_RIGHT, 1.0], [MOUSE_BUTTON_LEFT]],
 	"advance": [[KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_BACK], [], []],

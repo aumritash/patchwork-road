@@ -130,6 +130,10 @@ static func _train(st: SurfaceTool,base: float) -> void:
 		var at := site(z,-21.)
 		var frame := Transform3D(Basis.looking_at(Route.forward(z)),at)
 		Solids.add(at.x,at.z,2.25)
+		# Tie each wheelset to a short length of track above the uneven drift.
+		for end in [-1.,1.]:
+			K.box(st,frame.translated_local(Vector3(0,-1.62,end*5.4)),Vector3(3.93,3.1,4.44),Color("835137"))
+			K.box(st,frame.translated_local(Vector3(0,-.13,end*5.4)),Vector3(4.18,.21,4.6),IRON)
 		K.box(st,frame.translated_local(Vector3(0,1.,0)),Vector3(4.,.7,16.5),IRON)
 		if i%4==1:
 			K.limb(st,at+Vector3.UP*3.1-Route.forward(z)*7.,at+Vector3.UP*3.1+Route.forward(z)*7.,1.94,1.94,14,PALE)

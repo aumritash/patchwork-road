@@ -41,6 +41,32 @@ jobs:
             exit 1
           fi
 
+      - name: Check garage, road discoveries, workshop and cabin defence
+        run: |
+          godot --headless --fixed-fps 30 --quit-after 800 --script tools/car_deck_check.gd -- --test-home 2>&1 | tee deck.log
+          grep -q "Car Deck checks finished with 0 failures" deck.log
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load" deck.log; then exit 1; fi
+
+      - name: Check camping and on-foot repairs
+        run: |
+          godot --headless --fixed-fps 30 --script tools/roadside_check.gd -- --start=170 --camp-preview 2>&1 | tee roadside.log
+          grep -q "Roadside checks finished with 0 failures" roadside.log
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load" roadside.log; then exit 1; fi
+
+      - name: Check Picker encirclement and harpoon progression
+        run: |
+          godot --headless --fixed-fps 60 --script tools/encirclement_check.gd 2>&1 | tee pack.log
+          grep -q "Encirclement check PASS" pack.log
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load" pack.log; then exit 1; fi
+
+      - name: Check structural collapse and mine rollover
+        run: |
+          for test in destruction_check field_checks forge_checks; do
+            godot --headless --fixed-fps 60 --script tools/$test.gd -- --start=170 2>&1 | tee "$test.log"
+            grep -q "checks finished with 0 failures" "$test.log"
+            if grep -qE "SCRIPT ERROR|Parse Error|Failed to load" "$test.log"; then exit 1; fi
+          done
+
       - name: Check controls, checkpoints and Stilt movement
         run: |
           godot --headless --fixed-fps 30 --script tools/play_checks.gd 2>&1 | tee play.log

@@ -5,6 +5,7 @@ const PAINT := [Color("cc462b"),Color("168880"),Color("e8a222")]
 var trim := StandardMaterial3D.new()
 var rosa: Node3D
 var pendant: Node3D
+var swing_speed := Vector2.ZERO
 var bulb: MeshInstance3D
 var can: MeshInstance3D
 var spring: MeshInstance3D
@@ -57,6 +58,7 @@ func setup(scene: Node) -> void:
 		for side in [-1,1]:
 			var stitch := _box(self,Vector3(-.18+side*.075,1.425,-1+i*.34),Vector3(.18,.01,.034),Color("f5d8a2"))
 			stitch.rotation.y = side*.48
+	game.pickers.hull_strike.connect(_brace)
 	pendant = Node3D.new()
 	add_child(pendant)
 	pendant.position = Vector3(-.08,3.38,-4.02)
@@ -88,10 +90,26 @@ func setup(scene: Node) -> void:
 	_box(rosa,Vector3(.008,.118,.029),Vector3(.039,.048,.01),Color("f0ac82"))
 
 
+func _brace(zone: String) -> void:
+	var lateral := -1. if zone=="LEFT" else 1. if zone=="RIGHT" else 0.
+	swing_speed += Vector2(lateral*3.2,2.8 if zone=="FRONT" else -2.8 if zone=="REAR" else .4)
+	listening = 1.45
+	startled_side = .01 if zone=="FRONT" else lateral
+	game.dot_node.brace(lateral)
+	for guest in [game.director._wren,game.director._wren_radio]:
+		if guest.visible: guest.brace(lateral)
+
+
 func _process(delta: float) -> void:
 	clock += delta
 	trim.albedo_color = PAINT[game.hud.menu.trim]
-	pendant.rotation.z = lerpf(pendant.rotation.z,game.marge.steer_in*.43+sin(clock*4)*.003*game.marge.speed,minf(1,delta*5))
+	var dt := minf(delta,.05)
+	var angles := Vector2(pendant.rotation.z,pendant.rotation.x)
+	var goal := Vector2(game.marge.body.rotation.z*3.,-game.marge.body.rotation.x*3.)
+	swing_speed += ((goal-angles)*33.-swing_speed*2.6)*dt
+	angles = (angles+swing_speed*dt).limit_length(.78)
+	pendant.rotation.z = angles.x
+	pendant.rotation.x = angles.y
 	bulb.material_override.albedo_color = Color("ff532e") if game.director.fault else Color("94feb7")
 	spring.visible = not game.gun.improved
 	game.dot_node.rotation.y = sin(clock*1.5)*.05 + (.35 if game.hud.talking() and game.dot_node.passenger else 0.0)
@@ -123,7 +141,9 @@ func _dog(dt: float) -> void:
 			dog_parts[id].reparent(dog_parts.Snout,true)
 	var d = game.director
 	var visiting: bool = game.player.mode==game.player.Mode.WORLD and d.beat in ["wally_near","wally_done"] and d._flags.has("wally_stop")
-	if visiting:
+	if game.night.night>.43 and game.player.mode==game.player.Mode.WORLD:
+		listening = 1.
+	elif not game.memories.below and (visiting or (game.marge.camping and game.player.mode==game.player.Mode.WORLD)):
 		_follow(dt,dog)
 		return
 	if outside:
@@ -144,7 +164,21 @@ func _dog(dt: float) -> void:
 	var nap := rest>3. and rest<12. and not (close or tense or pet)
 	var walking := rest<=0. and not (close or tense or pet)
 	var target := dog.rotation.y
-	if walking:
+	if is_instance_valid(game.home) and dog.get_parent()==game.home:
+		var age:float = game.story_props.elapsed
+		var travel := smoothstep(1.6,4.2,age)
+		var awake := age>0.
+		nap = not awake
+		target = PI if travel>0. else -.11
+		dog.position = Vector3(-2.31,.064,-5.46+travel*1.61)
+		walking = travel>0. and travel<1.
+		if walking: stride += dt*12.
+		if age>1.44:
+			var glove = game.story_props.glove
+			glove.position = dog.position+Vector3(0,.28,.57)
+			glove.rotation.x = -.68
+			if age>4.3: glove.position.y = maxf(.078,.28-(age-4.3))
+	elif walking:
 		var goal: Vector3 = WALK_PATH[waypoint+direction]
 		var step := goal-dog.position
 		target = atan2(-step.x,-step.z)
@@ -157,7 +191,7 @@ func _dog(dt: float) -> void:
 					direction = -direction
 					rest = 22. if waypoint==0 else 14.
 	elif listening>0. and not pet:
-		target = -startled_side*1.23
+		target = -startled_side*1.23 if startled_side!=0. else PI
 	elif close or pet:
 		target = atan2(-offset.x,-offset.z)
 	elif waypoint==0:

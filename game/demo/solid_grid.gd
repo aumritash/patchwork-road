@@ -41,3 +41,10 @@ func query(x: float, z: float, r: float) -> Array[Vector3]:
 				if Vector2(c.x - x, c.y - z).length_squared() < reach * reach and not out.has(c):
 					out.append(c)
 	return out
+
+func remove(circle:Vector3) -> void:
+	var key := Vector2i(floori(circle.x/CELL),floori(circle.y/CELL))
+	for x in range(key.x-1,key.x+2):
+		for z in range(key.y-1,key.y+2):
+			var k := Vector2i(x,z)
+			if _cells.has(k): _cells[k].erase(circle)

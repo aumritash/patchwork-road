@@ -1,12 +1,109 @@
 # Handoff: the work in progress
 
+## First Light playtest
+
+- Start a new journey to see the living quarters in the departure bay. The optional quilt moves to the upper bunk. The existing facts dictionary carries that choice through saves.
+- Wally faces out from his counter with planted feet, limited head tracking and a quieter idle. Character scale, eye targeting, lighting and close-up positions changed. Recheck standing and seated views when editing the cast.
+- The first 110 m after the Seam suppress live Stilts. The first crossing is 206 m inside. Keep mirror events, footprints, dialogue and the teaching panel aligned with night.gd.
+- The physical cluster is the default first-person display. The receiver, tape, ignition and light switch are separate from the service panel. Exterior and turret views retain the HUD.
+- June finishes the live question before the horn prompt. The final window waits for a separate choice, tracked in facts.porch. The story bot chooses the signal. The ending and bypass bots choose the lamp. These choices use the existing recorded dialogue, sounds and music.
+- Run tools/first_light_study.gd in Godot with --fixed-fps 30 -- --test-home FirstLight to capture the opening, berth, tape, cockpit, Wally and a staged daylight inspection of the final window.
+
+## Forge playtest
+
+Use the Forge wrapper for the campaign. Breakaway places Marge at Z 625 with saving disabled. Use the water tower on the left, the two motor courts, ticket kiosk and inspection gatehouse to test structural damage. The final station and story interactions remain protected. The original Foundry notes below are historical.
+
+- The Dot, Wren and Wally bodies use joint-local meshes and a lower-body skeleton. Pattern profiles, clothing, pockets and boots live in game/characters/tailor.gd. The older costume renderers are hidden. Export with godot --headless --script tools/export_figures.gd. Run tools/cast_study.gd -- ForgeCast full for turnarounds, or append seated for the seated pose check.
+- Run godot --headless --script tools/cut_stops.gd after changing the four source building GLBs. Commit all four *_bays.scn files. structures.gd tracks vertical support, removes colliders and transfers each severed section into ImpactWorld. Keep scene child ordering stable for camp saves.
+- Ground.offset is the common crater profile. excavation.gd subdivides the terrain and road using original elevation in UV2.x. Wheel samples, player heightfield and debris tiles follow the new surface. The driver still uses the bicycle model.
+- metalwork.gd refines triangles around each hit, displaces and recolours vertices, interpolates the plastic deformation and compresses sections of the rigid collision proxy. Vehicle anchors and the walking cabin remain stable. Full hull restoration resets the panels. ImpactWorld schedules CPU work from snapshots and commits meshes on the main thread.
+- Run godot --headless --fixed-fps 60 --script tools/forge_checks.gd -- --start=374. For captures replace --headless with --audio-driver Dummy and add --photos after the start argument. The other field checks test saving and reloading all three damage records. Detached debris is transient.
+- Limits include local rigid structural bays, heightfield terrain without tunnels, capped plastic displacement and approximation of vehicle contact with boxes. These are gameplay models, without engineering-grade material stress or a soft-body chassis.
+
+## Foundry playtest
+
+Launch the elevenlabs.io wrapper in the Foundry folder. Use Chase to test damage. Shoot a board close to a footing, then try hitting the same barrier at speed. Check the mirrors and headlight rims after a ram. Stop and repair them outside.
+
+* Dot, Wren and Wally use baked ArrayMesh portraits with six normalized blend shapes. Run Godot 4.8 with --headless --script tools/sculpt_cast.gd to regenerate the three resources. Keep the mesh order and mouth indices in sync with road_actor.gd. The original ink sheets still supply facial colour and eye detail.
+* Run --script tools/cast_study.gd -- FoundryCast for four portrait views, or --headless --script tools/export_busts.gd for editable GLBs. The GLBs use standard materials. Shader motion, dialogue and character controllers live in Godot.
+* impact_world.gd owns the rigid bodies. Layer masks 8 and 16 isolate wreckage from walkers. Live vehicles still use their driving controllers. Wrecks use a chassis, cage and remaining wheels. Debris samples terrain from Ground.height. The simulation keeps up to 104 loose fragments and eight wrecks, retiring distant pieces after 100 ticks.
+* breakables.gd cuts the hit plank and searches adjacent boards for a path to the ground. Secondary collisions use incoming velocity. Keep damage restoration silent in field_book.gd. Verify with destruction_check.gd and field_checks.gd using --headless --fixed-fps 60 --script tools/TEST.gd -- --start=170. Use --fixed-fps 60 --script tools/wreck_study.gd -- --start=170 to photograph a staged rollover.
+* Remaining art work includes full-body garment topology, hair refinement and supporting characters. Buildings, terrain and Marge's chassis remain intact. Wrecks use rigid bodies, without continuous sheet-metal deformation.
+
+## Far Shore playtest
+
+Use New journey on a spare camp file for the garage. The Car Deck executable is still available. Saves use the same paths. Keep file 1 free of test data if it contains an earlier run.
+
+- home_story.gd owns the three birthday gifts, the visit from Dot, the scout, roadside objects and conditional events. The gift index, trim, reward texts, radio conversation and captured second barrel live in director.facts. The bag of scrap is still in journey.gd. Save camp after making changes.
+- road_memories.gd now contains three visitable spaces. Bus 17 and the duplicate truck use enclosed rooms loaded at first entry. These are separate sets, with the exit returning to the player's exact outdoor location. Only the desk interaction grants loot. WX 04 always uses its own ladder. The gift in the duplicate has a fallback for a cab start with no token.
+- yard_parts.gd creates both camp service points. field_book.gd handles the inspection view, hull patches and trim. Individual repairs still use the marked physical parts. Watch for panel occlusion when changing Marge's model.
+- pickers.gd removes the nearest wheel on a second hit or a winch shot. outriders.gd awards a salvaged weapon for a successful cut. harpoon_gun.gd launches paired projectiles on alternate shots. The spare barrel uses the existing projectile physics.
+- director.gd has a second opportunity to hear the bunk early on the full drive. Optional questions about the radio desk depend on Wren staying. Choosing to avoid the bunks still works. Treat the live answer and the dated drawing as canon. The settlement in far_shore.gd lights from opposite directions depending on the horn choice. Keep that final shot out of public clips.
+- soundscape.gd adds synthesized exhaust harmonics and turbo pitch, metal and air layers, and variations on June's motif. FAR_SHORE_VO.tsv is the new pickup list. Those ten lines are captions until recordings are available. Match the complete strings including curly apostrophes when registering the takes.
+- Run the Car Deck script below, the story and bypass bots, the combat and roadside suites, and both rendered audio scripts. Use a real display driver for the audio scripts. A headless run does not exercise speech. The Windows launcher passes --pitch-voices and the folder must travel with the executable.
+
+## Car Deck playtest
+
+The new journey begins in a single playable bay of June's garage on Car Deck, Port Nowhere. It shares the old road start to keep the demo short. Marge is home on the road. Sal's Yard is a separate location in June's history. Continue, Start in the cab, preview launchers and bot runs skip the bay.
+
+- game/demo/car_deck.gd temporarily swaps the world interaction list, then restores it when the player enters the cab. The existing director owns the first recording and ignition. The garage frees after 240 m.
+- road_memories.gd builds six optional stops. The text in director.facts under aside0 through aside5 records the first reward and preserves each journal entry. The enclosed weather office is a separate elevated room. Never save a player position inside it.
+- yard_parts.gd attaches five modules to Marge. field_book.gd stores their indices in fitted. Keep that ordering stable. File 1 retains the old path and an absent fitted array loads as empty. Files 2 and 3 are independent.
+- pickers.gd routes a winch line around one solid, changes escort behaviour at two boss HP and gives the player breathing room after a breach. raid.gd and waystations.gd handle the cabin, defense and shove. Boarding still uses the existing timed leap.
+- road_camera.gd pauses the tree with F8. Test capture on a renderer. Audio and gameplay should resume with the original camera.
+- Run Godot with --headless --fixed-fps 30 --script tools/car_deck_check.gd -- --test-home for the isolated opening, photo, stops, upgrade and save checks. The story bot starts later. Both checks are needed.
+- See docs/CAR_DECK_CAPTURE.md for the trailer and capsule concepts. The Windows folder contains the existing trial voice tracks. Retain the elevenlabs.io credit and replace trial audio before commercial promotion.
+
+## White Pines playtest
+
+Current Windows package is `out/White Pines - elevenlabs.io`. Field Kit remains available. Use the credited launchers. The new Boarding shortcut supplies three mines, three smoke charges and the fast spring. It bypasses the title and saving. The main drive shares Field Kit's camp slot and supplies defaults when old saves have no cooling data.
+
+- `engine_life.gd` owns cooling damage, recovery, cockpit coolant readout, starter, handbrake, suspension sounds, enamel tokens and impact marks. The radiator service costs two scrap and fixes leaks. Marks are capped at 16 and positioned by hit zone.
+- `traveller.gd` drives the visible body in world space above the below-map cabin proxy. `road_actor.gd`, `painted_face.gd` and the face shader add clothing detail, individual cheek shapes and expressions. `crew_life.gd` runs the galley routine. Dot yields to driving immediately. Wren decorates the bunk after being invited, can correct an electrical fault and talks to Dot. The added domestic lines are captions.
+- `outriders.gd` equips the forward pair, schedules aimed fire and field repairs, separates colliding buggies and owns the boarding sequence. The roof avatar stays on the cabin proxy while the camera and rendered body transfer to a moving target. This is a timed interaction with a safe return. It does not support free walking on another vehicle.
+- `long_night.gd` stages the footprints, roof sounds, roadside Stilt and crossing signals. The articulated torso turns about a planted hip pivot. Audio adds short original themes and quiet passages. The last live reply uses the existing reference take `june_84` for “Forty-first summer.” Record a matching pickup before public release. The drawing is three years old. Wren met June four months ago. June's absence has no new three-year claim.
+- Run Godot 4.8 with `--headless --fixed-fps 30 --script tools/long_night_check.gd -- --start=170` for 24 cases. Run `--audio-driver Dummy --resolution 704x396 --script tools/voice_check.gd -- --start=-1027 --pines` for playback and the warning completion signal. The former -961 start was too far from the crossing. Use `tools/spatial_check.gd` for measured stereo panning.
+- Remaining art and QA include artist-authored full-body clips and new meshes, the transition from galley to driver seat, exact impact placement, validating the controller experience on hardware and outside playtests. Some forced scene teardown tests showed retained resources on exit. Recheck memory across repeated runs.
+
+
+## Field Kit implementation
+
+The newest local Windows export is under `out/Field Kit - elevenlabs.io`. The Roadside build is still available separately. Use the credited launcher for the pitch recordings.
+
+- `game/demo/waystations.gd` owns three optional roadside encounters, engine hatch service, side lettering, smoke, axle mines, the spotter, the camp callback and the mirror apparition. The shelter choice is stored in director facts. Dot's new camp lines are captions. The radio premonition reuses the existing Dot recording through the transmission mix.
+- `game/demo/field_book.gd` owns the title, inventory, keyboard bindings and single camp checkpoint. Normal interactive starts defer the director intro. Scripted drives and previews bypass the title. Continue reconstructs durable state on a fresh scene. Bump the save version when changing the schema. Avoid saving active conversations, the introductory Stilt sequence or combat.
+- `raid.gd` adds a roof rush after the vault. `pickers.gd` rolls mined or fast wrecks. `road_actor.gd`, `keepsakes.gd` and `player.gd` extend the existing acting, dog reactions and ladder view.
+- Run Godot 4.8 with `--headless --fixed-fps 30 --script tools/field_checks.gd -- --start=170` for 19 checks using a disposable save. Also run play_checks, roadside_check, encirclement_check and the story bot. The Windows story run from 700 reached the ending with nine tapes and eleven archive entries. Headless tests do not audition audio.
+- Next art and design work includes full-body climbing, custom motion clips and character meshes, broader exploration and event variety, sustained crew combat and cabin boarding. Test with fresh players, especially orientation at stops and combat timing. Check controller access to the field kit. A forced scene teardown in a custom rendered test reported retained resources on exit. Normal Windows title and story checks exited cleanly.
+
+
 **Read this first if you are picking up the project.** It says what is being built right now, how far it got, and exactly what to do next. It's written so another Claude session, or any other agent, can carry on if a session stops midway (for example on a token limit).
 
 **Rule for whoever is working:** update this file after every meaningful step (something built, tested, fixed or decided), and push it with that work. Keep "Status" and "Next steps" true. The README holds the project's settled decisions and conventions; this file holds the work in flight.
 
-*Last updated: 20 Dec 2026, by Codex (road-art integration). Check `git status -sb` and `git log -1` for branch state.*
+*Last updated: 21 Dec 2026, by Codex (Picker chase). Check `git status -sb` and `git log -1` for branch state.*
 
 ---
+
+## 21 December Roadside update
+
+The current local Windows export is **out/Roadside - elevenlabs.io**. Keep the external previews and their credit together. Use Play for the full drive, Chase for the Pickers or Camp to load parked at z = 170 with --camp-preview. No earlier story decisions are assumed by Camp.
+
+- driver_life.gd handles the posed driver, gloves, boots, watch, moving gear lever, trip meter and two reduced-resolution side cameras. V or gamepad A while driving runs a manual wipe in coach.gd. Automatic sweeps respond to frost and accumulated dust.
+- K or D-pad down while parked toggles camp. Use E or X on the chair, crew box, paint tin and damaged parts. Dot can warn earlier or speed up repairs. Wren can stand Stilt watch in place of battery support if invited to stay. Campsites are not a pause screen. Keep lights on in Frostwood.
+- roadside.gd tracks separate mirror, headlamp, tyre, feed and cable damage for the current drive. Only one headlamp can fail at a time. The crew's hull plates remain separate. Picker ploughs try a physical barrier between z = -230 and -395. Rook's retreat breaks coordinated attacks for eight seconds.
+- Run tools/roadside_check.gd with --headless --fixed-fps 30 --script tools/roadside_check.gd -- --start=170 --camp-preview. Also run the earlier checks below. Manual priorities include side-camera cost on slower PCs, reach animation polish, gamepad usability and long stops on uneven terrain. Camp paint, assignments and kilometres are per-run.
+- The cockpit and roadside updates supersede earlier notes about these systems. The driving limbs are procedural. Full character rigs for every activity, additional towns and routes, and new recorded performances remain open.
+
+## Earlier 21 December playtest build
+
+The local Windows export lives under **out/Encirclement - elevenlabs.io**. Use the Chase launcher for the final approach. The export and external voice previews stay local. The full drive includes the Last Stop before Wally. The older distances below describe earlier builds.
+
+- Five Pickers approach from behind. Two ploughs overtake, Rook trails and two specialists attack from the sides. A horn, camera-relative chevron and truck-relative label precede contact. Tyres and engine hits interrupt rams. Shoot raised rigs to stop cables. The captain's recall cancels attacks and releases lines.
+- The roof gun lifts to clear the rail. Use June's spring first, then reopen the bench. Armour and lamps remain independent. The harpoon branch costs three scrap per step, in order of winch, coil, twin hooks and heavy anchor. Shoot two vehicles within 2.1 seconds to link them. Upgrades last one run.
+- Each hit moves the suspension, pendant, occupants and audio sources. Pickers can break roadside timber. A brief hush and ice at the windshield edges mark the crossing. The false transmission reuses only the Wally reply the player heard. Driving past his van skips this callback.
+- Run Godot 4.8 with --headless --fixed-fps 60 --script tools/encirclement_check.gd. Use tools/play_checks.gd at 30 fps and tools/spatial_check.gd with a real display and Dummy audio. The story bot checks the exact Rosa echo, eleven archive entries and nine tapes.
+- Next playtest should cover fast manual driving, long stops, gamepad aiming, retreat after a tyre shot and the cost of leaving the gun to buy upgrades. Crew assignments, additional routes, expanded settlements and new performances remain future work.
 
 ## 1. What's being built right now
 
@@ -37,6 +134,8 @@ All dialogue in the demo is a **draft** for the owners to edit and approve (plan
 ---
 
 ## 2. Status
+
+**Directional stereo playtest, 21 Dec.** The local Windows build in `out/Directional - elevenlabs.io/` has chase and Frostwood shortcuts. Use the .cmd launchers for the external voice pack. See docs/AUDIO.md for signal routing and verification. The published demo is unchanged.
 
 **June and Wren, 20 Dec.** After Dot dates the plan and the player learns Wren's name, ask about June or the radio room. Wren retracts her denial. She met June four months ago, years after the dated drawing. How June knew her name remains open. See _drawing in game/demo/director.gd. The new replies wren_134 through wren_136 have Kokoro takes in the project and ElevenLabs takes in `out/June and Wren/Pitch voices/`.
 
@@ -190,6 +289,8 @@ godot --path . res://game/demo/demo.tscn -- --start=-150
 
 ## 5. Next steps, in order
 
+Listen on stereo headphones and speakers while turning in the cab and on the roof. Check the level of Rook relative to close engines, and Stilt steps when headlights freeze the creature.
+
 Check whether a new player understands the four-month and three-year gap without prompting. Test both question choices and the missed-bunk route.
 
 1. Listen to the voiced build and note the ID of any take to redo (969 free ElevenLabs credits left). Use the launch coordinates in .github/workflows/ci.yml for automated checks.
@@ -207,6 +308,8 @@ Start by replaying both conversations, the moving Stilt warning and the breakabl
 3. Follow [the March announcement and April demo schedule](KETTLE_RUN.md). Record the actual route length before advertising it.
 
 ## 6. Log
+
+21 Dec 2026. Attached engine, tyre and cabin sounds to Marge, placed moving engines on each Picker and added contact audio for harpoons, collisions, cables, debris and Stilt footsteps. The stereo channel test, gameplay checks, chase, rammed and night plans passed locally.
 
 21 Dec 2026, Claude. Pushed the Frostwood pacing and June and Wren work to main at the owner’s request, and published the voiced build as `kettle-run-demo-2`. `kettle-run-demo` stays at 9fac8c9 with the earlier ending.
 

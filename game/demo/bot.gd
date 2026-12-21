@@ -374,10 +374,13 @@ func _run(s: Array) -> void:
 			if not demo.director.plan_revealed or not demo.hud.wren_known:
 				printerr("bot: FAIL June's drawing or passenger reveal")
 				_failures += 1
-			# Nine tapes and one earlier broadcast. June's live signal is never a cassette.
+			# Nine tapes, the private Wally echo and the false request to stop. June's live signal is never a cassette.
 			print("bot: tapes ", demo.hud.tapes.size(), " archive ", demo.hud.archive.size())
-			if demo.hud.tapes.size() != 9 or demo.hud.tapes.has("Under your seat, Kid. I left you a drawing.") or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 10:
+			if demo.hud.tapes.size() != 9 or demo.hud.tapes.has("Under your seat, Kid. I left you a drawing.") or not demo.keepsakes.rosa.visible or not demo.director._wren_radio.visible or demo.hud.archive.size() != 11:
 				printerr("bot: FAIL radio log or passenger keepsake")
+				_failures += 1
+			if not demo.hud.archive.has("UNKNOWN CALLER  /  That's all anybody can do. Dark hair, a laugh like a kettle. You'd know her."):
+				printerr("bot: FAIL Wally echo missing")
 				_failures += 1
 		"expect":
 			var got := _fact(String(s[2]))
@@ -431,6 +434,9 @@ func _done(s: Array) -> bool:
 					_failures += 1
 				hud.call("_pick", 1 if ask_about_room else 0)
 			if not demo.director._flags.has("ended"): return false
+			if demo.director.facts.get("porch","") != ("lamp" if ask_about_room else "signal"):
+				printerr("bot: FAIL missing last window response")
+				_failures += 1
 			if demo.director.facts.get("june_question","") != ("room" if ask_about_room else "garage"):
 				printerr("bot: FAIL missing June question or wrong answer")
 				_failures += 1

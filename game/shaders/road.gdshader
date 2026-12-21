@@ -8,8 +8,10 @@ render_mode diffuse_toon, specular_disabled;
 
 uniform float road_width = 11.6;
 varying vec3 wp;
+varying float scour;
 
 void vertex() {
+	scour = UV2.y;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -49,4 +51,5 @@ void fragment() {
 	frost = mix(frost,vec3(.79,.58,.28),centre*paint*.53);
 
 	ALBEDO = mix(asphalt, frost, t);
+	ALBEDO = mix(ALBEDO,vec3(.32,.234,.173)*(.71+.58*seam_noise(wp.xz*13.)),clamp(scour,0.,.86));
 }

@@ -7,7 +7,7 @@ const Kit := preload("res://game/world/mesh_kit.gd")
 const STATION := 323.0
 var patrol := preload("res://assets/models/patrol.glb").instantiate() as Node3D
 var door := preload("res://assets/models/patrol_door.glb").instantiate() as Node3D
-var booth := preload("res://assets/models/gatehouse.glb").instantiate() as Node3D
+var booth := preload("res://assets/models/gatehouse_bays.scn").instantiate() as Node3D
 var beacon := MeshInstance3D.new()
 var birds: Array[Node3D] = []
 var flight := -1.0
@@ -23,9 +23,6 @@ func _site(z: float, offset: float) -> Vector3:
 func _ready() -> void:
 	booth.position = _site(STATION,-10.1)
 	add_child(booth)
-	Solids.add(booth.position.x,booth.position.z,1.58)
-	Solids.add(booth.position.x+1.72,booth.position.z+1.21,.39)
-	Solids.add(booth.position.x+2.92,booth.position.z+1.63,.72)
 	for i in 2:
 		var signboard := Label3D.new()
 		signboard.text = "INSPECTION" if i==0 else "LANE  09    /    STOP"

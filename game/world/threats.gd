@@ -437,7 +437,7 @@ const STILT_SPOTS := [
 	[-236.0, 1.0, 30.0, 1.15], [-318.0, -1.0, 21.0, 1.35], [-352.0, 1.0, 26.0, 1.2],
 	[-418.0, -1.0, 28.0, 1.25], [-505.0, 1.0, 24.0, 1.3], [-600.0, -1.0, 34.0, 1.4]]
 # Both the pine clearings and the live actors must use the same positions.
-const FIRST_CROSSING := 178.
+const FIRST_CROSSING := 206.
 const DEMO_SPOTS := [[FIRST_CROSSING,-8.4],[265.,-23.],[313.,23.],[233.,Route.ROAD_HALF_WIDTH+.4]]
 const STILT_CLEARING := 7.0
 

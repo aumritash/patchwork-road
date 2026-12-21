@@ -51,7 +51,7 @@ func setup(scene: Node) -> void:
 	game.player.interactables.append({"id":"supply","frame":"world","pos":game.spur.camp.to_global(Vector3(0,1.43,.39)),"radius":.8,"prompt":"Salvage the relay kit","reach":2.3,"modes":["WORLD"]})
 	var st := Kit.begin()
 	for i in 2:
-		var base := Vector3(-.76,2.36,1.41+i*.19)
+		var base := Vector3(-.76,2.36,1.64+i*.19)
 		Kit.limb(st,base,base+Vector3.UP*.128,.061,.068,14,Color("ffefc1") if i==0 else Color("268782"))
 		Kit.limb(st,base+Vector3.UP*.128,base+Vector3.UP*.131,.06,.06,14,Color("42271c"))
 		for y in [.032,.105]:
@@ -103,9 +103,13 @@ func setup(scene: Node) -> void:
 	lamp.light_energy = .87
 	cabin.add_child(lamp)
 	game.player.interacted.connect(_interact)
+	_domestic_setup(cabin)
+	game.marge.crashed.connect(func(speed):
+		if speed>4.: facts.bumps = int(facts.get("bumps",0))+1)
 
 
 func _process(dt: float) -> void:
+	_home(dt)
 	_listen(dt)
 	scan_wait = maxf(0.,scan_wait-dt)
 	last_ping = maxf(0.,last_ping-dt)
@@ -151,7 +155,7 @@ func _interact(id: String) -> void:
 			if offset.length()<.2: offset = game.biscuit.basis*Vector3.FORWARD
 			pet_eye = game.biscuit.position+offset.normalized()*.97+Vector3.UP*1.19
 			facts["biscuit"] = "petted"
-			game.sound._layer("scritch",-17.,.81)
+			game.sound.attached(game.biscuit,Vector3.UP*.5,"scritch",-17.,.81)
 		"coffee":
 			if galley.boiling:
 				hud.hint("Give it a moment. The kettle is on.")
@@ -264,7 +268,7 @@ func _stroke(dt: float) -> void:
 	for i in 4:
 		fingertips[i].rotation.x = -.19+.22*sin(phase*2.+i*.46)
 	for tick in [1.96,1.18,.40]:
-		if old>tick and pet_time<=tick: game.sound._layer("scritch",-12.,randf_range(.9,1.13))
+		if old>tick and pet_time<=tick: game.sound.attached(game.biscuit,Vector3.UP*.5,"scritch",-12.,randf_range(.9,1.13))
 
 
 # A single quiet encounter after the bunk reveal. Never interrupt the light lesson.
@@ -302,3 +306,129 @@ func _below(key: String, pitch: float, db: float) -> void:
 	knock.volume_db = db
 	knock.finished.connect(knock.queue_free)
 	knock.play()
+
+# A short trip to the stove, only while the player is at the wheel or camp is set.
+var cook = preload("res://game/characters/road_actor.gd").new("DOT","stand")
+var routine := -1.
+var stove := false
+var quiet := 0.
+var crust_time := 0.
+var decorations := Node3D.new()
+var loaf := Node3D.new()
+var spoon := Node3D.new()
+var chat_target: Dictionary
+
+func _domestic_setup(cabin: Node3D) -> void:
+	cabin.add_child(cook)
+	cook.hide()
+	cook.cup.hide()
+	cabin.add_child(decorations)
+	cabin.add_child(loaf)
+	cabin.add_child(spoon)
+	loaf.hide()
+	spoon.hide()
+	for it in game.player.interactables:
+		if it.id=="chat": chat_target = it
+	var st := Kit.begin()
+	for j in 9:
+		var x := .742+.023*sin(j*.74)
+		var z := 2.76+j*.182
+		var pt := Vector3(x,3.37-.12*sin(PI*j/8.),z)
+		Kit.beam(st,pt,pt+Vector3(0,-.094,.021),.008,Color("927746"))
+		var paper := Transform3D(Basis(Vector3.RIGHT,.19*sin(j*12.)),pt+Vector3.DOWN*.124)
+		Kit.box(st,paper,Vector3(.009,.131,.108),[Color("dc9945"),Color("e4c994"),Color("209287")][j%3])
+		Kit.box(st,paper.translated_local(Vector3(-.009,.004,0)),Vector3(.008,.042,.056),Color("4a4740"))
+		if j>0:
+			Kit.beam(st,pt,Vector3(.742+.023*sin((j-1)*.74),3.37-.12*sin(PI*(j-1)/8.),z-.182),.007,Color("403223"))
+	_mesh(st,decorations)
+	st = Kit.begin()
+	Kit.box(st,Transform3D.IDENTITY,Vector3(.112,.046,.089),Color("df9f51"))
+	_mesh(st,loaf)
+	st = Kit.begin()
+	Kit.limb(st,Vector3.ZERO,Vector3.UP*.31,.012,.017,8,Color("c29154"))
+	Kit.limb(st,Vector3.DOWN*.039,Vector3.UP*.01,.038,.029,8,Color("67432b"))
+	_mesh(st,spoon)
+
+func _home(dt: float) -> void:
+	var d = game.director
+	var m = game.marge
+	var hud = game.hud
+	var guest: bool = facts.wren=="stay"
+	var calm: bool = d.beat in ["route","pre_chase"] and not d._failing and not game.player.frozen and not hud.talking() and not hud.asking()
+	quiet = quiet+dt if calm else 0.
+	decorations.visible = guest and facts.has("pennants")
+	if guest and not facts.has("pennants") and quiet>6.:
+		facts.pennants = true
+		hud.caption("DOT","Those yours? On the string?")
+		hud.caption("WREN","Bus tickets. I kept thinking one of them would get me back.")
+		hud.caption("DOT","Here. One more. Mine still smells of diesel.")
+		quiet = 0.
+	if guest and not facts.has("grounded") and quiet>9. and m.charge<86. and not game.roadside.wren_watch:
+		facts.grounded = true
+		m.charge = minf(100.,m.charge+9.)
+		game.sound.attached(m.body,Vector3(.73,2.6,5.1),"relay",-14.,.91)
+		hud.caption("WREN","The aerial was grounding through the stove. Try it now.")
+		hud.caption("DOT","I can hear the weather again.")
+	if quiet>3. and int(facts.get("bumps",0))>=3 and not facts.has("dent_comment"):
+		facts.dent_comment = true
+		hud.caption("DOT","That’s three. You get the next dent out yourself.")
+		quiet = 0.
+	if facts.has("meal"): meal.hide()
+	if not game.keepsakes.outside and facts.has("crust"):
+		loaf.position = game.biscuit.position+game.biscuit.basis*Vector3(0,.18,-.49)
+		loaf.visible = true
+		crust_time += dt
+		if crust_time>5.:
+			facts.erase("crust")
+			loaf.hide()
+	else: loaf.hide()
+	if not facts.has("crust_given") and facts.has("meal") and not game.keepsakes.outside and quiet>4.:
+		facts.crust_given = true
+		facts.crust = true
+		game.sound.attached(game.biscuit,Vector3.UP*.2,"scritch",-17.,1.34)
+	var safe: bool = (m.driver=="player" or m.camping) and d.beat=="route" and m.position.z>770. and not d._failing
+	if routine<0. and safe and not facts.has("kitchen") and quiet>7. and game.run.distance>168. and game.player.mode==game.player.Mode.SEAT:
+		routine = 0.
+		facts.kitchen = true
+	if routine<0.: return
+	routine += dt
+	if not safe or routine>=13.:
+		cook.hide()
+		spoon.hide()
+		game.dot_node.show()
+		routine = -1.
+		if not chat_target.is_empty(): chat_target.pos = Vector3(.62,2.64,-2.64)
+		return
+	var going := routine<6.5
+	var s := minf(routine,13.-routine)
+	var path := smoothstep(.53,4.53,s)
+	cook.visible = s>.14
+	game.dot_node.visible = not cook.visible
+	cook.position = Vector3(lerpf(.56,.03,smoothstep(.05,1.34,s)),1.4-.34*(1.-smoothstep(0.,.72,s)),-3.14+4.58*path)
+	cook.rotation.y = lerp_angle(PI if going else 0.,PI*.5,smoothstep(4.,4.87,s))
+	if not chat_target.is_empty(): chat_target.pos = cook.position+Vector3.UP*1.16
+	cook.perform(dt,hud.current_who=="DOT" and hud.talking(),m.body.to_global(Vector3(-.92,2.4,1.45)),hud.mouth_open())
+	var gait := sin(routine*8.)*smoothstep(.5,1.,s)*(1.-smoothstep(3.9,4.55,s))
+	var stir := smoothstep(4.18,4.89,s)
+	cook.spine.position.x = .028*gait
+	cook.spine.rotation.x = -.07-.2*stir
+	for i in 2:
+		var bone := i*3
+		var step := gait*(-1. if i else 1.)
+		cook.legs.set_bone_pose_position(bone,cook.legs.get_bone_rest(bone).origin)
+		cook.legs.set_bone_pose_rotation(bone,Quaternion(Vector3.RIGHT,.52*step))
+		cook.legs.set_bone_pose_rotation(bone+1,Quaternion(Vector3.RIGHT,-.48*maxf(0.,step)))
+		cook.legs.set_bone_pose_rotation(bone+2,Quaternion(Vector3.RIGHT,-.38*step))
+		cook.arms[i].rotation.x = -.41*step+stir*(1.09+.14*sin(routine*5.) if i==1 else .49)
+	spoon.visible = stir>.68
+	spoon.position = Vector3(-.95+.05*cos(routine*5.),2.49,1.42+.05*sin(routine*5.))
+	var hand: Vector3 = m.body.to_local(cook.wrists[1].global_position)
+	var grip: Vector3 = hand-spoon.position
+	if grip.length()>.03: spoon.basis = Basis(Quaternion(Vector3.UP,grip.normalized())).scaled_local(Vector3(1.,grip.length()/.27,1.))
+	if not stove and routine>5.:
+		stove = true
+		if not mugs.visible:
+			galley.brew()
+			facts.coffee = "brewed"
+		elif calm:
+			hud.caption("DOT","Bread’s catching. Give me a straight bit of road.")

@@ -20,6 +20,38 @@ const SPEAKERS := {
 	"YOU": Color("2f6e8a"), "JUNE": Color("2f8f6a"), "RADIO": Color("2f8f6a"),
 }
 
+var warning := Control.new()
+var warning_text: Label
+var bearing := Vector2.UP
+var urgency := 0.
+
+func track_ram(attacker: Dictionary, camera: Camera3D) -> void:
+	warning.visible = not attacker.is_empty() and attacker.state=="ram"
+	if not warning.visible: return
+	clear_hint("raid")
+	var dir: Vector3 = attacker.pos+Vector3.UP*1.6-camera.global_position
+	var local := camera.global_basis.inverse()*dir
+	bearing = Vector2(local.x,local.z).normalized()
+	if local.z<0.:
+		var aim := Vector2(local.x,-local.y)/-local.z
+		if aim.length()<.18: bearing = Vector2.ZERO
+		else: bearing = aim.normalized()
+	urgency = attacker.get("urgency",0.)
+	warning_text.text = "RAM   /   "+attacker.zone
+	warning.queue_redraw()
+
+
+func _draw_warning() -> void:
+	# Camera-relative chevron. The caption always refers to the truck.
+	if bearing.is_zero_approx(): return
+	var tangent := bearing.orthogonal()
+	var tip := bearing*(167.-urgency*24.)
+	for width in [16.,8.]:
+		var ink := INK if width>10. else Color("ffcc53").lerp(Color("ff714d"),urgency)
+		for side in [-1.,1.]:
+			warning.draw_line(tip,tip-bearing*16.+tangent*side*26.,ink,width,true)
+
+
 var _lines: Array[Dictionary] = []
 var _line_left := 0.0
 var _line_box: PanelContainer
@@ -44,6 +76,8 @@ var _hint_key := ""
 var _gauges: Control
 var stores: Label
 var _speed: Label
+var _ratio: Label
+var _kmh := 0.
 var _hull_bar: ProgressBar
 var _condition: Label
 var _skip: Label
@@ -111,6 +145,16 @@ func _ready() -> void:
 	_reticle.draw.connect(_draw_reticle)
 	_reticle.visible = false
 	root.add_child(_reticle)
+	warning.set_anchors_preset(Control.PRESET_CENTER)
+	warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	warning.draw.connect(_draw_warning)
+	warning.hide()
+	root.add_child(warning)
+	warning_text = _label(24,Color("ffcc53"),true)
+	warning_text.size = Vector2(350,38)
+	warning_text.position = Vector2(-175,-226)
+	warning_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	warning.add_child(warning_text)
 
 	_prompt = _label(32, Color("fff1a8"), true)
 	_prompt.set_anchors_preset(Control.PRESET_CENTER)
@@ -213,34 +257,34 @@ func _ready() -> void:
 	root.add_child(_choices)
 
 	# Gauges, bottom right: speed, hull and the headlight tell-tale.
-	_gauges = PanelContainer.new()
+	_gauges = Control.new()
 	_gauges.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_gauges.position = Vector2(-314, -224)
-	_gauges.custom_minimum_size = Vector2(260, 0)
-	_gauges.add_theme_stylebox_override("panel", _box(PAPER, INK))
-	var g := VBoxContainer.new()
-	_gauges.add_child(g)
-	_speed = _label(40, INK, false)
-	_speed.add_theme_font_override("font", SLAB_FONT)
-	g.add_child(_speed)
-	_hull_bar = ProgressBar.new()
-	_hull_bar.max_value = 100.0
-	_hull_bar.show_percentage = false
-	_hull_bar.custom_minimum_size = Vector2(230, 16)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("d9622b")
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("3a3330")
-	_hull_bar.add_theme_stylebox_override("fill", fill)
-	_hull_bar.add_theme_stylebox_override("background", bg)
-	g.add_child(_hull_bar)
-	_condition = _label(22, INK, false)
-	g.add_child(_condition)
-	_lights = _label(22, INK, false)
-	g.add_child(_lights)
-	stores = _label(15,INK,false)
-	g.add_child(stores)
+	_gauges.position = Vector2(-306,-256)
+	_gauges.size = Vector2(278,230)
+	_gauges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gauges.draw.connect(_draw_cluster)
 	root.add_child(_gauges)
+	_speed = _instrument(49,17,45,148)
+	_speed.add_theme_font_override("font",SLAB_FONT)
+	_instrument(17,17,97,148).text = "KM/H"
+	_instrument(17,173,22,82).text = "GEAR"
+	_ratio = _instrument(38,173,42,82)
+	_ratio.add_theme_font_override("font",SLAB_FONT)
+	_ratio.modulate = Color("ffbc67")
+	_condition = _instrument(19,10,126,111)
+	_hull_bar = ProgressBar.new()
+	_hull_bar.show_percentage = false
+	_hull_bar.position = Vector2(126,134)
+	_hull_bar.size = Vector2(128,13)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color.WHITE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("414748")
+	_hull_bar.add_theme_stylebox_override("fill",fill)
+	_hull_bar.add_theme_stylebox_override("background",bg)
+	_gauges.add_child(_hull_bar)
+	_lights = _instrument(19,0,156,278)
+	stores = _instrument(17,0,193,278)
 
 	_stilt_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_stilt_panel.position = Vector2(-475, 30)
@@ -378,12 +422,15 @@ func warn(text: String, needs_dark := false) -> void:
 func cancel_dark_warning() -> void:
 	_lines = _lines.filter(func(l): return not l.get("needs_dark",false))
 	if talking() and active_line.get("needs_dark",false):
+		# Turning on the lights cancels pending warnings. Let spoken words finish.
+		if speech.playing and waiting_for_voice: return
 		silence_voice()
 		_line_left = .12
 
 
 func _gap(who: String, text: String, take: String) -> float:
 	if take in ["dot_78","wally_29","june_53","wren_30","wren_81","dot_10"]: return .88
+	if who=="TRANSMISSION" and take.begins_with("wally_"): return .98
 	if who in ["KITE","SNARE","BULL"] or text.ends_with("!"): return .08
 	if who == "JUNE": return .52
 	if who == "WREN" and not wren_known: return .48
@@ -443,6 +490,7 @@ func _next_line() -> void:
 	_identify(who,_line_text.text,take)
 	pause_after = _gap(who,_line_text.text,take)
 	speech.locate(get_parent(),who)
+	speech.pitch_scale = .87 if l.get("premonition",false) else 1.
 	if l.get("caption",false) and who != "TRANSMISSION" and take == "":
 		pass
 	elif take != "":
@@ -450,7 +498,7 @@ func _next_line() -> void:
 		if ResourceLoader.exists(file):
 			var audition: AudioStream = speech.audition(take)
 			var track: AudioStream = audition if audition else load(file)
-			_line_left = track.get_length()+pause_after
+			_line_left = track.get_length()/speech.pitch_scale+pause_after
 			if DisplayServer.get_name() != "headless" and menu.voices:
 				speech.select_take("" if audition else take)
 				speech.stream = track
@@ -501,7 +549,7 @@ func _identify(who: String, text: String, take: String) -> void:
 	var ink := INK
 	match who:
 		"DOT":
-			source = "IN THE CAB"
+			source = "CAR DECK" if text.begins_with("I’ll get the other door") else "IN THE CAB"
 		"WALLY":
 			speaker = "WALLY" if wally_known else "VAN DRIVER"
 			source = "ICE CREAM VAN"
@@ -514,7 +562,7 @@ func _identify(who: String, text: String, take: String) -> void:
 			ink = Color("dcffeb")
 			accent = RADIO
 		"TRANSMISSION":
-			source = "LIVE RADIO"
+			source = "RADIO   /   REPEATED VOICE" if take.begins_with("wally_") else "LIVE RADIO"
 			speaker = _caller(take)
 			paper = Color("132133")
 			ink = Color("e0f6ff")
@@ -597,21 +645,53 @@ func hint(text: String, seconds := 5.0, key := "") -> void:
 	_hint.modulate.a = 1.0
 
 
+func _instrument(size_px: int, x: float, y: float, width: float) -> Label:
+	var l := _label(size_px,PAPER,false)
+	l.position = Vector2(x,y)
+	l.size = Vector2(width,0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gauges.add_child(l)
+	return l
+
+
+func _draw_cluster() -> void:
+	var frame := _box(Color("192429"),Color("bd905b"))
+	frame.set_corner_radius_all(20)
+	frame.set_border_width_all(3)
+	_gauges.draw_style_box(frame,Rect2(Vector2.ZERO,_gauges.size))
+	var at := Vector2(91,85)
+	for i in 41:
+		var dir := Vector2.UP.rotated(lerpf(-2.07,2.07,i/40.))
+		var colour := Color("586464")
+		if i*2.5<=_kmh: colour = Color("ffb455") if i<34 else Color("fa6943")
+		_gauges.draw_line(at+dir*(52 if i%4==0 else 58),at+dir*65,colour,4,true)
+	_gauges.draw_line(Vector2(20,187),Vector2(258,187),Color("556264"),2)
+	_gauges.draw_rect(Rect2(184,46,60,50),Color("0e1619"))
+
+
 func show_gauges(on: bool) -> void:
 	_gauges.visible = on
 
 
 func set_gauges(speed_ms: float, hull: float, lights_on: bool, fault := false, blackout := false) -> void:
-	var gear := "R   " if speed_ms < -.13 else ""
-	_speed.text = "%s%d km/h" % [gear,roundi(absf(speed_ms)*3.6)]
+	var value := roundi(absf(speed_ms)*3.6)
+	if value!=_kmh:
+		_kmh = value
+		_gauges.queue_redraw()
+	_speed.text = str(value)
+	var font_px := 38 if value>=100 else 49
+	if _speed.get_theme_font_size("font_size")!=font_px:
+		_speed.add_theme_font_size_override("font_size",font_px)
 	_hull_bar.value = hull
-	var truck = get_parent().marge
-	var ratio := "R" if speed_ms<-.13 else str(truck.gear+1)
-	_condition.text = "HULL %d%%    GEAR %s" % [roundi(hull),ratio]
-	_condition.modulate = Color("9a170c") if hull < 35 else Color.WHITE
+	_ratio.text = get_parent().marge.drive_gear()
+	_condition.text = "HULL %d%%" % roundi(hull)
+	_condition.modulate = Color("ff8058") if hull<35. else Color.WHITE
+	_hull_bar.modulate = Color("ff673e") if hull<35. else Color("8ad7bc")
 	var key := "[Y]" if pad else "[F]"
-	_lights.text = "LIGHTS ON" if lights_on else "Lights off   "+key
-	if lights_on and fault:
+	_lights.modulate = Color("8ad7bc") if lights_on else Color.WHITE
+	_lights.text = ("HEADLIGHTS ON   " if lights_on else "HEADLIGHTS OFF   ")+key
+	if lights_on and (fault or blackout):
+		_lights.modulate = Color("ff8058")
 		_lights.text = "POWER LOST" if blackout else "LIGHTS FLICKERING"
 
 

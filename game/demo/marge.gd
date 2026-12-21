@@ -13,6 +13,7 @@ extends Node3D
 ## its child "Model"; everything you can walk on rides its "Body", which sways
 ## on the suspension.
 
+signal collision_at(at: Vector3)
 signal crashed(impact: float)
 signal hull_changed(hull: float)
 
@@ -47,6 +48,10 @@ const FOOTPRINT := [
 
 var throttle := 0.0
 var steer_in := 0.0
+var blade := false
+var low_range := false
+var wheelspin := 0.
+var heat_limit := 1.
 var handbrake := false
 var driver := "none"
 var autopilot_speed := 13.0
@@ -56,6 +61,9 @@ var steer := 0.0
 var yaw := 0.0
 var hull := HULL_MAX
 var brownout := false
+var broken := {}
+var camping := false
+var grade := 0.
 var lights_on := false
 var solids: SolidGrid
 
@@ -64,6 +72,11 @@ var body: Node3D
 var steering: Node3D
 var hands: Node3D
 var pointers: Array[Node3D] = []
+var fuel_readout: Label3D
+var charge_readout: Label3D
+var beam_lamp: Label3D
+var hull_lamp: Label3D
+var gear_lamp: Label3D
 var turret: Node3D
 var wheels: Array[Node3D] = []
 var headlights: Array[SpotLight3D] = []
@@ -120,6 +133,11 @@ func _ready() -> void:
 	_fit_damage()
 	steering = body.get_node("Steering")
 	hands = body.get_node("FPArms")
+	fuel_readout = body.get_node("Panel/Fuel")
+	charge_readout = body.get_node("Panel/Battery")
+	beam_lamp = body.get_node("BeamLamp")
+	hull_lamp = body.get_node("HullLamp")
+	gear_lamp = body.get_node("GearLamp")
 	for pointer in body.get_node("Dials").get_children():
 		pointers.append(pointer)
 	# The turret rides the body too, so everything you stand on sways together.
@@ -185,7 +203,7 @@ func right() -> Vector3:
 func set_lights(on: bool) -> void:
 	lights_on = on
 	for l in headlights:
-		l.visible = on
+		l.visible = on and not brownout and not broken.has("lamp%d"%headlights.find(l))
 
 
 var fuel := 100.
@@ -210,6 +228,20 @@ var power := 0.0
 var safe := false
 
 
+func take_ram(zone: String, amount: float) -> void:
+	# Local impulses use the normal damped suspension and tyre grip.
+	if zone in ["LEFT","RIGHT"]:
+		var push := 1. if zone=="LEFT" else -1.
+		_side_speed = clampf(_side_speed+push*2.7,-3.,3.)
+		_sway_v.y -= push*.38
+	else:
+		var push := 1. if zone=="REAR" else -1.
+		speed = clampf(speed+push*1.7,-REVERSE_TOP,TOP_SPEED)
+		_sway_v.x += push*.31
+	_sway_v.z -= .23
+	damage(amount*.6 if blade and zone=="FRONT" else amount)
+
+
 func damage(amount: float) -> void:
 	if safe:
 		return
@@ -218,6 +250,10 @@ func damage(amount: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if camping:
+		throttle = 0.
+		steer_in = 0.
+		handbrake = true
 	match driver:
 		"dot":
 			_autopilot()
@@ -244,6 +280,8 @@ func _drive(delta: float) -> void:
 		if gear != old:
 			shift_left = .28
 	var top := TOP_SPEED if road else TOP_ROUGH
+	top *= heat_limit
+	if broken.has("tyre"): top *= .82
 	if fuel<=5.: top = minf(top,10.)
 	var seam := preload("res://game/world/seam.gd").boundary()
 	ice = smoothstep(32.,137.,seam-position.z) * (.59+.31*sin(position.z*.083)) if road else 0.
@@ -253,13 +291,16 @@ func _drive(delta: float) -> void:
 	snow_cover = smoothstep(1.,48.,seam-position.z)
 	slush = loose*smoothstep(-36.,-6.,seam-position.z)*(1.-smoothstep(4.,54.,seam-position.z))
 	grip = clampf(1.-.16*slush-.26*ice-loose*lerpf(.19,.32,snow_cover),.55,1.)
+	var drift_depth := snow_cover*loose*(.62+.38*sin(position.z*.47))
+	if not blade: top *= 1.-.28*drift_depth
+	wheelspin = move_toward(wheelspin,loose*maxf(0.,throttle)*(1.-smoothstep(2.,10.,absf(speed)))*(.35 if low_range else 1.),delta*2.)
 	var a := 0.0
 	power = move_toward(power,maxf(0,throttle),delta * (2.3 if throttle>power else 6.5))
 	if throttle > 0.05:
 		if speed < -0.3:
 			a = BRAKE * throttle
 		else:
-			a = ENGINE * power * clampf(1.0 - speed / top, -1.0, 1.0)
+			a = ENGINE * power * (1.23 if low_range and speed<8. else 1.) * (1.-wheelspin*.24) * clampf(1.0 - speed / top, -1.0, 1.0)
 	elif throttle < -0.05:
 		if speed > 0.3:
 			a = BRAKE * throttle
@@ -269,11 +310,15 @@ func _drive(delta: float) -> void:
 		a *= 1.0-.42*sin(PI*shift_left/.28)
 	if speed*a<0.: a *= grip
 	elif a!=0.: a *= lerpf(1.,grip,.64)
+	grade = clampf(sin(_pitch),-.18,.18)
+	if absf(speed)>.55: a -= grade*7.5
 	speed += a * delta
 	var drag := (ROLL_ROAD if road else ROLL_ROUGH*(.69+.47*loose+.18*snow_cover)) + 0.0012 * speed * speed
-	drag += cable_drag+.55*slush
+	if absf(throttle)<.05 and gear>0: drag += .13*gear
+	if not blade: drag += drift_depth*.46
+	drag += cable_drag+.55*slush+(.31 if broken.has("hook") else 0.)+(.44 if broken.has("tyre") else 0.)
 	if handbrake:
-		drag += HANDBRAKE
+		drag += HANDBRAKE*grip
 	if absf(throttle) < 0.05 or handbrake:
 		speed = move_toward(speed, 0.0, drag * delta)
 	else:
@@ -321,6 +366,7 @@ func _collide() -> void:
 				_side_speed = 0.0
 				if into > 4.0:
 					damage((into - 4.0) * 2.5)
+				collision_at.emit(c - Vector3(n.x,0,n.y)*r + Vector3.UP*1.4)
 				crashed.emit(into)
 
 
@@ -348,6 +394,7 @@ func _settle(delta: float) -> void:
 		_surface_phase = wrapf(_surface_phase+speed*delta,0.,TAU*10.)
 		var bump := (.003+.018*rough)*minf(absf(speed)/9.,1.)*(sin(_surface_phase*1.2)+.45*sin(_surface_phase*2.7))
 		# Small translations of the eye only. Never override the player's look angles.
+		if broken.has("tyre"): bump += sin(_spin)*.018*minf(1.,absf(speed)/3.)
 		var lag := Vector3(clampf(speed*_yaw_rate*.004,-.036,.036),-bump*.28,clampf(acc*.006,-.058,.036))
 		seat_offset = seat_offset.lerp(lag,1.-exp(-9.*delta))
 		var target := Vector3(clampf(acc * 0.008, -0.069, 0.047), clampf(-speed * _yaw_rate * 0.007, -0.057, 0.057), bump)
@@ -362,16 +409,32 @@ func _h(offset: Vector3) -> float:
 	return Ground.height(p.x, p.z)
 
 
+func drive_gear() -> String:
+	if absf(speed)<.14: return "P" if handbrake or driver=="none" else "N"
+	return "R" if speed<0. else str(gear+1)
+
+
 func _animate(delta: float) -> void:
 	# Wheel and gloves were authored in body space. Rotate about the sloping column.
-	var axis := Basis(Vector3.RIGHT,-.64).z
+	var axis := RigBuilder.Cockpit.AXIS.z
 	var turn := Basis(axis, -steer*1.48)
 	steering.transform = Transform3D(turn,RigBuilder.WHEEL_C-turn*RigBuilder.WHEEL_C)
 	hands.transform = steering.transform
-	pointers[0].rotation.z = lerpf(2.35,-2.35,power)
-	pointers[1].rotation.z = lerpf(2.35,-2.35,clampf(absf(speed)/TOP_SPEED,0,1))
-	pointers[2].rotation.z = lerpf(2.35,-2.35,hull/HULL_MAX)
-	_spin -= speed * delta / (RigBuilder.WHEEL_R * RIG_SCALE)
+	RigBuilder.Cockpit.pose(hands)
+	var ratios := Vector3(fuel*.01,absf(speed)*3.6/RigBuilder.Cockpit.MAX_KMH,charge*.01)
+	for i in 3:
+		var ratio := ratios[i]
+		pointers[i].rotation.z = RigBuilder.Cockpit.SWEEP*(1.-2.*clampf(ratio,0.,1.))
+	fuel_readout.text = str(ceili(fuel))
+	charge_readout.text = str(ceili(charge))
+	fuel_readout.modulate = Color("ff7644") if fuel<=15. else RigBuilder.Cockpit.BONE
+	charge_readout.modulate = Color("ff7644") if charge<=15. else RigBuilder.Cockpit.BONE
+	beam_lamp.text = "OUT" if brownout and lights_on else "ON" if lights_on else "OFF"
+	beam_lamp.modulate = Color("ff6039") if brownout and lights_on else Color("84ffd3") if lights_on else Color("a9b1a3")
+	gear_lamp.text = drive_gear()
+	hull_lamp.text = str(roundi(hull))
+	hull_lamp.modulate = Color("ff6039") if hull<35. else Color("ffe5ae")
+	_spin -= (speed+wheelspin*6.) * delta / (RigBuilder.WHEEL_R * RIG_SCALE)
 	for i in wheels.size():
 		var w := wheels[i]
 		var offset := right()*w.position.x*RIG_SCALE - forward()*w.position.z*RIG_SCALE

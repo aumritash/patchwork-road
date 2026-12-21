@@ -1,5 +1,7 @@
 extends Node3D
 ## One line can be attached at a time. Both the cable and its source can be shot.
+signal launched(at: Vector3)
+signal hooked(offset: Vector3)
 const Kit := preload("res://game/world/mesh_kit.gd")
 var source: Dictionary = {}
 var line := MeshInstance3D.new()
@@ -9,6 +11,7 @@ var elapsed := 0.
 var anchor := Vector3.ZERO
 var tip := Vector3.ZERO
 var side := 1.
+var socket := Vector3.ZERO
 var boarding := false
 
 
@@ -54,8 +57,12 @@ func _ready() -> void:
 
 func launch(b: Dictionary, truck: Node3D) -> void:
 	source = b
+	launched.emit(b.pos + Vector3.UP*2.15)
 	boarding = b.kind == 2
 	side = 1. if (b.pos-truck.position).dot(truck.right())>0 else -1.
+	# Attach alongside a flanker and at the stern for a pursuer.
+	var aft: float = (truck.position-b.pos).dot(truck.forward())
+	socket = Vector3(1.25*side,4.74 if boarding else 2.35,clampf(aft/1.1,1.,6.77))
 	elapsed = 0.
 	rider.hide()
 	show()
@@ -80,21 +87,39 @@ func advance(dt: float, truck: Node3D) -> bool:
 		release_line(truck)
 		return false
 	anchor = source.pos + Vector3.UP*2.15
-	var end: Vector3 = truck.body.to_global(Vector3(1.25*side,4.74 if boarding else 2.35,6.77))
+	var end: Vector3 = truck.body.to_global(socket)
+	if elapsed >= .42 and elapsed-dt < .42: hooked.emit(socket)
 	tip = anchor.lerp(end,minf(1.,elapsed/.42))
 	line.position = anchor
 	if anchor.distance_to(tip)>.01:
 		line.look_at(tip)
 		line.scale.z = anchor.distance_to(tip)
-	var progress := clampf((elapsed-.42)/3.25,0.,1.)
+	var progress := clampf((elapsed-.42)/(2.53 if boarding else 3.25),0.,1.)
 	if boarding and progress>0.:
 		rider.show()
 		rider.position = anchor.lerp(tip,progress)+Vector3.UP*(.34+.13*sin(progress*31.))
+		# Cross the line first, then vault the rail and strike the deck.
+		if progress>=1.:
+			var vault := clampf((elapsed-2.95)/.72,0.,1.)
+			rider.position = tip+truck.right()*side*(.35-vault*.84)+Vector3.UP*(.34+.57*sin(vault*PI))
+			rider.rotation.x = -.9*smoothstep(.45,1.,vault)
+		else:
+			rider.rotation.x = 0.
 		rider.rotation.y = truck.yaw
 		for i in 2: grips[i].rotation.x = .44*sin(progress*31.+i*PI)
 		rider.rotation.z = .14*sin(progress*24.)
 	elif elapsed>.42:
 		truck.cable_drag = 2.4
-	if progress<1.: return false
+	if boarding and elapsed>3.67:
+		var rush := smoothstep(3.67,5.52,elapsed)
+		rider.rotation.x = lerpf(-.9,-.19,smoothstep(3.67,4.08,elapsed))
+		rider.position = truck.body.to_global(Vector3(lerpf(side*.76,-.75,rush),5.08+.07*absf(sin(elapsed*11.)),lerpf(socket.z,.7,rush)))
+		for i in 2: grips[i].rotation.x = .7*sin(elapsed*11.+i*PI)
+	if boarding and elapsed>5.52:
+		var drop := smoothstep(5.52,6.19,elapsed)
+		rider.position = truck.body.to_global(Vector3(lerpf(-.75,-.25,drop),lerpf(5.08,2.16,drop),.7+smoothstep(6.19,7.62,elapsed)*1.48))
+		rider.rotation.x = -.19-.67*sin(drop*PI)
+		rider.rotation.y = truck.yaw+PI*drop
+	if elapsed<(7.62 if boarding else 3.67): return false
 	release_line(truck)
 	return boarding

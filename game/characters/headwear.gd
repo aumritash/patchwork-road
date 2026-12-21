@@ -6,15 +6,6 @@ const RED := Color("962a27")
 
 static func build(actor,st: SurfaceTool,skin: Color) -> void:
 	var kid: bool = actor.role=="WREN"
-	for s: float in [-1.,1.]:
-		var ear := Vector3((.105 if kid else .106)*s,.102,.0)
-		actor.oval(st,ear,Vector3(.021,.039,.026),skin)
-		actor.oval(st,ear+Vector3(.009*s,.003,-.012),Vector3(.012,.024,.014),skin.darkened(.52))
-		for j in 9:
-			var a := -.9+.55*j
-			var b := a+.55
-			var p := ear+Vector3(.017*s,.007,-.002)
-			K.limb(st,p+Vector3(0,.025*sin(a),.016*cos(a)),p+Vector3(0,.025*sin(b),.016*cos(b)),.003,.003,6,skin.lightened(.15))
 	if kid: _wren(actor,st)
 	else: _wally(actor,st)
 
@@ -29,7 +20,7 @@ static func lock(st: SurfaceTool,p: Vector3,c: Vector3,end: Vector3,r: float,col
 		if j==0 and absf(axis.dot(direction))>.95: axis = Vector3.UP
 		axis = axis.slide(direction).normalized()
 		var cross := direction.cross(axis)
-		var radius := r*maxf(.004,1.-t*t)
+		var radius := r*maxf(.004,pow(1.-t*t,.68))
 		var ring := PackedVector3Array()
 		for i in 8:
 			var a := TAU*i/8.
@@ -45,12 +36,15 @@ static func _wren(actor,st: SurfaceTool) -> void:
 	var auburn := Color("803720")
 	actor.oval(st,Vector3(0,.18,.033),Vector3(.124,.136,.133),Color("361c1d"))
 	actor.oval(st,Vector3(0,.242,-.043),Vector3(.12,.073,.108),auburn)
-	for i in 22:
-		var a := float(i)*TAU/22.
+	for i in 30:
+		var a := float(i)*TAU/30.
 		var p := Vector3(.081*sin(a),.263,.046+.074*cos(a))
 		var q := Vector3(.139*sin(a),.155,.048+.132*cos(a))
-		var tail := Vector3(.109*sin(a),-.009+.035*sin(7.*a),.063+.088*cos(a))
+		var tail := Vector3(.096*sin(a+.24),.029+.025*sin(5.*a),.059+.091*cos(a+.24))
 		lock(st,p,q,tail,.031,Color("391d1d").lerp(auburn,.55+.45*sin(2.*i)))
+		if i%2==0:
+			var lift := Vector3(.017*sin(a),.005,.017*cos(a))
+			lock(st,p+lift,q+lift*2.,tail+Vector3(.014*cos(a),-.014,.011*sin(a)),.006,auburn.lightened(.072))
 	for s: float in [-1.,1.]:
 		for i in 8:
 			var p := Vector3(-.028,.286-.005*i,-.079-.008*i)
@@ -74,9 +68,18 @@ static func _wally(actor,st: SurfaceTool) -> void:
 	var grey := Color("b89c81")
 	actor.oval(st,Vector3(0,.168,.041),Vector3(.126,.121,.124),grey)
 	for s: float in [-1.,1.]:
-		for i in 12:
-			var z := -.046+i*.012
-			lock(st,Vector3(s*.103,.215,z),Vector3(s*.138,.158,z+.012),Vector3(s*(.11-i*.001),.099-i*.007,z+.05),.019,grey.lightened(.08*(i%3)))
+		for i in 14:
+			var t:=i/13.
+			var a:=t*1.78-.31
+			var root:=Vector3(s*.11*cos(a),.216,.028+.118*sin(a))
+			var control:=Vector3(s*.132*cos(a+.09),.142+.013*cos(i*3.),.028+.166*sin(a+.09))
+			var tip:=Vector3(s*.108*cos(a+.43),.072+.036*cos(a*1.8)+.013*sin(i*3.56),.039+.108*sin(a+.43))
+			lock(st,root,control,tip,.019,grey.lightened(.05*(i%3)))
+		for j in 8:
+			var u:=j/7.
+			var root:=Vector3(s*(.002+u*.012),.048-u*.011,-.158)
+			var tip:=Vector3(s*(.061-.021*u),.023+.013*u+.002*sin(j*3.),-.129-.013*u)
+			lock(st,root,Vector3(s*.046,.047-.014*u,-.151),tip,.0036,grey.lightened(.09*(j%3)))
 		for j in 5:
 			lock(st,Vector3(.107*s,.106,.008*j-.026),Vector3(.114*s,.078,.008*j-.019),Vector3(.103*s,.045+j*.003,-.047+.009*j),.009,grey)
 		# Thin frames sit clear of the brow and the bridge of the nose.
@@ -98,3 +101,26 @@ static func _wally(actor,st: SurfaceTool) -> void:
 	actor.oval(st,Vector3(0,.205,-.145),Vector3(.119,.006,.075),RED)
 	K.limb(st,Vector3(0,.225,-.169),Vector3(0,.251,-.17),.002,.012,7,Color("ae5f29"))
 	actor.oval(st,Vector3(0,.257,-.17),Vector3(.015,.013,.009),RED)
+
+# Helix, scapha, antihelix and concha cut from one warped, cupped surface.
+static func ears(st:SurfaceTool,skin:Color) -> void:
+	for side in [-1.,1.]:
+		var rows:=[[-.006,.04,.43],[-.004,.32,.52],[.005,.47,.73],[.009,.56,1.11],[.005,.68,.8],[.013,.8,1.11],[.014,.87,1.13],[.008,1.,.98],[-.011,.99,.83],[-.022,.45,.71],[-.021,0.,.62]]
+		var old:=PackedVector3Array()
+		for row in rows:
+			var ring:=PackedVector3Array()
+			for i in 32:
+				var a:=TAU*i/32.
+				var v:float=sin(a)*row[1]
+				var u:float=cos(a)*row[1]*(.88+.15*v)
+				var x:float=.104+row[0]+.007*u+.003*v
+				ring.append(Vector3(side*x,.101+v*.038,.024*u+.008*v-.007))
+			if not old.is_empty():
+				for i in 32:
+					var j:=(i+1)%32
+					var n:=Vector3(side,0,-.41)
+					var ink:=skin*float(row[2])
+					ink.a = 1.
+					K.quad(st,old[i],ring[i],ring[j],old[j],ink,n if row[0]>=-.006 else -n)
+			old=ring
+		lock(st,Vector3(.112*side,.088,-.016),Vector3(.121*side,.103,-.024),Vector3(.112*side,.116,-.013),.0053,skin.lightened(.09))

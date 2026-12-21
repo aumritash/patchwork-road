@@ -51,7 +51,8 @@ const REAR_WIN := [-0.44, 0.3, 2.35, 3.4]
 const HATCH := [-1.0, -0.4, -1.05, -0.45]
 ## Driver's eye, wheel centre (rig frame).
 const DRIVER_EYE := Vector3(-0.55, 2.86, -3.22)
-const WHEEL_C := Vector3(-0.55, 2.42, -3.78)
+const Cockpit := preload("res://game/vehicle/cockpit.gd")
+const WHEEL_C := Cockpit.WHEEL
 
 const ORANGE := Color("ad4927")
 const ORANGE_DARK := Color("b44f22")
@@ -106,16 +107,8 @@ static func build(modules: Array = MODULES_HERO) -> Node3D:
 	var steering := preload("res://assets/models/steering.glb").instantiate()
 	steering.name = "Steering"
 	body.add_child(steering)
-	var dials := Node3D.new()
-	dials.name = "Dials"
-	dials.transform = _at(4.02,2.37,-.55,Basis(Vector3.RIGHT,-.45))
-	body.add_child(dials)
-	for i in 3:
-		var needle := MeshKit.begin()
-		MeshKit.limb(needle, Vector3.ZERO, Vector3.UP*.058,.005,.002,6,Color("ff9831"))
-		var pointer := _node("Pointer%d" % i, MeshKit.finish(needle,MeshKit.glow()))
-		pointer.position = Vector3((i-1)*.195,0,.081)
-		dials.add_child(pointer)
+	Cockpit.horn_badge(steering)
+	Cockpit.instruments(body)
 	body.add_child(preload("res://assets/models/marge_armour.glb").instantiate())
 	var guard := preload("res://assets/models/front_guard.glb").instantiate()
 	guard.name = "FrontGuard"
@@ -137,7 +130,7 @@ static func build(modules: Array = MODULES_HERO) -> Node3D:
 	body.add_child(_crew_inside())
 	body.add_child(_driver("Driver", HAULER, true))
 	body.add_child(_driver("DriverDot", DOT, false))
-	body.add_child(_fp_arms())
+	body.add_child(Cockpit.arms())
 	for i in 2:
 		var lamp := OmniLight3D.new()
 		lamp.name = "CabinLamp_%d" % i
@@ -565,11 +558,6 @@ static func _cab_interior(st: SurfaceTool, glow: SurfaceTool) -> void:
 	# Dashboard with an instrument binnacle in front of the driver.
 	_span(st, 4.1, 4.56, FLOOR_V, 2.2, -hw, hw, DASH)
 	_span(st, 3.98, 4.56, 2.2, 2.27, -hw, hw, Color("4a403a"))
-	# The Echo tuner set into the dash: a big green dial that hisses with June's voice.
-	MeshKit.box(st, _at(4.05, 2.12, 0.05), Vector3(0.42, 0.2, 0.12), Color("5b4a3a"))
-	MeshKit.cylinder(glow, _at(3.985, 2.12, -0.02, Basis(Vector3.RIGHT, PI * 0.5)), 0.065, 0.065, 0.01, 12, Color("7dffb0"))
-	for k in 3:
-		MeshKit.cylinder(st, _at(3.985, 2.08, 0.14 + k * 0.05, Basis(Vector3.RIGHT, PI * 0.5)), 0.018, 0.018, 0.03, 6, CHROME)
 	# Steering column and wheel, tilted toward the driver like a bus.
 	var col_base := _p(4.12, 2.05, -0.55)
 	MeshKit.beam(st, col_base, WHEEL_C, 0.07, IRON)
@@ -580,26 +568,12 @@ static func _cab_interior(st: SurfaceTool, glow: SurfaceTool) -> void:
 		_span(st, 3.2, 3.5, 1.4, 1.75, s * 0.35, s * 0.75, IRON)
 	MeshKit.box(st, _at(3.02, 2.6, 0.55, Basis(Vector3.RIGHT, -0.12)), Vector3(0.58, 0.5, 0.14), MUSTARD)
 	_span(st, 3.25, 4.1, FLOOR_V, 1.72, -0.22, 0.22, PLATE)
-	MeshKit.beam(st, _p(3.6, 1.72, 0.0), _p(3.52, 2.1, -0.05), 0.03, IRON)
-	MeshKit.cylinder(st, _at(3.52, 2.08, -0.05), 0.045, 0.04, 0.07, 6, CURTAIN)
 	# Pedals.
 	for x in [-0.72, -0.55, -0.38]:
 		MeshKit.box(st, _at(3.95, 1.55, x, Basis(Vector3.RIGHT, 0.5)), Vector3(0.09, 0.16, 0.03), CHROME)
-	# Dashboard life: a Biscuit bobblehead, a map, a thermos, an air freshener.
-	MeshKit.box(st, _at(4.3, 2.33, 0.62), Vector3(0.09, 0.09, 0.14), Color("c9925a"))
-	MeshKit.beam(st, _p(4.3, 2.37, 0.62), _p(4.3, 2.46, 0.62), 0.012, CHROME)
-	MeshKit.box(st, _at(4.27, 2.5, 0.62, Basis(Vector3.UP, 0.3)), Vector3(0.1, 0.09, 0.1), Color("c9925a"))
-	MeshKit.box(st, _at(4.22, 2.53, 0.62, Basis(Vector3.UP, 0.3)), Vector3(0.1, 0.025, 0.02), Color("2a2220"))
-	MeshKit.box(st, _at(4.3, 2.285, 0.15, Basis(Vector3.UP, 0.25)), Vector3(0.5, 0.01, 0.35), PAPER)
-	MeshKit.beam(st, _p(4.32, 2.29, 0.0), _p(4.25, 2.29, 0.35), 0.012, CURTAIN)
-	MeshKit.cylinder(st, _at(3.98, 2.27, 0.82), 0.045, 0.045, 0.22, 8, TEAL)
-	MeshKit.beam(st, _p(4.25, 3.43, 0.0), _p(4.25, 3.15, 0.0), 0.01, IRON)
-	MeshKit.tri(st, _p(4.25, 3.15, 0.0), _p(4.25, 2.98, -0.06), _p(4.25, 2.98, 0.06), Color("3f8a3a"), Vector3.BACK)
-	MeshKit.tri(st, _p(4.25, 3.15, 0.0), _p(4.25, 2.98, -0.06), _p(4.25, 2.98, 0.06), Color("3f8a3a"), Vector3.FORWARD)
+	# Keep the top clear for the radio, the trip panel and the chosen gift.
 	# Sun visor with June's photo tucked in it, and the CB handset on its cord.
 	MeshKit.box(st, _at(4.12, 3.36, -0.55, Basis(Vector3.RIGHT, 0.35)), Vector3(0.62, 0.025, 0.24), Color("4a403a"))
-	MeshKit.box(st, _at(4.07, 3.27, -0.42, Basis(Vector3.RIGHT, 0.35)), Vector3(0.12, 0.005, 0.15), PAPER)
-	MeshKit.box(st, _at(4.068, 3.268, -0.42, Basis(Vector3.RIGHT, 0.35)), Vector3(0.05, 0.006, 0.08), Color("6d5a3c"))
 	MeshKit.beam(st, _p(4.0, 3.43, 0.3), _p(3.92, 2.95, 0.32), 0.015, Color("2a2220"))
 	MeshKit.box(st, _at(3.92, 2.9, 0.32), Vector3(0.07, 0.12, 0.05), Color("2a2220"))
 	# Cab dome light.
@@ -743,21 +717,4 @@ static func _driver(node_name: String, o: Dictionary, shown: bool) -> MeshInstan
 	FigureKit.figure(st, _at(3.3, FLOOR_V + 0.05, -0.55), FigureKit.outfit(o["coat"], o["pants"], o["skin"], o["accent"], o), "drive")
 	var n := _node(node_name, MeshKit.finish(st))
 	n.visible = shown
-	return n
-
-
-## Your own arms reaching for the wheel, for the first-person driving view.
-static func _fp_arms() -> MeshInstance3D:
-	var st := MeshKit.begin()
-	var wb := Basis(Vector3.RIGHT, -0.64)
-	for s in [-1.0, 1.0]:
-		var sh := DRIVER_EYE + Vector3(s * 0.2, -0.32, 0.05)
-		var hand := WHEEL_C + wb * Vector3(s * 0.23, 0.04, 0.025)
-		var elbow := sh.lerp(hand, 0.5) + Vector3(s * 0.12, -0.16, 0.0)
-		MeshKit.limb(st, sh, elbow, 0.075, 0.065, 7, HAULER["coat"])
-		MeshKit.limb(st, elbow, hand - (hand - elbow).normalized() * 0.08, 0.065, 0.055, 7, HAULER["coat"])
-		MeshKit.limb(st, hand - (hand - elbow).normalized() * 0.12, hand - (hand - elbow).normalized() * 0.039, 0.062, 0.062, 7, HAULER["accent"])
-	var n := _node("FPArms", MeshKit.finish(st))
-	n.add_child(preload("res://assets/models/gloves.glb").instantiate())
-	n.visible = false
 	return n

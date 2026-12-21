@@ -114,14 +114,14 @@ static func wren() -> Node3D:
 	var actor := Actor.new("WREN","sit")
 	actor.position = Vector3(.982,2.035,3.59)
 	actor.rotation.y = PI*.5
-	actor.scale = Vector3.ONE*.864
+	actor.scale = Vector3.ONE*.907
 	return actor
 
 
 static func wren_at_radio(floor_v: float) -> Node3D:
 	var actor := Actor.new("WREN","radio")
 	actor.position = Vector3(-.8,floor_v+.51,-1.45)
-	actor.scale = Vector3.ONE*.864
+	actor.scale = Vector3.ONE*.907
 	actor.guarded = false
 	return actor
 
